@@ -257,7 +257,7 @@ GitHub Actions
   - AdSense 會以根網域 `allcorrectlearn.com` 審核，所以主站的內容與品質會一起被看（見 §5.4、第 10 項）。
 
 **還沒決定**
-1. 子網域名稱（網域與 DNS 已知，見上）。
+1. （已決定：子網域 `predict.allcorrectlearn.com`，使用者 2026-12-16）
 2. （已決定，見上）
 3. 上廣告前，ESPN 研究流程要停掉，還是保留當個人研究。
 4. （已決定，見上）
