@@ -62,7 +62,7 @@ GitHub Actions
    - 可以共用的只有純工具（`esc()`）和自有資料（`jobs/teams.py` 的三碼與 `TEAM_NAME_CH`，那是我們自己的表）。
    - 測試：輸出的 HTML 不得出現「ESPN」。
 4. 不改 `webui/render.py`：Streamlit 也用它，改了會動到 `tests/test_streamlit_golden.py` 的整頁 golden。
-5. `margin_sc` 在 `model_registry_v2` 用自己的 `model_name` 和 `CONFIG_HASH`，不與 ESPN 模型共用版本。
+5. 公開模型用**自己的表 `bdl_model_registry`**（`margin_sc`、退路 `margin_elo`），不使用 `model_registry_v2`，不與 ESPN 模型共用版本（2026-12-16 階段 C 修正；原文寫 `model_registry_v2`）。版本記錄 `SC_CONFIG_HASH`（sc1 常數加 `CONFIG_HASH`），欄位含 `config_hash`、`feature_set`、`ridge_alpha`、`trained_at`、`activated_at`、`is_active`、`eval_through_date`、`metrics`、`gates`；網站只讀 view `bdl_v_active_model`、`bdl_v_model_mode`（`model_mode` 為 `sc`／`elo`／`none`，不含序列化的模型內容）。
 
 **ESPN 流程**：照舊當個人研究。上廣告前由使用者決定停掉或保留（§9）。
 **舊 GitHub Pages 站**：內容是 ESPN 資料，而且寫著「資料來源：ESPN」。新站上線後要處理，選項列在 §9。
@@ -130,6 +130,12 @@ GitHub Actions
   - **偏離原規則的地方（明寫）**：`feature_ablation.decide()` 要求 `cover_brier_delta ≤ 0`，沒有盤口就判失敗（`feature_ablation.py:118-123`）。公開流程不用盤口，所以改成「勝率 Brier 差 ≤ 0」。
   - 評估段 2015-16～2024-25。
 - **確認段（只跑一次）**：特徵定案後，在 2025-26 起的資料上跑一次，事先寫好判準：§4.2 的 G1a 與 G2' 兩項。不管結果如何都照實報告，不再回頭改特徵。
+  - **決策表（階段 C 修正，2026-12-16；實作在 `jobs/sc_confirm.py`，判準雜湊 `criteria_hash` 涵蓋它）**：
+    - sc1 通過 G1a 與 G2' → `decision = margin_sc`，啟用 `margin_sc`；
+    - sc1 任一項失敗，且 Elo-only 在**同一批比賽**通過 G1a（MAE ≤ 常數基準 − 0.25）→ `decision = margin_elo`，啟用 `margin_elo`（退路；校準只報告、不入判準，模型名稱與說明由階段 D 定）；
+    - 兩者都失敗 G1a（或 sc1 失敗且 Elo-only 失敗 G1a）→ `decision = none`：不發布任何預測，網站只顯示賽程與比分；
+    - G1b、G3 不在確認段判準內；失敗後不改特徵、alpha、門檻，不重跑；之後只訓練 `decision` 指定的模型，不會自動切換或回升。
+  - `ridge_alpha` 固定 10.0（不再搜尋），確認段資料截止日 `SC_CONFIRM_THROUGH = 2026-12-15`（寫死在 `jobs/config.py`）。
 - `FEATURE_SET` 新增 `sc1`，fs1 不動。
 
 ### 4.2 Gates（**在看 sc1 任何數字之前寫進 `jobs/config.py`**）
@@ -137,7 +143,7 @@ GitHub Actions
 
 `margin_sc` 的 gates 提案：
 - **G1a**：保留「MAE ≤ 常數基準 − 0.25」。
-- **G1b**：與 fs1 在共有比賽上配對比較，ΔMAE 的 99% 上界 ≤ +0.10。
+- **G1b**：與 fs1 在共有比賽上配對比較，ΔMAE 的 99% 上界 ≤ +0.10。**階段 C 修正（2026-12-16）**：G1b 由研究側 `jobs/g1b_check.py` **每週**重算（可讀 ESPN／fs1），結果 INSERT 到 `bdl_gate_checks`；公開側 `train_sc` 只讀最新一列且 **fail closed**：沒有列、`pass` 不為真、`sc_config_hash` 與現行 `SC_CONFIG_HASH` 不符、或不夠新鮮（列的 `run_at`、`bdl_max_final_date − through_date`、`bdl_max_final_date − espn_max_final_date` 任一超過 8 天）都不升級，現行 active 版本照常服務。代價：ESPN 流程停止後 G1b 無法更新，模型凍結（見 §9 第 3 項）。
 - **G2'**：
   - 勝率 Brier ≤ Elo-only 基準的 Brier；
   - 校準斜率在 `GATE_CAL_SLOPE` (0.7, 1.3) 內；
@@ -244,7 +250,8 @@ GitHub Actions
 **已決定（2026-12-16 使用者）**
 - 設計 push，開始階段 A。
 - 舊 GitHub Pages 站：新站穩定後**直接下架**（舊連結會失效）。
-- 站名：**拿掉「NBA」**，但要讓搜尋「NBA 勝率」的人找得到。做法：站名與網域不用 NBA；頁面標題、meta description、內文以描述方式使用「NBA」，例如「今日 NBA 勝率預測｜站名」「湖人 vs 塞爾提克 勝率預測」。這屬於描述性使用，搭配非官方聲明。法律上是否完全沒問題：未驗證。
+- 站名（2026-12-16 最後決定，取代下一行）：**「NBA勝負預報」**，使用者選定。站名含 NBA，靠 footer 與關於頁的非官方聲明降低誤認；商標面未驗證。
+- （舊）站名：**拿掉「NBA」**，但要讓搜尋「NBA 勝率」的人找得到。做法：站名與網域不用 NBA；頁面標題、meta description、內文以描述方式使用「NBA」，例如「今日 NBA 勝率預測｜站名」「湖人 vs 塞爾提克 勝率預測」。這屬於描述性使用，搭配非官方聲明。法律上是否完全沒問題：未驗證。
 - Gates：**先看數字再決定**。後果要記錄清楚：門檻不是事先定好的，新模型的啟用判斷有「看了結果才定標準」的偏差。緩解如下：
   - 階段 C 報告時，同時列出 §4.2 提案的判定結果與數字，讓決定看得到依據；
   - 確認段（2025-26 起）只跑一次的規則不變，它的判準照 §4.1 事先寫好。
@@ -259,7 +266,7 @@ GitHub Actions
 **還沒決定**
 1. （已決定：子網域 `predict.allcorrectlearn.com`，使用者 2026-12-16）
 2. （已決定，見上）
-3. 上廣告前，ESPN 研究流程要停掉，還是保留當個人研究。
+3. 上廣告前，ESPN 研究流程要停掉，還是保留當個人研究。（階段 C 後果：G1b 每週由研究側用 ESPN 重算，ESPN 停了就沒有新的 G1b 列，`margin_sc` 新版本無法升級、模型凍結；現行版本照常預測。要停就得先另訂 gate，需另行核准。）
 4. （已決定，見上）
 5. （已決定，使用者 2026-12-16，看過階段 B 數字後）：`margin_sc` 採用 §4.2 提案 G1a／G1b／G2'，**拿掉絕對門檻 10.5**（放寬，依據見 `docs/handoff/stage-b-sc1.json`）。
    - 開發期數字：MAE 10.599 ≤ 常數基準 11.700 − 0.25；對 fs1 的 ΔMAE 99% 上界 +0.093 ≤ +0.10（勉強）；Brier 0.2171 ≤ Elo-only 0.2178；斜率 1.08；截距 −0.05。

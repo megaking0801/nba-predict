@@ -18,6 +18,9 @@ CLAUDE.local.md
 site/
 site.tmp/
 site.old/
+site_public/
+site_public.tmp/
+site_public.old/
 data_local/
 .venv-uv/
 data/

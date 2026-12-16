@@ -159,6 +159,51 @@ BDL_KNOWN_NULL_DATETIME = frozenset({
 })
 
 
+# --- public flow: margin_sc / margin_elo (stage C) ---------------------------------------
+# Module-level on purpose (NOT in Config): CONFIG_HASH must stay 00c53d1984b2.
+# Plan: docs/superpowers/plans/2026-12-16-stage-c-margin-sc.md. These gate values were approved by the user
+# AFTER seeing the stage B numbers (design section 9 item 5); they are not "written before looking".
+SC_MODEL_NAME = "margin_sc"
+ELO_MODEL_NAME = "margin_elo"
+SC_FEATURE_SET = "sc1"
+SC_FEATURES = ("elo_diff", "rest_diff", "home_b2b", "away_b2b", "three_in_four_diff", "games_played_min")
+SC_RIDGE_ALPHA = 10.0              # fixed; never tuned (train.tune_hyperparams is not used)
+SC_LAST_DEV_SEASON = "2024-25"     # 2025-26 onward is the one-shot confirmation segment
+SC_CONFIRM_FROM_SEASON = "2025-26"
+SC_CONFIRM_THROUGH = _dt.date(2026, 12, 15)   # literal on purpose: the confirmation takes no date argument
+SC_FRESH_DAYS = 8                  # bdl_gate_checks freshness (row age, and both max-date gaps)
+ELO_FALLBACK_G1A = 0.25            # margin_elo: MAE <= const MAE - 0.25 (calibration is reported, not gated)
+SC_GATES = {
+    "g1a_mae_vs_const": 0.25,                 # G1a: MAE <= const MAE - 0.25
+    "g1b_dmae_hi_max": 0.10,                  # G1b: 99% upper bound of paired dMAE (sc1 - fs1) <= +0.10
+    "g2_brier_vs_elo_max_delta": 0.0,         # G2': win Brier <= Elo-only win Brier
+    "g2_cal_slope": Config.GATE_CAL_SLOPE,    # G2': calibration slope inside (0.7, 1.3)
+    "g2_cal_intercept_abs": 0.3,              # G2': |intercept| <= 0.3
+    "g3_bias_abs": Config.GATE_BIAS_ABS,      # G3: |bias| <= 0.5
+    "g3_teams": 30,                           # G3: all 30 teams in the eligible rows
+    "promotion_brier_tol": Config.PROMOTION_BRIER_TOL,
+}
+# Confirmation decision table (written before the one-shot run; criteria_hash covers it).
+SC_DECISION_TABLE = (
+    "sc1 passes G1a and G2' -> margin_sc",
+    "sc1 fails any of them and Elo-only passes G1a on the same games -> margin_elo",
+    "otherwise -> none (no predictions are published)",
+)
+
+
+def sc_config_hash() -> str:
+    """sha256[:12] of the stage C constants plus CONFIG_HASH (sc1 shares Elo and window params with fs1)."""
+    payload = json.dumps({
+        "features": list(SC_FEATURES), "feature_set": SC_FEATURE_SET, "alpha": SC_RIDGE_ALPHA,
+        "gates": SC_GATES, "elo_fallback_g1a": ELO_FALLBACK_G1A, "last_dev_season": SC_LAST_DEV_SEASON,
+        "confirm_from": SC_CONFIRM_FROM_SEASON, "config_hash": CONFIG_HASH,
+    }, sort_keys=True, default=str)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:12]
+
+
+SC_CONFIG_HASH = sc_config_hash()
+
+
 if __name__ == "__main__":
     print(f"config_hash={CONFIG_HASH}")
     for k, v in asdict(CONFIG).items():

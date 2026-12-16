@@ -1,0 +1,36 @@
+"""Elo trend computed on this site's own data (bdl final scores).
+
+Uses the same `jobs.ratings.Elo` class (K, home edge, carry-over) that the model's `elo_diff` uses, applied
+in the same order as `ScoreFeatureBuilder`: season change first, emit (pre-game diff), then update.
+A score_suspect game (margin None) updates nothing. tests/test_public_logic.py checks parity.
+"""
+from __future__ import annotations
+
+import datetime as dt
+from typing import Dict, List, Tuple
+
+from jobs.ratings import Elo
+from jobs.teams import require_abbr
+
+from webui.public.model import Game
+
+Point = Tuple[dt.date, int, float, str]      # (game date ET, bdl_id, rating after the game, season)
+
+
+def elo_series(finals: List[Game]) -> Tuple[Dict[int, float], Dict[str, List[Point]]]:
+    elo = Elo()
+    pre: Dict[int, float] = {}
+    series: Dict[str, List[Point]] = {}
+    season = None
+    for g in sorted(finals, key=lambda x: (x.game_date_et, x.bdl_id)):
+        home, away = require_abbr(g.home), require_abbr(g.away)
+        if g.season != season:
+            if season is not None:
+                elo.new_season()
+            season = g.season
+        pre[g.bdl_id] = elo.diff(home, away)
+        if g.margin is not None and not g.score_suspect:
+            elo.update(home, away, int(g.margin))
+        for abbr in (home, away):
+            series.setdefault(abbr, []).append((g.game_date_et, g.bdl_id, elo.get(abbr), g.season))
+    return pre, series

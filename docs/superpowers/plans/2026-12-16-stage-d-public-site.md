@@ -2,7 +2,7 @@
 
 日期：2026-12-16（台北）。狀態：計畫，待主線／支線互審。不寫程式、不寫 DB、不 commit、不 push。
 依據：設計 `docs/superpowers/specs/2026-12-16-public-site-balldontlie-design.md` §2、§4.3、§5、§6 D、§9；階段 C 計畫 r2 `docs/superpowers/plans/2026-12-16-stage-c-margin-sc.md`（表／view／欄位名以它為準）。
-r2 納入紅隊審查（13 項）與使用者 2026-12-16 決定：站名「籃算」、paper 只在方法頁揭露、確認段失敗時站要能處理「Elo-only」與「無模型」。
+r2 納入紅隊審查（13 項）與使用者 2026-12-16 決定：站名「NBA勝負預報」、paper 只在方法頁揭露、確認段失敗時站要能處理「Elo-only」與「無模型」。
 
 ## 0. 現況與已核對的事實
 - 隔離對象：`webui/render.py`（`esc` :43、`DISCLAIMER_HTML` :251、隊色、`static_page` :825；它 import `normalize_espn_abbr` :15）、`webui/queries.py`（import `jobs.model`、讀 `games_v2`）、`webui/build_site.py`（`connect_readonly` :201、404 的 JS 推 `/repo/` :139-146）。公開站都不 import、不沿用。
@@ -28,7 +28,7 @@ r2 納入紅隊審查（13 項）與使用者 2026-12-16 決定：站名「籃�
 ```
 webui/public/{__init__,site,model,queries,elo,render,seo,pages,build}.py
 ```
-- `site.py`：`SITE_NAME = "籃算"`（**單一常數**，標題、OG site_name、footer、JSON-LD 都引用它，測試以改常數驗證全站跟著變）、`SITE_URL = "https://predict.allcorrectlearn.com"`、文案常數。
+- `site.py`：`SITE_NAME = "NBA勝負預報"`（**單一常數**，標題、OG site_name、footer、JSON-LD 都引用它，測試以改常數驗證全站跟著變）、`SITE_URL = "https://predict.allcorrectlearn.com"`、文案常數。
 - `queries.py`：**唯一含 SQL 的檔案**。每條 SQL 是**完整字串字面**（可用三引號，不得 f-string、`%` 格式化、`.format`、字串相加；參數只走 `%s` 綁定值）。表／view 名因此可被靜態掃描逐一解析，且全部必須以 `bdl_` 開頭，白名單：`bdl_games`、`bdl_v_live_record`、`bdl_backtest`、`bdl_backtest_coverage`、`bdl_model_registry`。欄名要改就是改 SQL 字面；函式簽名與回傳 dataclass（`model.py`）不變，所以 pages/render 不受影響。
 - 函式：`model_mode(run) -> "sc"|"elo"|"none"`（由 `bdl_model_registry` 的 active 列 `model_name`；無 active 列＝`none`）、`schedule_window(run, et_from, et_to)`、`live_record(run, model_name, et_from, et_to)`、`live_coverage(run, model_name, et_from, et_to)`、`game_pages_rows(run, season)`、`game_detail(run, bdl_id)`、`h2h_season(run, season, a, b)`、`team_last_n(run, abbr, n=10)`、`team_season_record(run, abbr, season)`、`all_final_for_elo(run)`、`backtest_run(run, model_name)`、`backtest_rows(run, run_id)`、`backtest_coverage(run, run_id)`、`data_updated_at(run)`（`max(fetched_at)`）。
 - `render.py`：自有 `esc()`（`html.escape(str(x), quote=True)`；不 import `webui.render`，避免連帶載入隊色與 ESPN 縮寫函式）。隊名只用 `from jobs.teams import TEAM_NAME_CH, require_abbr`。
@@ -57,7 +57,7 @@ webui/public/{__init__,site,model,queries,elo,render,seo,pages,build}.py
 ## 4. 頁面、SEO 與收錄規則
 - 路徑（全小寫、結尾斜線）：`/`、`/game/{bdl_id}-{away}-{home}/`、`/team/{abbr}/`、`/methodology/`、`/about/`、`/privacy/`、`/contact/`、`/404.html`、`/robots.txt`、`/sitemap.xml`。`bdl_id` 先 `int()`，abbr 先 `require_abbr` 再小寫。內部連結一律根相對路徑。
 - head 由 `seo.head(page)` 單一函式輸出：`<html lang="zh-Hant">`、title、description（≤110 全形字）、canonical、OG（含 `og:locale=zh_TW`、`og:site_name=SITE_NAME`）、viewport。canonical 與 sitemap 皆由同一份 `Page(path, indexable, lastmod)` 清單產生。
-- 標題（描述性用 NBA，站名不含）：首頁「今日 NBA 勝率預測｜籃算」、比賽頁「{客隊} vs {主隊} 勝率預測｜籃算」、隊頁「{隊名} 戰績與近期比分｜籃算」。標題與 description 不含百分比、不含「看好」。
+- 標題（描述性用 NBA，站名不含）：首頁「今日 NBA 勝率預測｜NBA勝負預報」、比賽頁「{客隊} vs {主隊} 勝率預測｜NBA勝負預報」、隊頁「{隊名} 戰績與近期比分｜NBA勝負預報」。標題與 description 不含百分比、不含「看好」。
 - **穩定的收錄規則（取代原本每日翻轉的視窗）**：首頁、30 隊頁、方法／關於／隱私／聯絡頁一律 indexable；比賽頁「**一旦有賽前預測就可收錄，賽後維持收錄**」——因為頁面只為 `bdl_v_live_record` 內的比賽產出，而該 view 的列只增不減，所以不存在 indexable→noindex 的翻轉。沒有預測的比賽不產頁，所以也沒有 noindex 比賽頁。保留 `Page.indexable=False` 與 noindex 輸出機制（404 與日後的手動降級用），測試覆蓋之。**唯一例外**：若日後模型被撤下（`none`），既有比賽頁仍產出（view 不因 active 變動）；是否下架由使用者決定（Q-4）。
 - 頁面位元組穩定：**`max(fetched_at)`（「資料更新時間」，台北時間）只放首頁**；其他頁不含任何 build 時間，讓未變動的頁面逐位元相同（利於 Cloudflare 快取與減少無意義部署差異）。
 - 不產頁的歷史比賽仍出現在隊頁的「近期比分」列表（無連結，純文字）。

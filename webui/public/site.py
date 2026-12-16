@@ -1,0 +1,30 @@
+"""Site-wide constants and copy. SITE_NAME is the single source for title / OG / footer / JSON-LD."""
+from __future__ import annotations
+
+SITE_NAME = "NBA勝負預報"
+SITE_URL = "https://predict.allcorrectlearn.com"
+LOCALE = "zh_TW"
+
+FOOTER_DISCLAIMER = "本站非 NBA 或任何球隊的官方網站，與其無隸屬、贊助或背書關係；比賽資料來自 balldontlie。"
+
+WARN_NOT_ADVICE = "非投注建議"
+WARN_GUESS = "模型會猜勝負，但不比盤口準"
+WARN_HIT_RATE = "命中率高不等於獲利"
+WARN_NOT_SURE = "不是穩賺明牌"
+WARNINGS = [WARN_NOT_ADVICE, WARN_GUESS, WARN_HIT_RATE, WARN_NOT_SURE]
+
+NO_MARKET = "不使用盤口"
+NO_INJURY = "模型不考慮傷兵"
+
+ALLOWED_PHRASES = WARNINGS + [FOOTER_DISCLAIMER, NO_MARKET, NO_INJURY]
+FORBIDDEN_COPY = ["過盤", "看好", "把握", "信心", "賠率", "運彩", "下注", "投注", "讓分",
+                  "大小分", "盤口"]
+# The research-source name is not listed here: tests scan every generated file and source file for it.
+
+# a fixed table: never depend on the process locale
+WEEKDAYS_ZH = ["一", "二", "三", "四", "五", "六", "日"]
+
+MIN_SAMPLE_FOR_RATE = 20     # record block shows no percentage below this many scored games
+RECORD_DAYS = 30
+
+PRIVACY_UPDATED = "2026-12-16"
