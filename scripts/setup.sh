@@ -76,7 +76,7 @@ if [ -f "$SECRETS" ] && check_db; then
 else
   echo
   echo "Supabase dashboard -> Project -> Connect -> URI (Session pooler)."
-  echo "Paste the URI as shown, with the [YOUR-PASSWORD] placeholder:"
+  echo "Paste the URI as shown, with its [YOUR-PASSWORD] / [YOUR-DATABASE-PASSWORD] placeholder:"
   read -r URI
   printf "Database password (hidden): "
   read -r -s PW
@@ -87,9 +87,11 @@ else
 import os, sys
 from urllib.parse import quote
 uri, pw = os.environ["URI"].strip(), os.environ["PW"]
-if "[YOUR-PASSWORD]" not in uri:
-    sys.exit("URI must contain the [YOUR-PASSWORD] placeholder")
-url = uri.replace("[YOUR-PASSWORD]", quote(pw, safe=""))
+# Supabase has shown both [YOUR-PASSWORD] and [YOUR-DATABASE-PASSWORD].
+placeholder = next((p for p in ("[YOUR-PASSWORD]", "[YOUR-DATABASE-PASSWORD]") if p in uri), None)
+if placeholder is None:
+    sys.exit("URI must contain the [YOUR-PASSWORD] or [YOUR-DATABASE-PASSWORD] placeholder")
+url = uri.replace(placeholder, quote(pw, safe=""))
 with open(".streamlit/secrets.toml", "w") as f:
     f.write('DATABASE_URL = "%s"\n' % url)
 os.chmod(".streamlit/secrets.toml", 0o600)
