@@ -249,8 +249,15 @@ GitHub Actions
   - 階段 C 報告時，同時列出 §4.2 提案的判定結果與數字，讓決定看得到依據；
   - 確認段（2025-26 起）只跑一次的規則不變，它的判準照 §4.1 事先寫好。
 
+- 網域（使用者 2026-12-16 提供，依他另一個專案的文件，未登入 Cloudflare 主控台核對）：
+  - 網域 `allcorrectlearn.com` 在 Cloudflare 註冊，DNS 也用 Cloudflare；
+  - 主站是 A 紀錄，指向 Lightsail 的 43.206.46.233（DNS only）；
+  - `mail.` 子網域給 Resend 寄信用。
+  - 新站用 Cloudflare Pages：在 Pages 專案的 Custom domains 綁子網域，Cloudflare 會在同一個 DNS 自動建 CNAME 並發 HTTPS 憑證，不需要手動加 A 紀錄、也不需要 certbot。不能動到主站的 A 紀錄和 `mail.` 的紀錄。
+  - AdSense 會以根網域 `allcorrectlearn.com` 審核，所以主站的內容與品質會一起被看（見 §5.4、第 10 項）。
+
 **還沒決定**
-1. 子網域名稱；網域的 DNS 在哪一家。
+1. 子網域名稱（網域與 DNS 已知，見上）。
 2. （已決定，見上）
 3. 上廣告前，ESPN 研究流程要停掉，還是保留當個人研究。
 4. （已決定，見上）
