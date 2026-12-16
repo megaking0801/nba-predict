@@ -1,0 +1,141 @@
+name: site_public
+
+# Builds the public static site from the DB (read-only snapshot) and deploys it to Cloudflare Pages
+# (Direct Upload). Deployment is not CI: ci.yml runs the full test suite; this workflow runs only the
+# public subset. Secrets: DATABASE_URL only in "Build public site"; CLOUDFLARE_* only in
+# "Deploy to Cloudflare Pages". workflow_run / push always deploy to the production branch (main).
+
+on:
+  workflow_run:
+    workflows: ["public_daily", "public_weekly"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Pages branch to deploy to (preview = non-production URL)"
+        type: choice
+        options: [main, preview]
+        default: preview
+      deploy:
+        description: "Deploy after building (false = build and check only)"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - "webui/public/**"
+      - "jobs/teams.py"
+      - "jobs/config.py"
+      - "jobs/db_utils.py"
+      - "requirements.txt"
+      - ".github/workflows/site_public.yml"
+      - "tests/test_public_*.py"
+      - "tests/test_site_public_workflow.py"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: public-pipeline
+      cancel-in-progress: false
+    outputs:
+      data_age_hours: ${{ steps.age.outputs.data_age_hours }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest==9.1.1  # CI only; not in requirements.txt (Streamlit Cloud)
+
+      - name: Public tests
+        run: python -m pytest tests/test_bdl_isolation.py tests/test_sc_predict.py tests/test_public_*.py -q
+
+      - name: Build public site
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m webui.public.build --out site_public --meta-out build_meta.json
+
+      - name: Read data age
+        id: age
+        run: |
+          cat build_meta.json
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          age = json.load(open("build_meta.json")).get("data_age_hours")
+          print("data_age_hours=%s" % ("9999" if age is None else age))
+          PY
+
+      - name: Upload site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-public
+          path: site_public
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.deploy }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: pages-public
+      cancel-in-progress: false
+    env:
+      TARGET_BRANCH: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'preview' && 'preview' || 'main' }}
+    steps:
+      - name: Download site artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: site-public
+          path: site_public
+
+      - name: Verify artifact
+        run: |
+          test -f site_public/_headers
+          test -f site_public/robots.txt
+          test -f site_public/sitemap.xml
+          test -f site_public/404.html
+          test -f site_public/index.html
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Deploy to Cloudflare Pages
+        # cloudflare/wrangler-action v4.1.3
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.174.0"
+          command: pages deploy site_public --project-name=allcorrectlearn-predict --branch=${{ env.TARGET_BRANCH }} --commit-dirty=true
+
+  # Alarm only; does not block the deploy. A stale site is already live, so failing the build
+  # would only stop fixes from shipping.
+  freshness:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check data age
+        env:
+          AGE_HOURS: ${{ needs.build.outputs.data_age_hours }}
+        run: |
+          echo "data age: $AGE_HOURS hours (limit 36)"
+          python3 -c 'import os,sys; sys.exit(1 if float(os.environ["AGE_HOURS"]) > 36 else 0)'

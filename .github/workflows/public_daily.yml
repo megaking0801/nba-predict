@@ -1,0 +1,65 @@
+name: public_daily
+
+# Public (balldontlie) pipeline: ingest, settle, predict. Independent of daily_nba (ESPN).
+# Triggers: schedule and manual only (never pull_request). Needs repo secrets BALLDONTLIE_API_KEY and
+# DATABASE_URL, used only by the "Run public pipeline" step.
+# Cron times: GitHub delays scheduled runs by roughly 3-4 hours (observed on daily_nba; not guaranteed).
+# Matches already started are never written (predict_bdl only targets games that have not tipped off),
+# so a late run costs coverage, not correctness.
+
+on:
+  schedule:
+    - cron: "20 7 * * *"     # main run: settles yesterday, predicts ET today and tomorrow
+    - cron: "20 12 * * *"    # top-up: reschedules / time changes / a skipped main run
+    - cron: "40 12 * * 1"    # keepalive only (Monday)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-pipeline
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: ${{ github.event.schedule != '40 12 * * 1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest==9.1.1  # CI only; not in requirements.txt (Streamlit Cloud)
+
+      - name: Public tests
+        run: python -m pytest tests/test_bdl_isolation.py tests/test_sc_predict.py tests/test_public_*.py -q
+
+      - name: Run public pipeline
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -u -m jobs.run_public
+
+  # Re-enables this workflow weekly against GitHub's 60-day inactivity rule. Whether re-enabling resets
+  # that timer is NOT documented by GitHub (unverified).
+  keepalive:
+    if: ${{ github.event.schedule == '40 12 * * 1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Re-enable public_daily
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/public_daily.yml/enable"

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import os
 import re
 import shutil
@@ -31,10 +32,11 @@ class BuildError(Exception):
 
 
 def connect_readonly():
-    """One read-only connection with connect and statement timeouts."""
+    """One read-only connection with connect and statement timeouts. REPEATABLE READ gives every page
+    of one build the same snapshot; set_session must come before the first query."""
     os.environ.setdefault("PGCONNECT_TIMEOUT", "10")
     conn = db_connect()
-    conn.set_session(readonly=True)
+    conn.set_session(isolation_level="REPEATABLE READ", readonly=True)
     with conn.cursor() as cur:
         cur.execute("SET statement_timeout = 30000")
     return conn
@@ -102,6 +104,7 @@ def write_site(pages: List[seo.Page], out: Path) -> None:
         _write(out, p.file, html)
     _write(out, "sitemap.xml", seo.sitemap_xml(pages))
     _write(out, "robots.txt", seo.robots_txt())
+    _write(out, "_headers", seo.headers_txt())
 
 
 _HREF = re.compile(r'<a [^>]*?href="(/[^"#?]*)"')
@@ -146,9 +149,18 @@ def check_site(out: Path) -> List[str]:
     return errs
 
 
-def build(run: Run, out_dir: Path, now_utc: dt.datetime) -> List[seo.Page]:
+def data_age_hours(updated_at: Optional[dt.datetime], now_utc: dt.datetime) -> Optional[float]:
+    if updated_at is None:
+        return None
+    if updated_at.tzinfo is None:
+        updated_at = updated_at.replace(tzinfo=dt.timezone.utc)
+    return round((now_utc - updated_at).total_seconds() / 3600, 1)
+
+
+def build(run: Run, out_dir: Path, now_utc: dt.datetime, meta_out: Optional[Path] = None) -> List[seo.Page]:
     out = safe_out_dir(Path(out_dir))
-    pages = pages_mod.build_pages(load_view(run, now_utc))
+    view = load_view(run, now_utc)
+    pages = pages_mod.build_pages(view)
     tmp = out.with_name(out.name + ".tmp")
     old = out.with_name(out.name + ".old")
     for d in (tmp, old):
@@ -170,6 +182,10 @@ def build(run: Run, out_dir: Path, now_utc: dt.datetime) -> List[seo.Page]:
         shutil.rmtree(old, ignore_errors=True)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    if meta_out is not None:       # written only after a successful swap; no secrets, no DSN
+        meta = {"data_age_hours": data_age_hours(view.updated_at, now_utc), "pages": len(pages),
+                "indexable": sum(1 for p in pages if p.indexable), "built_at": now_utc.isoformat()}
+        Path(meta_out).write_text(json.dumps(meta, sort_keys=True) + "\n", encoding="utf-8")
     return pages
 
 
@@ -184,6 +200,7 @@ def main(argv: Optional[list] = None) -> int:
     ap = argparse.ArgumentParser(description="Build the public static site.")
     ap.add_argument("--out", default="site_public")
     ap.add_argument("--now", default=None, help="ISO timestamp (UTC if naive); default: current time")
+    ap.add_argument("--meta-out", default=None, help="write build metadata JSON (data age, page counts) here")
     args = ap.parse_args(argv)
     try:
         out = safe_out_dir(Path(args.out))
@@ -197,7 +214,7 @@ def main(argv: Optional[list] = None) -> int:
         print(f"DB connection failed ({type(exc).__name__}); check the DB credentials.")
         return 1
     try:
-        pages = build(make_run(conn), out, now)
+        pages = build(make_run(conn), out, now, Path(args.meta_out) if args.meta_out else None)
     except Exception as exc:
         print(f"Public site build failed: {type(exc).__name__}: {exc}")
         return 1

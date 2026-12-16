@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 from dataclasses import dataclass
 from typing import List, Optional
 
@@ -42,6 +43,37 @@ def jsonld_script(data: dict) -> str:
     return f'<script type="application/ld+json">{blob}</script>'
 
 
+_GA_ID = re.compile(r"^G-[A-Z0-9]{6,12}$")
+_GSC_TOKEN = re.compile(r"^[A-Za-z0-9_-]{20,100}$")
+
+
+def gsc_meta() -> str:
+    token = site.GSC_VERIFICATION_TOKEN
+    if not token:
+        return ""
+    if not _GSC_TOKEN.match(token):
+        raise ValueError("GSC_VERIFICATION_TOKEN has an unexpected format")
+    return f'<meta name="google-site-verification" content="{token}">'
+
+
+def ga_snippet() -> str:
+    gid = site.GA_MEASUREMENT_ID
+    if not gid:
+        return ""
+    if not _GA_ID.match(gid):
+        raise ValueError("GA_MEASUREMENT_ID must look like G-XXXXXXXXXX")
+    return (f'<script async src="https://www.googletagmanager.com/gtag/js?id={gid}"></script>\n'
+            "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
+            f"gtag('js',new Date());gtag('config', '{gid}');</script>")
+
+
+def headers_txt() -> str:
+    """Cloudflare Pages `_headers`: keep the *.pages.dev copies out of search results (the custom
+    domain is not matched by these patterns)."""
+    return ("https://:project.pages.dev/*\n  X-Robots-Tag: noindex\n"
+            "https://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n")
+
+
 def head(page: Page) -> str:
     t, d = esc(page.title), esc(page.description)
     parts = [
@@ -64,6 +96,7 @@ def head(page: Page) -> str:
         ]
     if page.jsonld:
         parts.append(jsonld_script(page.jsonld))
+    parts += [x for x in (gsc_meta(), ga_snippet()) if x]
     return "\n".join(parts)
 
 

@@ -1,0 +1,37 @@
+name: ci
+
+# Full test suite on every push and pull request. No secrets, no path filter (a path filter would let a
+# required check go missing). Tests that need a DB skip themselves when there is no DB.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest==9.1.1  # CI only; not in requirements.txt (Streamlit Cloud)
+
+      - name: Run tests
+        run: python -m pytest tests -q

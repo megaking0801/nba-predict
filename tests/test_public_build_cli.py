@@ -80,7 +80,7 @@ def test_connect_readonly_sets_readonly_session_and_timeout(monkeypatch):
 
     monkeypatch.setattr(build, "db_connect", lambda: Conn())
     build.connect_readonly()
-    assert ("session", {"readonly": True}) in calls
+    assert ("session", {"isolation_level": "REPEATABLE READ", "readonly": True}) in calls
     assert any(k == "sql" and "statement_timeout" in v for k, v in calls)
 
 

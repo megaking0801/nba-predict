@@ -28,3 +28,10 @@ MIN_SAMPLE_FOR_RATE = 20     # record block shows no percentage below this many 
 RECORD_DAYS = 30
 
 PRIVACY_UPDATED = "2026-12-16"
+
+# Third-party snippets. Empty string = nothing is emitted anywhere (head, privacy page).
+# GA_MEASUREMENT_ID: GA4 id such as "G-XXXXXXXXXX" (public information). Filled in only after the
+#   user supplies it and the privacy text has been confirmed (plan stage E, section 6).
+# GSC_VERIFICATION_TOKEN: the `content` of Search Console's HTML-tag verification meta.
+GA_MEASUREMENT_ID = ""
+GSC_VERIFICATION_TOKEN = ""

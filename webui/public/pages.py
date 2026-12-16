@@ -282,17 +282,31 @@ def static_pages() -> List[seo.Page]:
     about = (f"<h1>關於{esc(n)}</h1><p>{esc(n)}是球迷向的 NBA 數據預測與娛樂網站：用比分與賽程推算每場比賽的"
              "主客場勝率與預估分差，並公開對錯紀錄。</p>"
              f"<p>{esc(site.FOOTER_DISCLAIMER)}</p>" + warning_block())
-    privacy = (f"<h1>隱私權說明</h1><p>更新日期：{esc(site.PRIVACY_UPDATED)}。</p>"
-               f"<p>{esc(n)}目前不使用追蹤碼，也不放廣告；網站本身不要求註冊，也不主動蒐集個人資料。"
-               "代管服務可能在伺服器端留下一般的連線紀錄。</p>"
-               "<p>日後若加入網站流量分析或廣告，會先更新本頁，說明蒐集的內容、cookie、第三方與停用方式。</p>"
-               '<p>有問題請見<a href="/contact/">聯絡頁</a>。</p>')
+    if site.GA_MEASUREMENT_ID:
+        privacy = (f"<h1>隱私權說明</h1><p>更新日期：{esc(site.PRIVACY_UPDATED)}。</p>"
+                   f"<p>{esc(n)}使用 Google Analytics 4 統計網站流量，不放廣告；網站本身不要求註冊。</p>"
+                   "<h2>蒐集的項目</h2><p>瀏覽的頁面、造訪時間、裝置與瀏覽器類型、大致地區，以及用來區分不同訪客的識別碼；"
+                   "不蒐集姓名、電子郵件等能直接辨識個人的資料。</p>"
+                   "<h2>cookie</h2><p>Google Analytics 會在瀏覽器設定 cookie（_ga 與 _ga_ 開頭的 cookie），"
+                   "用來辨識回訪的瀏覽器。</p>"
+                   "<h2>第三方</h2><p>資料由 Google 處理，處理方式依 Google 的隱私權政策。</p>"
+                   "<h2>停用方式</h2><p>可在瀏覽器關閉或清除 cookie，或安裝 Google 提供的 Analytics 停用外掛程式。</p>"
+                   "<h2>保留期限</h2><p>流量資料依 Google Analytics 後台設定的保留期限自動刪除。</p>"
+                   '<h2>聯絡</h2><p>有問題請見<a href="/contact/">聯絡頁</a>。</p>')
+        privacy_desc = f"{n}的隱私權說明：使用 Google Analytics 4 統計流量，說明 cookie、第三方與停用方式。"
+    else:
+        privacy = (f"<h1>隱私權說明</h1><p>更新日期：{esc(site.PRIVACY_UPDATED)}。</p>"
+                   f"<p>{esc(n)}目前不使用追蹤碼，也不放廣告；網站本身不要求註冊，也不主動蒐集個人資料。"
+                   "代管服務可能在伺服器端留下一般的連線紀錄。</p>"
+                   "<p>日後若加入網站流量分析或廣告，會先更新本頁，說明蒐集的內容、cookie、第三方與停用方式。</p>"
+                   '<p>有問題請見<a href="/contact/">聯絡頁</a>。</p>')
+        privacy_desc = f"{n}的隱私權說明：目前不使用追蹤碼與廣告。"
     contact = ("<h1>聯絡</h1><p>聯絡方式（聯絡表單或專用信箱）準備中，開放後會公布在這一頁。</p>")
     nf = ('<h1>找不到這個頁面</h1><p>網址可能已變更。請回到<a href="/">首頁</a>，'
           '或前往<a href="/methodology/">預測方法</a>。</p>')
     return [
         seo.Page("/about/", f"關於｜{n}", f"{n}是球迷向的 NBA 數據預測網站，說明站點定位與資料來源。", about),
-        seo.Page("/privacy/", f"隱私權說明｜{n}", f"{n}的隱私權說明：目前不使用追蹤碼與廣告。", privacy),
+        seo.Page("/privacy/", f"隱私權說明｜{n}", privacy_desc, privacy),
         seo.Page("/contact/", f"聯絡｜{n}", f"聯絡{n}的方式。", contact),
         seo.Page("/404.html", f"找不到頁面｜{n}", "找不到這個頁面。", nf, indexable=False),
     ]

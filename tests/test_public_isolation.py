@@ -203,4 +203,4 @@ def test_column_contract_against_bdl_schema(table):
 
 def test_build_module_has_no_forbidden_connection_sharing():
     text = (PUB / "build.py").read_text(encoding="utf-8")
-    assert "set_session(readonly=True)" in text
+    assert "readonly=True" in text and 'isolation_level="REPEATABLE READ"' in text

@@ -1,0 +1,61 @@
+name: public_weekly
+
+# Weekly public-model flow. FIRST VERSION: manual only (no schedule). Adding a cron is a separate
+# consent item (plan stage E section 8, items 8 and 9); when a cron is added it needs a keepalive job.
+# g1b_check reads the ESPN tables: an accepted, documented isolation exception (research/public bridge).
+# It does not use BALLDONTLIE_API_KEY. Both steps write to the DB; only DATABASE_URL is passed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      activate:
+        description: "Pass --activate to train_sc (needs separate consent; only after the confirmation finished)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-pipeline
+  cancel-in-progress: false
+
+jobs:
+  weekly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest==9.1.1  # CI only; not in requirements.txt (Streamlit Cloud)
+
+      - name: Public tests
+        run: python -m pytest tests/test_bdl_isolation.py tests/test_sc_gates.py tests/test_train_sc_auto.py -q
+
+      - name: G1b check
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -u -m jobs.g1b_check
+
+      - name: Train public model
+        if: ${{ !cancelled() }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ACTIVATE: ${{ inputs.activate }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          args="--model auto"
+          if [ "$ACTIVATE" = "true" ] || [ "$EVENT" = "schedule" ]; then
+            args="$args --activate"
+          fi
+          python -u -m jobs.train_sc $args

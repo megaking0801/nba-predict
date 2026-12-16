@@ -3,6 +3,8 @@
     python -m jobs.train_sc --dry-run [--alpha-sensitivity]      # read-only connection, never writes
     python -m jobs.train_sc --model margin_sc|margin_elo         # WRITES bdl_model_registry (inactive); needs consent
     python -m jobs.train_sc --model margin_sc --activate         # also activates when every check passes; separate consent
+    python -m jobs.train_sc --model auto                         # the model named by the confirmation decision; no
+                                                                 # decision (or decision none) -> prints, writes nothing, exit 0
     --rebaseline: let the promotion guard skip its Brier comparison when the eval set differs from the active
                   version's. It needs the user's explicit consent; without it a mismatch fails closed.
 
@@ -31,6 +33,7 @@ from jobs.evaluate import team_coverage, walk_forward
 from jobs.model import estimate_sigma, fit_candidate
 from jobs.score_features import build_score_table, load_bdl_bundles
 
+AUTO_MODEL = "auto"
 ALPHA_SENSITIVITY = (1.0, 3.0, 10.0, 30.0, 100.0)     # report-only (--alpha-sensitivity); never changes the alpha
 
 
@@ -49,9 +52,17 @@ def run(conn, *, model: str = SC_MODEL_NAME, activate: bool = False, dry_run: bo
         rebaseline: bool = False, alpha_sensitivity: bool = False, now: Optional[dt.datetime] = None,
         echo=print) -> dict:
     now = now or dt.datetime.now(dt.timezone.utc)
-    if model not in (SC_MODEL_NAME, ELO_MODEL_NAME):
+    if model not in (SC_MODEL_NAME, ELO_MODEL_NAME, AUTO_MODEL):
         return {"status": "refused", "reasons": [f"unknown model {model}"], "promote": False}
     state = confirmation_state(conn)
+    if model == AUTO_MODEL:
+        if not state["finished"] or state["decision"] not in (SC_MODEL_NAME, ELO_MODEL_NAME):
+            echo(f"[train_sc] auto: no usable confirmation decision (finished={state['finished']}, "
+                 f"decision={state['decision']!r}): nothing trained, nothing written")
+            return {"status": "no_decision", "promote": False, "model": None,
+                    "reasons": [f"decision is {state['decision']!r} (finished={state['finished']})"]}
+        model = state["decision"]
+        echo(f"[train_sc] auto: confirmation decision is {model}")
     reasons: List[str] = []
     if not state["finished"]:
         dry_run = True
@@ -96,7 +107,7 @@ def run(conn, *, model: str = SC_MODEL_NAME, activate: bool = False, dry_run: bo
          f"promotion={'ok' if promo_ok else 'BLOCK'}")
     for r in reasons:
         echo(f"[train_sc]   {r}")
-    out = {"promote": promote, "reasons": reasons, "metrics": m_cand, "const": m_const, "elo": m_elo}
+    out = {"model": model, "promote": promote, "reasons": reasons, "metrics": m_cand, "const": m_const, "elo": m_elo}
     if alpha_sensitivity:
         sens = {}
         for a in ALPHA_SENSITIVITY:
@@ -148,7 +159,7 @@ def g1b_row_summary(row) -> Optional[dict]:
 
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m jobs.train_sc")
-    ap.add_argument("--model", default=SC_MODEL_NAME, choices=[SC_MODEL_NAME, ELO_MODEL_NAME])
+    ap.add_argument("--model", default=SC_MODEL_NAME, choices=[SC_MODEL_NAME, ELO_MODEL_NAME, AUTO_MODEL])
     ap.add_argument("--activate", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--rebaseline", action="store_true", help="needs the user's explicit consent")
@@ -160,7 +171,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                   rebaseline=args.rebaseline, alpha_sensitivity=args.alpha_sensitivity)
     finally:
         conn.close()
-    return 0 if out["status"] in ("dry_run", "activated", "saved_inactive") else 1
+    return 0 if out["status"] in ("dry_run", "activated", "saved_inactive", "no_decision") else 1
 
 
 if __name__ == "__main__":

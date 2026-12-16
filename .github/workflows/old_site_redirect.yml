@@ -1,0 +1,62 @@
+name: old_site_redirect
+
+# MANUAL ONLY and NOT to be run until the plan's section 7 conditions hold (new site stable for 7 days,
+# ci.yml green on main, site.yml disabled). Replaces the old GitHub Pages site with a neutral redirect to
+# the new address. No secrets, no DB. GitHub Pages cannot send a 301, so this is meta refresh + canonical.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Generate redirect pages
+        run: |
+          mkdir -p redirect_site
+          for f in index.html 404.html; do
+          cat > "redirect_site/$f" <<'HTML'
+          <!doctype html>
+          <html lang="zh-Hant">
+          <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>本站已搬到新網址</title>
+          <meta http-equiv="refresh" content="0; url=https://predict.allcorrectlearn.com/">
+          <link rel="canonical" href="https://predict.allcorrectlearn.com/">
+          </head>
+          <body>
+          <p>本站已搬到 <a href="https://predict.allcorrectlearn.com/">https://predict.allcorrectlearn.com/</a>。</p>
+          </body>
+          </html>
+          HTML
+          done
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: redirect_site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
