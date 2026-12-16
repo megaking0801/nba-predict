@@ -1,0 +1,90 @@
+{
+ "decision": "margin_elo",
+ "decision_detail": {
+  "decision": "margin_elo",
+  "sc_pass": false,
+  "sc_reasons": [
+   "G2-brier: win Brier 0.2110 > Elo-only 0.2109"
+  ],
+  "elo_g1a_pass": true,
+  "elo_reasons": []
+ },
+ "n": 1548,
+ "sc": {
+  "n": 1548,
+  "mae": 11.458950827668575,
+  "bias": -0.5251523525182269,
+  "winner_accuracy": 0.6724806201550387,
+  "win_brier": 0.21095659598980304,
+  "cal_slope": 1.0899946562143925,
+  "cal_intercept": -0.08181010200684757
+ },
+ "elo": {
+  "n": 1548,
+  "mae": 11.474900653063365,
+  "bias": -0.6822050677700872,
+  "winner_accuracy": 0.6744186046511628,
+  "win_brier": 0.21086465244007627,
+  "cal_slope": 1.1128263297246337,
+  "cal_intercept": -0.1068530950904202
+ },
+ "const": {
+  "n": 1548,
+  "mae": 13.051390543899629,
+  "bias": -0.6276458126660827,
+  "winner_accuracy": 0.5452196382428941,
+  "win_brier": 0.24827864223996865,
+  "cal_slope": 0.04285833152721246,
+  "cal_intercept": 0.17050633627672815
+ },
+ "bootstrap": {
+  "mae_sc_minus_const": {
+   "n": 1548,
+   "mean": -1.5924397162310535,
+   "lo": -2.310880198594071,
+   "hi": -0.8648383835667282,
+   "reps": 2000,
+   "seed": 0,
+   "level": 0.99,
+   "block_days": 14
+  },
+  "win_brier_sc_minus_elo": {
+   "n": 1548,
+   "mean": 9.194354972675889e-05,
+   "lo": -0.0018124659987188668,
+   "hi": 0.0018573313515009254,
+   "reps": 2000,
+   "seed": 0,
+   "level": 0.99,
+   "block_days": 14
+  }
+ },
+ "segment": {
+  "from_season": "2025-26",
+  "through": "2026-12-15"
+ },
+ "params": {
+  "ridge_alpha": 10.0,
+  "features": [
+   "elo_diff",
+   "rest_diff",
+   "home_b2b",
+   "away_b2b",
+   "three_in_four_diff",
+   "games_played_min"
+  ]
+ },
+ "criteria_hash": "2a0c3a1626bc3a98c44e0c5736d0fd3443846754473fdd5ffb198135fd1e6b28",
+ "source_sha256": {
+  "features.py": "f462271e4b9747e092b3d14e80799c956252599a15cc80fc5ade51dca1e968f1",
+  "config.py": "3820189cdc0c2f5db86d9d68249533cafacda08acf3327ac80e57b5bb02dae3b",
+  "teams.py": "2e8d56e9a614508826233abb31654203454190432d5b7295a4bda6f150527db4",
+  "score_features.py": "179fc88efde5fd1be617ac1124e8c2d1ad30760669dc58c71c9555a370a9b5e1",
+  "bdl_gates.py": "a3e75367338051caedecd8fe81fe2eeb9b6ae87daf38aaf9c318e59ae6804f98",
+  "sc_confirm.py": "1391221e5231affc81441626ee7c4d1b3ddb18d0134d1ee3a2001c887b2f716a",
+  "evaluate.py": "5223d8d0fbc730c0bb5cda16ae450022319206875bc82fc7529ebffa9cc83cf7",
+  "model.py": "c72554f43bdcb6514eba0ccfbb68fa7f3288e52189c62accd9b89d97ed1f0af7"
+ },
+ "rows_hash": "3aff04f588fbca5332245ca29240c0bcb70095179822ec653d94faeb75667a02",
+ "run_at": "2026-12-16T15:51:45.981771+00:00"
+}
