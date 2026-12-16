@@ -117,6 +117,48 @@ def config_hash(cfg: Config = CONFIG) -> str:
 CONFIG_HASH = config_hash()
 
 
+# --- public flow (balldontlie) constants -------------------------------------------------
+# Module-level on purpose: they are NOT part of Config, so CONFIG_HASH does not change.
+# Design: docs/superpowers/specs/2026-12-16-public-site-balldontlie-design.md §3.
+import datetime as _dt  # noqa: E402
+
+BDL_CURRENT_SEASON = 2026   # balldontlie season = START year (2026 -> '2026-27')
+
+# season -> (last regular-season ET date, first playoff ET date). Dates in between are play-in.
+# Public schedule facts; checked against balldontlie's postseason flags and per-season game
+# counts in tests/test_ingest_bdl.py. playoffs_start None = not announced yet: games after
+# regular_end then raise, so the table gets updated before the play-in starts.
+BDL_SEASON_PHASES = {
+    "2015-16": (_dt.date(2016, 4, 13), _dt.date(2016, 4, 16)),
+    "2016-17": (_dt.date(2017, 4, 12), _dt.date(2017, 4, 15)),
+    "2017-18": (_dt.date(2018, 4, 11), _dt.date(2018, 4, 14)),
+    "2018-19": (_dt.date(2019, 4, 10), _dt.date(2019, 4, 13)),
+    "2019-20": (_dt.date(2020, 8, 14), _dt.date(2020, 8, 17)),   # bubble: one play-in game 08-15
+    "2020-21": (_dt.date(2021, 5, 16), _dt.date(2021, 5, 22)),
+    "2021-22": (_dt.date(2022, 4, 10), _dt.date(2022, 4, 16)),
+    "2022-23": (_dt.date(2023, 4, 9), _dt.date(2023, 4, 15)),
+    "2023-24": (_dt.date(2024, 4, 14), _dt.date(2024, 4, 20)),
+    "2024-25": (_dt.date(2025, 4, 13), _dt.date(2025, 4, 19)),
+    "2025-26": (_dt.date(2026, 4, 12), _dt.date(2026, 4, 18)),
+    "2026-27": (_dt.date(2027, 4, 11), None),
+}
+
+# NBA Cup final (balldontlie game id): tagged regular season, not counted in the standings.
+BDL_CUP_FINALS = {
+    "2023-24": 8258317,    # 2023-12-09 LAL-IND
+    "2024-25": 17195500,   # 2024-12-17 OKC-MIL
+    "2025-26": 20377171,   # 2025-12-16 NYK-SAS
+    "2026-27": 25248214,   # 2026-12-11 BOS-SAS (94-84)
+}
+
+# Final games without a tipoff time in balldontlie; their ET date comes from `date`.
+BDL_KNOWN_NULL_DATETIME = frozenset({
+    117714, 117717,                                    # 2020-08-25
+    857680, 857681, 857682, 857683, 857684, 857685,    # 2022-12-02
+    857686, 857687, 857688, 857689, 857690,
+})
+
+
 if __name__ == "__main__":
     print(f"config_hash={CONFIG_HASH}")
     for k, v in asdict(CONFIG).items():
