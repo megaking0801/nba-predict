@@ -14,6 +14,13 @@ GA = "G-ABC123XYZ9"
 GSC = "abcDEF0123456789_-abcDEF0123456789abcd"
 
 
+@pytest.fixture(autouse=True)
+def _unset_tracking(monkeypatch):
+    """Each test starts from the "nothing configured" state; tests that need ids set them."""
+    monkeypatch.setattr(site, "GA_MEASUREMENT_ID", "")
+    monkeypatch.setattr(site, "GSC_VERIFICATION_TOKEN", "")
+
+
 # ---------------- snapshot ----------------
 def test_connect_readonly_uses_repeatable_read_and_sets_it_before_any_query(monkeypatch):
     calls = []
@@ -83,8 +90,14 @@ def _page(**kw):
     return seo.Page(path="/x/", title="t", description="d", body="<p>b</p>", **kw)
 
 
-def test_defaults_emit_nothing():
-    assert site.GA_MEASUREMENT_ID == "" and site.GSC_VERIFICATION_TOKEN == ""
+def test_configured_ids_are_well_formed():
+    import importlib
+    live = importlib.reload(site)
+    assert re.fullmatch(r"G-[A-Z0-9]{6,12}", live.GA_MEASUREMENT_ID or "G-AAAAAA")
+    assert re.fullmatch(r"[A-Za-z0-9_-]{20,100}", live.GSC_VERIFICATION_TOKEN or "a" * 20)
+
+
+def test_unset_ids_emit_nothing():
     h = seo.head(_page())
     assert "googletagmanager" not in h and "gtag" not in h and "google-site-verification" not in h
 

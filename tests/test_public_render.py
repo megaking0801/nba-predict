@@ -13,6 +13,14 @@ from jobs.teams import TEAM_NAME_CH
 from tests import public_fakes as F
 from webui.public import build, pages, render, site, stats
 
+
+@pytest.fixture(autouse=True)
+def _unset_tracking(monkeypatch):
+    """Render tests check the bare site (no third-party scripts); GA/GSC output is covered in
+    test_public_deploy_followups.py."""
+    monkeypatch.setattr(site, "GA_MEASUREMENT_ID", "")
+    monkeypatch.setattr(site, "GSC_VERIFICATION_TOKEN", "")
+
 NOW = F.NOW
 GAME_IDS_SC = {F.G_FINAL_PRED, F.G_FINAL_WRONG, F.G_TODAY, F.G_TOMORROW_INELIGIBLE, F.G_LIVE,
                F.G_SUSPECT, F.G_CUP}
