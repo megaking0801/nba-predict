@@ -271,13 +271,17 @@ def _team_infos(v: View, live_by_id: Dict[int, LiveGame]) -> Dict[str, usmap.Tea
 
 
 def _daily_links(v: View, days: frozenset) -> str:
-    if not days:
-        return ""
+    from webui.public import record_page            # imports this module: import it here to avoid a cycle
     today = taipei(v.now_utc).date()
     links = []
-    if today in days:
-        links.append(f'<a href="/daily/{today.isoformat()}/">今天的每日紀錄</a>')
-    links.append('<a href="/daily/">每日紀錄</a>')
+    if days:
+        if today in days:
+            links.append(f'<a href="/daily/{today.isoformat()}/">今天的每日紀錄</a>')
+        links.append('<a href="/daily/">每日紀錄</a>')
+    if record_page.has_record(v):
+        links.append('<a href="/record/">預測戰績</a>')
+    if not links:
+        return ""
     return '<p class="small">' + "　".join(links) + "</p>"
 
 
@@ -539,13 +543,16 @@ def methodology_page(v: View) -> seo.Page:
         parts.append("<h2>回測與即時預測之間的空窗</h2>" + _gap_section(v, name))
         parts.append("<h2>即時預測紀錄</h2><p>目前的預測以紙上紀錄（paper）方式公開累積；"
                      "開賽前公布後不會修改，對錯依終場比分判定。</p>")
+        from webui.public import record_page
+        if record_page.has_record(v):
+            parts.append('<p>本季累積的對錯場數、各月成績與勝率分組的實際猜中率，見<a href="/record/">預測戰績</a>。</p>')
     return seo.Page("/methodology/", f"預測方法與回測數字｜{site.SITE_NAME}",
                     "說明預測模型的做法，並分開列出開發期與未參與開發期間的回測數字與基準。",
                     "".join(parts))
 
 
 # ---------------------------------------------------------------- static pages
-def static_pages() -> List[seo.Page]:
+def static_pages(has_record: bool = False) -> List[seo.Page]:
     n = site.SITE_NAME
     about = (f"<h1>關於{esc(n)}</h1>"
              "<h2>網站在做什麼</h2>"
@@ -561,7 +568,8 @@ def static_pages() -> List[seo.Page]:
              '<a href="/methodology/">預測方法</a>頁。</p>'
              "<h2>紀錄原則</h2>"
              "<p>每一場預測都會在開賽前公布，公布之後不會修改。猜錯的場次也照樣公開，不會事後刪除或換成別的版本，"
-             "所以看到的紀錄就是當時實際發出的預測。</p>"
+             "所以看到的紀錄就是當時實際發出的預測。"
+             + ('累積的成績見<a href="/record/">預測戰績</a>。' if has_record else "") + "</p>"
              "<h2>更正政策</h2>"
              "<p>如果發現資料有錯，例如比分、日期或球隊對應不正確，我們會修正，並在該頁註明修正日期，"
              "方便大家知道哪裡改過。</p>"
@@ -612,14 +620,17 @@ def build_pages(v: View) -> List[seo.Page]:
     targets = ([g for g in v.window_games if g.game_date_et in days or g.status == "final"]
                + [lg.game for lg in uniq])
     ctx = Context(v.all_final, targets)
-    from webui.public import daily          # daily imports this module: import it here to avoid a cycle
+    from webui.public import daily, record_page          # these import this module: import here to avoid a cycle
     dd = frozenset(daily.daily_days(v))
-    pages: List[seo.Page] = [home_page(v, page_ids, ctx, dd), methodology_page(v)] + static_pages()
+    pages: List[seo.Page] = [home_page(v, page_ids, ctx, dd), methodology_page(v)] + static_pages(record_page.has_record(v))
     pages += [team_page(a, v, series, page_ids) for a in sorted(TEAM_NAME_CH)]
     pages += [game_page(lg, v, page_ids, ctx, dd) for lg in uniq]
     pages += daily.daily_pages(v, page_ids, ctx)
     from webui.public import standings      # same reason as daily
     pages.append(standings.standings_page(v))
+    rp = record_page.record_page(v)
+    if rp is not None:
+        pages.append(rp)
     paths = [p.path for p in pages]
     if len(paths) != len(set(paths)):
         raise ValueError("duplicate page paths")

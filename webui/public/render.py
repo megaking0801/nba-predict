@@ -353,6 +353,11 @@ CSS += """
 .bt tr.pi td{border-bottom:1px solid var(--line)}
 .bt tr.lbl td{white-space:normal;padding:6px 0;color:var(--muted);font-size:15px;border-bottom:1px solid var(--line2);background:none}
 .bt tbody tr:last-child td{border-bottom-color:var(--line2)}
+.bt tr.tot td{border-top:1px solid var(--line2);font-weight:600}
+.bk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 32px;margin:8px 0 0}
+.bk div{padding:16px 0;border-top:1px solid var(--line2)}
+.bk .fig{display:block;margin-bottom:8px;color:var(--ink)}
+.bk p{margin:0;font-size:16px;line-height:1.6;max-width:none}
 .fn{color:var(--muted);font-size:15px;margin:8px 0 0;max-width:42em}
 .fn+.fn{margin-top:4px}
 @media (max-width:700px){
@@ -366,6 +371,7 @@ CSS += """
 .bt .tmw{gap:8px}
 .bt .tmw .nm{line-height:1.25}
 .bt .badge{width:28px;height:28px;font-size:10px}
+.bk{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:420px){
 .bt th,.bt td{padding-right:7px}
