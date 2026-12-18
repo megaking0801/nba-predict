@@ -13,6 +13,7 @@ from webui.public.elo import elo_series
 from webui.public.model import BtRow, Game, LiveGame, View
 from webui.public.render import (BAND_END, badge_html, breadcrumb, coin_flip, esc, fmt_day, fmt_pct, fmt_taipei_stamp, fmt_tipoff, game_row, margin_text, note_list,
                                  sparkline, split_pct, table, team_link, team_name)
+from webui.public.playoffs import has_remaining
 from webui.public.stats import (always_home_hit, et_date, h2h, last_n, metrics, record, taipei,
                                 team_record, verdict as _verdict)
 
@@ -280,8 +281,9 @@ def _daily_links(v: View, days: frozenset) -> str:
         links.append('<a href="/daily/">每日紀錄</a>')
     if record_page.has_record(v):
         links.append('<a href="/record/">預測戰績</a>')
-    if not links:
-        return ""
+    links.append('<a href="/standings/">戰績排行</a>')
+    if has_remaining(v.season_games, v.current_season):
+        links.append('<a href="/playoffs/">季後賽與奪冠機率</a>')
     return '<p class="small">' + "　".join(links) + "</p>"
 
 

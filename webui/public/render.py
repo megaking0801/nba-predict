@@ -402,7 +402,9 @@ CSS += """
 }
 """
 
-HEADER_NAV = [("/", "首頁"), ("/daily/", "每日紀錄"), ("/#teams", "球隊"), ("/methodology/", "預測方法")]
+HEADER_NAV = [("/", "首頁"), ("/daily/", "每日紀錄"), ("/standings/", "排行"), ("/record/", "戰績"),
+              ("/playoffs/", "季後賽"), ("/#teams", "球隊"), ("/methodology/", "預測方法")]
+OPTIONAL_NAV = ("/daily/", "/standings/", "/record/", "/playoffs/")     # shown only when the page exists
 BAND_END = "<!--band-end-->"
 
 
@@ -440,8 +442,9 @@ def breadcrumb(*items) -> str:
     return f'<nav class="crumb" aria-label="麵包屑">{" / ".join(out)}</nav>'
 
 
-def _header_nav(has_daily: bool = True):
-    return HEADER_NAV if has_daily else [x for x in HEADER_NAV if x[0] != "/daily/"]
+def _header_nav(has_daily: bool = True, data_pages: frozenset = frozenset()):
+    have = set(data_pages) | ({"/daily/"} if has_daily else set())
+    return [x for x in HEADER_NAV if x[0] not in OPTIONAL_NAV or x[0] in have]
 
 
 def _nav(items, current_path: str) -> str:
@@ -453,14 +456,16 @@ def _nav(items, current_path: str) -> str:
     return "".join(f'<li><a href="{p}"{mark(p)}>{esc(t)}</a></li>' for p, t in items)
 
 
-def footer_html(updated_at: Optional[dt.datetime], now_utc: Optional[dt.datetime], has_daily: bool = True) -> str:
+def footer_html(updated_at: Optional[dt.datetime], now_utc: Optional[dt.datetime], has_daily: bool = True,
+                data_pages: frozenset = frozenset()) -> str:
     """Site footer, the same on every page: brand + promise, link columns, the four warnings (plain list),
     disclaimer and copyright. The year comes from now_utc in Taipei time; the data time is the real one."""
     stamp = (f'<p>資料更新<br><span class="n">{esc(fmt_taipei_stamp(updated_at))}</span>（台北）</p>'
              if updated_at else "")
     year = f'<p class="ft-copy">© <span class="n">{taipei(now_utc).year}</span> {esc(site.SITE_NAME)}</p>' \
         if now_utc else ""
-    daily_li = '<li><a href="/daily/">每日紀錄</a></li>' if has_daily else ""
+    site_li = "".join(f'<li><a href="{p}">{esc("今日預測" if p == "/" else t)}</a></li>'
+                      for p, t in _header_nav(has_daily, data_pages))
     warns = "".join(f"<li>{esc(w)}</li>" for w in site.WARNINGS)
     return (
         '<footer class="site-foot"><div class="wrap">'
@@ -470,8 +475,7 @@ def footer_html(updated_at: Optional[dt.datetime], now_utc: Optional[dt.datetime
         '<p class="ft-desc">每天公布 NBA 每場比賽的勝率與預估分差，所有預測公開留存。</p></div>'
         '<div class="ft-grid">'
         '<nav class="ft-col" aria-label="網站"><p class="fh">網站</p><ul>'
-        f'<li><a href="/">今日預測</a></li>{daily_li}<li><a href="/#teams">球隊</a></li>'
-        '<li><a href="/methodology/">預測方法</a></li></ul></nav>'
+        f'{site_li}</ul></nav>'
         '<nav class="ft-col" aria-label="關於本站"><p class="fh">關於本站</p><ul>'
         '<li><a href="/about/">關於</a></li><li><a href="/privacy/">隱私權</a></li>'
         '<li><a href="/contact/">聯絡</a></li></ul></nav>'
@@ -482,7 +486,8 @@ def footer_html(updated_at: Optional[dt.datetime], now_utc: Optional[dt.datetime
 
 
 def document(head_html: str, body: str, current_path: str, updated_at: Optional[dt.datetime] = None,
-             now_utc: Optional[dt.datetime] = None, has_daily: bool = True) -> str:
+             now_utc: Optional[dt.datetime] = None, has_daily: bool = True,
+             data_pages: frozenset = frozenset()) -> str:
     # a body may open with a full-bleed band (ends at BAND_END); everything after it sits in the wrap
     band, sep, rest = body.partition(BAND_END)
     if not sep:
@@ -492,9 +497,9 @@ def document(head_html: str, body: str, current_path: str, updated_at: Optional[
         f"\n<style>{CSS}</style>\n</head>\n<body>\n"
         '<a class="skip" href="#main">跳到主要內容</a>\n'
         f'<header class="top"><div class="wrap"><a class="brand" href="/"><span class="mark" aria-hidden="true"></span>{brand_lockup()}</a>'
-        f'<nav aria-label="主選單"><ul>{_nav(_header_nav(has_daily), current_path)}</ul></nav></div></header>\n'
+        f'<nav aria-label="主選單"><ul>{_nav(_header_nav(has_daily, data_pages), current_path)}</ul></nav></div></header>\n'
         f'<main id="main">{band}<div class="wrap">\n{rest}\n</div></main>\n'
-        f'{footer_html(updated_at, now_utc, has_daily)}\n</body>\n</html>\n')
+        f'{footer_html(updated_at, now_utc, has_daily, data_pages)}\n</body>\n</html>\n')
 
 
 # ---------------------------------------------------------------- formatting
