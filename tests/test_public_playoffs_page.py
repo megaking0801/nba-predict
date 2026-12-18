@@ -41,7 +41,7 @@ def test_page_copy_and_seed_source():
     d = playoffs_page.schedule_date(v)
     assert f"賽程資料更新：{d.month}/{d.day}" in t
     assert d == dt.date(2026, 12, 16)                    # ET date of the data (fetched 14:30Z)
-    assert "固定" in t and "隨機" in t and "破同分" in t
+    assert "隨機浮動" in t and "隨機" in t and "破同分" in t
     assert "每場比賽頁面" in t                             # separate from the per-game predictions
     assert p.crumbs == [("首頁", "/"), ("季後賽", None)] and p.lastmod == d
     assert "%" not in p.description and p.indexable
@@ -52,7 +52,8 @@ def test_page_copy_and_seed_source():
 def test_page_numbers_match_simulation_with_documented_seed():
     v, ps = _pages(F.scenario("sc"))
     odds = playoffs.simulate(v.season_games, v.all_final, v.current_season,
-                             playoffs.ratings_now(v.all_final, season=v.current_season), n=10000, seed=20261216)
+                             playoffs.ratings_now(v.all_final, season=v.current_season), n=10000, seed=20261216,
+                             sigma_full=playoffs.estimate_sigma_full(v.all_final, v.current_season))
     top = max(odds, key=lambda t: odds[t].title)
     body = ps["/playoffs/"].body
     assert playoffs_page.fmt_odds(odds[top].title) in body

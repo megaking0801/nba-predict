@@ -9,7 +9,7 @@ from jobs.teams import require_abbr
 
 from webui.public import seo, site
 from webui.public.model import View
-from webui.public.playoffs import TeamOdds, has_remaining, ratings_now, simulate
+from webui.public.playoffs import TeamOdds, estimate_sigma_full, has_remaining, ratings_now, simulate
 from webui.public.render import badge_html, breadcrumb, esc, note_list, team_name
 from webui.public.standings import data_date
 from webui.public.team_meta import EAST, TEAM_META, WEST
@@ -43,7 +43,8 @@ def run_simulation(v: View) -> Optional[Dict[str, TeamOdds]]:
         return None
     seed = int(schedule_date(v).strftime("%Y%m%d"))
     return simulate(v.season_games, v.all_final, v.current_season,
-                    ratings_now(v.all_final, season=v.current_season), n=N_SIMS, seed=seed)
+                    ratings_now(v.all_final, season=v.current_season), n=N_SIMS, seed=seed,
+                    sigma_full=estimate_sigma_full(v.all_final, v.current_season))
 
 
 def _name(a: str) -> str:
@@ -109,7 +110,7 @@ def playoffs_page(v: View, odds: Dict[str, TeamOdds], schedule_updated: dt.date)
             f'<span class="n">{schedule_updated.month}/{schedule_updated.day}</span>（美東）</p>'
             + _notes(odds) + _tiles(odds)
             + _conf_table(EAST, odds) + _conf_table(WEST, odds)
-            + '<p class="fn">模擬期間各隊 Elo 評分固定在最近一場完賽後的數字，不隨模擬中的比賽結果調整，也未計入傷兵與交易。</p>'
+            + '<p class="fn">模擬時每隊評分會隨機浮動，幅度依過去球季的評分變化估計；浮動以最近一場完賽後的 Elo 評分為中心，不隨模擬中的比賽結果調整，也未逐項計入傷兵與交易。</p>'
             '<p class="fn">例行賽結束時同勝率的名次以隨機順序排列，未套用官方破同分規則，邊緣球隊的進季後賽機率可能有些落差。</p>'
             '<p class="fn">這裡的機率依 Elo 評分模擬，與每場比賽頁面上目前啟用模型的勝率預測是分開的兩套算法，數字不一定一致。</p>'
             '<p class="fn">機率低於 1% 顯示為 &lt;1%，高於 99% 顯示為 &gt;99%；表中機率四捨五入至整數，各欄加總可能不等於 100%。</p>')
