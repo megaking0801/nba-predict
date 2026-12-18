@@ -266,7 +266,7 @@ def test_yesterday_cup_final_gets_no_verdict(tmp_path):
 def test_breadcrumbs_and_nav(tmp_path):
     s = make(F.scenario("sc"), tmp_path)
     g = s.page("/game/9003-chi-nyk/")
-    assert '<nav class="crumb" aria-label="麵包屑"><a href="/">首頁</a> / <span aria-current="page">比賽</span></nav>' in g
+    assert '<nav class="crumb" aria-label="麵包屑"><a href="/">首頁</a> / <a href="/daily/2026-12-17/">12/17</a> / <span aria-current="page">比賽</span></nav>' in g
     t = s.page("/team/bos/")
     assert '<nav class="crumb" aria-label="麵包屑"><a href="/">首頁</a> / <span aria-current="page">球隊</span></nav>' not in t
     assert '<a href="/">首頁</a> / <a href="/#teams">球隊</a>' in t

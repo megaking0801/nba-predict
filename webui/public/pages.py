@@ -270,7 +270,18 @@ def _team_infos(v: View, live_by_id: Dict[int, LiveGame]) -> Dict[str, usmap.Tea
     return out
 
 
-def home_page(v: View, page_ids: set, ctx: Optional[Context] = None) -> seo.Page:
+def _daily_links(v: View, days: frozenset) -> str:
+    if not days:
+        return ""
+    today = taipei(v.now_utc).date()
+    links = []
+    if today in days:
+        links.append(f'<a href="/daily/{today.isoformat()}/">今天的每日紀錄</a>')
+    links.append('<a href="/daily/">每日紀錄</a>')
+    return '<p class="small">' + "　".join(links) + "</p>"
+
+
+def home_page(v: View, page_ids: set, ctx: Optional[Context] = None, daily_days: frozenset = frozenset()) -> seo.Page:
     days = {v.today_et, v.today_et + dt.timedelta(days=1)}
     live_by_id = {lg.game.bdl_id: lg for lg in v.window_live}
     games = [g for g in v.window_games if g.game_date_et in days]
@@ -318,7 +329,8 @@ def home_page(v: View, page_ids: set, ctx: Optional[Context] = None) -> seo.Page
         + _yesterday_section(v, live_by_id, page_ids, ctx)
         + _record_section(v, r)
         + usmap.teams_section(_team_infos(v, live_by_id), default_team)
-        + '<p class="small"><a href="/methodology/">預測方法與回測數字</a></p>')
+        + '<p class="small"><a href="/methodology/">預測方法與回測數字</a></p>'
+        + _daily_links(v, daily_days))
     return seo.Page("/", f"NBA 每日勝率預測｜{site.SITE_NAME}",
                     "每日 NBA 比賽的主客場勝率與預估分差，附近 30 天賽前預測的對錯場數與方法說明。", body,
                     jsonld=seo.site_ld())
@@ -367,13 +379,18 @@ def _json_ld(g: Game, desc: str) -> Optional[dict]:
             "awayTeam": {"@type": "SportsTeam", "name": team_name(g.away), "url": site.SITE_URL + team_path(g.away)}}
 
 
-def game_page(lg: LiveGame, v: View, page_ids: set, ctx: Optional[Context] = None) -> seo.Page:
+def game_page(lg: LiveGame, v: View, page_ids: set, ctx: Optional[Context] = None,
+              daily_days: frozenset = frozenset()) -> seo.Page:
     g, p = lg.game, lg.pred
     a, h = team_name(g.away), team_name(g.home)
     if ctx is None:
         ctx = Context(v.all_final, [g])
     when = "尚未公布開賽時間" if g.tipoff_utc is None else f"{fmt_tipoff(g.tipoff_utc)}（台北）"
-    crumbs = [("首頁", "/"), ("比賽", None)]
+    day = _day(g)
+    crumbs = [("首頁", "/")]
+    if day in daily_days:
+        crumbs.append((f"{day.month}/{day.day}", f"/daily/{day.isoformat()}/"))
+    crumbs.append(("比賽", None))
     parts = [breadcrumb(*crumbs), f"<h1>{esc(a)} vs {esc(h)}</h1>",
              f'<p class="meta">{esc(when)}，{esc(STATUS_ZH.get(g.status, ""))}</p>']
     score = _score_cell(g) if g.status in ("live", "final") else None
@@ -571,9 +588,12 @@ def build_pages(v: View) -> List[seo.Page]:
     targets = ([g for g in v.window_games if g.game_date_et in days or g.status == "final"]
                + [lg.game for lg in uniq])
     ctx = Context(v.all_final, targets)
-    pages: List[seo.Page] = [home_page(v, page_ids, ctx), methodology_page(v)] + static_pages()
+    from webui.public import daily          # daily imports this module: import it here to avoid a cycle
+    dd = frozenset(daily.daily_days(v))
+    pages: List[seo.Page] = [home_page(v, page_ids, ctx, dd), methodology_page(v)] + static_pages()
     pages += [team_page(a, v, series, page_ids) for a in sorted(TEAM_NAME_CH)]
-    pages += [game_page(lg, v, page_ids, ctx) for lg in uniq]
+    pages += [game_page(lg, v, page_ids, ctx, dd) for lg in uniq]
+    pages += daily.daily_pages(v, page_ids, ctx)
     paths = [p.path for p in pages]
     if len(paths) != len(set(paths)):
         raise ValueError("duplicate page paths")

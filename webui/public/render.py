@@ -11,7 +11,7 @@ from __future__ import annotations
 import datetime as dt
 import html
 import re
-from typing import Iterable, List, Optional, Sequence
+from typing import Iterable, List, Optional, Sequence, Tuple
 
 from jobs.teams import TEAM_NAME_CH, require_abbr
 
@@ -180,6 +180,20 @@ h2{margin-top:48px}
 .kv{grid-template-columns:minmax(0,1fr);gap:2px}
 dl{grid-template-columns:minmax(0,1fr)}
 }
+.notes{list-style:none;margin:0 0 28px;padding:0;max-width:none}
+.notes li{display:grid;grid-template-columns:7em minmax(0,1fr);gap:16px;align-items:baseline;padding:16px 0;border-top:1px solid var(--line)}
+.notes li:last-child{border-bottom:1px solid var(--line)}
+.notes p{margin:0;max-width:none;font-size:16px;line-height:1.7}
+.fig{font-family:var(--num);font-stretch:75%;font-weight:700;font-size:30px;line-height:1;font-variant-numeric:proportional-nums lining-nums;white-space:nowrap}
+.notes.h{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 32px;margin:28px 0 8px}
+.notes.h li{grid-template-columns:minmax(0,1fr);gap:8px;border-bottom:1px solid var(--line)}
+.dgrid{margin-top:16px}
+.dgrid .row{padding:18px 20px}
+.dgrid .pc{font-size:50px}
+.daynav{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:40px;padding-top:16px;border-top:1px solid var(--line)}
+.mo{margin-top:40px}
+@media (max-width:1040px){.notes.h{grid-template-columns:minmax(0,1fr)}.notes.h li{grid-template-columns:7em minmax(0,1fr);gap:16px}}
+@media (max-width:700px){.fig{font-size:26px}.notes li,.notes.h li{grid-template-columns:6.4em minmax(0,1fr);gap:12px}.dgrid .row{padding:16px 18px}}
 .ysum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px;background:var(--tile);border:1px solid var(--line);border-radius:20px;padding:22px 28px;margin:0 0 16px}
 .ys-t{margin:0;font-size:22px;font-weight:600;line-height:1.4;max-width:none}
 .ys-t .n{font-family:var(--num);font-stretch:75%;font-weight:700}
@@ -514,6 +528,15 @@ def game_row(home: str, away: str, *, p_home: Optional[float] = None, pred_margi
         parts.append(f'<p class="ctx">賽前背景：{esc("；".join(facts))}</p>')
     parts.append("</div></article>")
     return "".join(parts)
+
+
+def note_list(notes: List[Tuple[str, str]], cls: str = "") -> str:
+    """A list of short notes, each a bold figure plus one sentence: [("88%", "…")]. Both parts are escaped.
+    cls "h" lays the notes out in three columns on wide screens. Empty list -> ""."""
+    if not notes:
+        return ""
+    items = "".join(f'<li><b class="fig n">{esc(f)}</b><p>{esc(t)}</p></li>' for f, t in notes)
+    return f'<ul class="notes{" " + esc(cls) if cls else ""}">{items}</ul>'
 
 
 def table(headers: Sequence[str], rows: Iterable[Sequence[str]], num_cols: Sequence[int] = (),
