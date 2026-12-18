@@ -7,13 +7,13 @@ LOCALE = "zh_TW"
 
 FOOTER_DISCLAIMER = "本站非 NBA 或任何球隊的官方網站，與其無隸屬、贊助或背書關係；比賽資料來自 balldontlie。"
 
-WARN_NOT_ADVICE = "非投注建議"
-WARN_GUESS = "模型會猜勝負，但不比盤口準"
-WARN_HIT_RATE = "命中率高不等於獲利"
-WARN_NOT_SURE = "不是穩賺明牌"
+WARN_NOT_ADVICE = "本站只做數據預測，不構成任何金錢建議"
+WARN_GUESS = "模型能猜勝負，但沒有比市場更準"
+WARN_HIT_RATE = "猜中率高，不等於能獲利"
+WARN_NOT_SURE = "沒有穩贏的比賽"
 WARNINGS = [WARN_NOT_ADVICE, WARN_GUESS, WARN_HIT_RATE, WARN_NOT_SURE]
 
-NO_MARKET = "不使用盤口"
+NO_MARKET = "不參考市場價格"
 NO_INJURY = "模型不考慮傷兵"
 
 ALLOWED_PHRASES = WARNINGS + [FOOTER_DISCLAIMER, NO_MARKET, NO_INJURY]

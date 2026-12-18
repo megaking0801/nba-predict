@@ -20,6 +20,8 @@ class Page:
     indexable: bool = True
     lastmod: Optional[dt.date] = None
     jsonld: Optional[dict] = None
+    updated_at: Optional[dt.datetime] = None   # data time shown in the footer (set by build_pages)
+    now_utc: Optional[dt.datetime] = None      # build time; the footer's copyright year comes from it
 
     @property
     def url(self) -> str:
@@ -69,9 +71,10 @@ def ga_snippet() -> str:
 
 def headers_txt() -> str:
     """Cloudflare Pages `_headers`: keep the *.pages.dev copies out of search results (the custom
-    domain is not matched by these patterns)."""
+    domain is not matched by these patterns). Static assets (the self-hosted font) get a long cache."""
     return ("https://:project.pages.dev/*\n  X-Robots-Tag: noindex\n"
-            "https://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n")
+            "https://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n"
+            "/static/*\n  Cache-Control: public, max-age=31536000, immutable\n")
 
 
 def head(page: Page) -> str:

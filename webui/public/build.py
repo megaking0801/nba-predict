@@ -25,6 +25,8 @@ from webui.public.model import Run, View
 from webui.public.stats import et_date, season_label
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+STATIC_FILES = ("fonts/archivo-latin.woff2", "fonts/OFL.txt")     # emitted to <out>/static/<same path>
 
 
 class BuildError(Exception):
@@ -100,14 +102,19 @@ def _write(out: Path, rel: str, text: str) -> None:
 
 def write_site(pages: List[seo.Page], out: Path) -> None:
     for p in pages:
-        html = render.document(seo.head(p), p.body, p.path)
+        html = render.document(seo.head(p), p.body, p.path, p.updated_at, p.now_utc)
         _write(out, p.file, html)
     _write(out, "sitemap.xml", seo.sitemap_xml(pages))
     _write(out, "robots.txt", seo.robots_txt())
     _write(out, "_headers", seo.headers_txt())
+    for rel in STATIC_FILES:
+        dst = out / "static" / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(STATIC_DIR / rel, dst)
 
 
 _HREF = re.compile(r'<a [^>]*?href="(/[^"#?]*)"')
+_STATIC_URL = re.compile(r'url\("(/static/[^"]+)"\)')
 _CANON = re.compile(r'<link rel="canonical" href="([^"]+)"')
 
 
@@ -125,6 +132,9 @@ def check_site(out: Path) -> List[str]:
         for href in _HREF.findall(text):
             if not _target_exists(out, href):
                 errs.append(f"{name}: broken internal link {href}")
+        for url in _STATIC_URL.findall(text):
+            if not (out / url.lstrip("/")).is_file():
+                errs.append(f"{name}: missing static file {url}")
         m = _CANON.search(text)
         if m:
             rel = name[: -len("index.html")] if name.endswith("index.html") else name

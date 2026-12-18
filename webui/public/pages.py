@@ -7,12 +7,12 @@ from typing import Dict, List, Optional
 
 from jobs.teams import TEAM_NAME_CH, require_abbr
 
-from webui.public import seo, site
+from webui.public import seo, site, usmap
+from webui.public.context import Context
 from webui.public.elo import elo_series
 from webui.public.model import BtRow, Game, LiveGame, View
-from webui.public.render import (esc, fmt_day, fmt_pct, fmt_taipei_stamp, fmt_tipoff, margin_text,
-                                 prob_block, sparkline, table, team_label, team_link, team_name,
-                                 warning_block)
+from webui.public.render import (BAND_END, badge_html, breadcrumb, coin_flip, esc, fmt_day, fmt_pct, fmt_taipei_stamp, fmt_tipoff, game_row, margin_text,
+                                 sparkline, split_pct, table, team_link, team_name)
 from webui.public.stats import (always_home_hit, et_date, h2h, last_n, metrics, record, taipei,
                                 team_record)
 
@@ -41,79 +41,304 @@ def _score_cell(g: Game) -> str:
 
 
 # ---------------------------------------------------------------- home
-def _game_card(g: Game, pred: Optional[LiveGame], linked: bool, mode: str) -> str:
-    title = f"{esc(team_name(g.away))} @ {esc(team_name(g.home))}"
-    if linked:
-        title = f'<a href="{game_path(g)}">{title}</a>'
+NO_PRED_NOTE = "賽季初樣本不足，不提供預測"
+HOME_FACTS = 2
+TOP_TAG = "勝率差距最大"
+
+
+def _verdict(lg: Optional[LiveGame]) -> Optional[bool]:
+    """猜中 / 猜錯 only for a final game with a counted, eligible prediction and a trustworthy score
+    (the same rules as the record: no suspect score, no cup final)."""
+    if lg is None or not lg.pred.eligible:
+        return None
+    g = lg.game
+    if (g.status == "final" and not g.score_suspect and not g.is_cup_final and lg.counted
+            and lg.correct_now is not None):
+        return bool(lg.correct_now)
+    return None
+
+
+def _clock(g: Game) -> Optional[str]:
+    return fmt_tipoff(g.tipoff_utc).split("）")[-1] if g.tipoff_utc else None
+
+
+def _game_row(g: Game, lg: Optional[LiveGame], linked: bool, mode: str, ctx: Optional[Context],
+              top: bool = False, time_txt: Optional[str] = "", tag: str = "") -> str:
+    if time_txt == "":
+        time_txt = _clock(g)
     state = STATUS_ZH.get(g.status, "")
-    time_txt = fmt_tipoff(g.tipoff_utc).split("）")[-1] if g.tipoff_utc else "時間未定"
-    parts = [f'<article class="card"><h3>{title}</h3>',
-             f'<div class="meta">{esc(time_txt)}（台北）<span class="tag">{esc(state)}</span></div>']
-    if g.status in ("live", "final"):
-        parts.append(f'<div class="score">{esc(_score_cell(g))}</div>')
-    if pred is not None and mode != "none":
-        if pred.pred.eligible:
-            parts.append(prob_block(g.home, g.away, pred.pred.p_home_win, pred.pred.pred_margin))
-        else:
-            parts.append('<p class="meta">賽季初樣本不足，不提供預測</p>')
-    parts.append("</article>")
-    return "".join(parts)
+    score = _score_cell(g) if g.status in ("live", "final") else None
+    link = game_path(g) if linked else None
+    facts = ctx.facts(g)[:HOME_FACTS] if ctx else []
+    if lg is not None and mode != "none" and lg.pred.eligible:
+        return game_row(g.home, g.away, p_home=lg.pred.p_home_win, pred_margin=lg.pred.pred_margin,
+                        time_txt=time_txt, link=link, top=top, score=score, verdict=_verdict(lg), state=state,
+                        facts=facts, tag=tag)
+    note = NO_PRED_NOTE if (lg is not None and mode != "none") else ""
+    return game_row(g.home, g.away, time_txt=time_txt, link=link, score=score, state=state, note=note,
+                    facts=facts)
 
 
-def _record_section(v: View) -> str:
+def _unstarted(g: Game, now: dt.datetime) -> bool:
+    return g.status == "scheduled" and g.tipoff_utc is not None and g.tipoff_utc > now
+
+
+def _focus_day(games: List[Game], v: View) -> Optional[dt.date]:
+    """The Taipei day the headline talks about: the first one with a game that has not started; otherwise
+    Taipei today if it has games, else the earliest day. Games with no tip-off time have no day."""
+    dated = [g for g in games if g.tipoff_utc]
+    if not dated:
+        return None
+    up = sorted(_day(g) for g in dated if _unstarted(g, v.now_utc))
+    if up:
+        return up[0]
+    today = taipei(v.now_utc).date()
+    days = {_day(g) for g in dated}
+    return today if today in days else min(days)
+
+
+def _top_game(games: List[Game], live_by_id: Dict[int, LiveGame], v: View, day: Optional[dt.date]):
+    """Among games of `day` that have not started, the eligible prediction furthest from 50%; a coin flip
+    (under 3 points from 50%) is never the finding. Ties go to the earlier tip-off."""
+    if v.mode == "none" or day is None:
+        return None
+    best, best_dev = None, 0
+    for g in sorted(games, key=lambda x: (x.tipoff_utc is None, x.tipoff_utc, x.bdl_id)):
+        lg = live_by_id.get(g.bdl_id)
+        if lg is None or not lg.pred.eligible or not _unstarted(g, v.now_utc) or _day(g) != day:
+            continue
+        if coin_flip(lg.pred.p_home_win):
+            continue
+        dev = abs(split_pct(lg.pred.p_home_win)[0] - 50)
+        if dev > best_dev:
+            best, best_dev = lg, dev
+    return best
+
+
+def _day_word(day: dt.date, v: View) -> str:
+    today = taipei(v.now_utc).date()
+    if day == today:
+        return "今天"
+    if day == today + dt.timedelta(days=1):
+        return "明天"
+    return fmt_day(day)
+
+
+def _finding(v: View, games: List[Game], day: Optional[dt.date], top: Optional[LiveGame]) -> str:
+    """The headline count is the number of games in the group it names (same Taipei-day basis as the list)."""
+    if day is None:
+        tbd = sum(1 for g in games if g.tipoff_utc is None)
+        return (f'<span class="n">{tbd}</span> 場比賽的開賽時間未定' if tbd
+                else "今明兩個比賽日沒有已排定的比賽")
+    n = sum(1 for g in games if g.tipoff_utc and _day(g) == day)
+    word = esc(_day_word(day, v))
+    if top is None:
+        return f'{word} <span class="n">{n}</span> 場比賽'
+    ph, pa = split_pct(top.pred.p_home_win)
+    home_fav = ph > 50
+    name = team_name(top.game.home if home_fav else top.game.away)
+    return (f'{word} <span class="n">{n}</span> 場，勝率差距最大的是{esc(name)}{"主場" if home_fav else "客場"}，'
+            f'<span class="n">{max(ph, pa)}%</span>')
+
+
+def _record_of(v: View):
     if v.mode == "none":
-        return ""
+        return None
     active = v.registry.model_name if v.registry else ""
     lo = v.today_et - dt.timedelta(days=site.RECORD_DAYS - 1)
-    r = record(v.window_games, v.window_live, active, lo, v.today_et)
+    return record(v.window_games, v.window_live, active, lo, v.today_et)
+
+
+def _record_card(r) -> str:
+    """The record beside the feature tile: the same numbers and the same min-sample rule as the record
+    section. Right and wrong are shown identically (same ink, size, weight); the bar is neutral."""
+    if r is None or r.n_scored == 0:
+        return ""
+    bar = (f'<div class="track" role="img" aria-label="{r.right} 場猜中，{r.wrong} 場猜錯">'
+           f'<i class="fav" style="width:{r.right / r.n_scored * 100:.1f}%"></i>'
+           f'<i class="dog" style="width:{r.wrong / r.n_scored * 100:.1f}%"></i><s></s></div>')
+    rate = (f'<p class="rate">猜中勝隊率 <span class="n">{esc(fmt_pct(r.right / r.n_scored))}</span></p>'
+            if r.n_scored >= site.MIN_SAMPLE_FOR_RATE else "")
+    return (f'<aside class="rec" aria-label="近 30 天賽前預測"><p class="lab">近 30 天賽前預測</p>'
+            f'<div class="rec-n"><div><span class="big n">{r.right}</span><span class="zh">對</span></div>'
+            f'<div><span class="big n">{r.wrong}</span><span class="zh">錯</span></div></div>'
+            f'{bar}{rate}<p class="meta">共 <span class="n">{r.n_scored}</span> 場，猜錯的也全部記著。</p></aside>')
+
+
+def _record_section(v: View, r) -> str:
+    if r is None:
+        return ""
     if r.n_scored == 0:
         body = ("<p>近 30 天尚無完賽場次。</p>" if r.n_final == 0 else
                 f"<p>近 30 天 {r.n_final} 場完賽。尚無可計的賽前預測。</p>")
     else:
-        body = (f"<p>近 30 天 {r.n_final} 場完賽，其中 {r.n_scored} 場有賽前預測。</p>"
-                f'<p class="stat"><b>對 {r.right} 場、錯 {r.wrong} 場</b>')
+        body = f"<p>近 30 天 {r.n_final} 場完賽，其中 {r.n_scored} 場有賽前預測。</p>"
+        body += f'<div class="kv"><span>賽前預測</span><span class="n">對 {r.right} 場、錯 {r.wrong} 場</span></div>'
         if r.n_scored >= site.MIN_SAMPLE_FOR_RATE:
-            body += f"<span>猜中勝隊 {esc(fmt_pct(r.right / r.n_scored))}</span></p>"
+            body += (f'<div class="kv"><span>猜中勝隊</span>'
+                     f'<span class="n">{esc(fmt_pct(r.right / r.n_scored))}</span></div>')
         else:
-            body += f'<span class="muted">樣本少（未滿 {site.MIN_SAMPLE_FOR_RATE} 場），不顯示比率</span></p>'
+            body += (f'<div class="kv"><span>猜中勝隊</span>'
+                     f'<span class="muted">樣本少（未滿 {site.MIN_SAMPLE_FOR_RATE} 場），不顯示比率</span></div>')
         body += ('<p class="meta">只計比賽當天（美東）賽前寫下、且樣本足夠的預測，前一天先寫的預測只展示、不計入戰績；窗口以美東比賽日劃分，'
                  '不含 NBA Cup 決賽與比分待確認的場次。</p>')
     return f'<section data-section="record"><h2>近 30 天賽前預測戰績</h2>{body}</section>'
 
 
-def home_page(v: View, page_ids: set) -> seo.Page:
+def _yesterday_row(g: Game, lg: Optional[LiveGame], linked: bool, mode: str) -> tuple:
+    """(row html, state) for one yesterday game; state is "on" (猜中), "off" (猜錯) or "na" (not counted).
+    The verdict follows _verdict (the record's rules); a game without one shows 不計 or 比分待確認 as text."""
+    hn, an = team_name(g.home), team_name(g.away)
+    verdict = _verdict(lg)
+    ok_score = not g.score_suspect and g.home_score is not None and g.away_score is not None
+    pair = (f'<span class="yp2">{badge_html(g.away)}<span class="yn">{esc(an)}</span><span class="sd">客場</span></span>'
+            f'<span class="yp2">{badge_html(g.home)}<span class="yn">{esc(hn)}</span><span class="sd">主場</span></span>')
+    if linked:
+        label = f"{an} 對 {hn}：賽前預測與結果"
+        pair = f'<a class="yl" href="{game_path(g)}" aria-label="{esc(label)}">{pair}</a>'
+    else:
+        pair = f'<div class="yl">{pair}</div>'
+    if ok_score:
+        hw = g.home_score > g.away_score
+        score = (f'<span{"" if hw else " class=\"w\""}>{g.away_score}</span>'
+                 f'<span{" class=\"w\"" if hw else ""}>{g.home_score}</span>')
+        win = f'{esc(hn if hw else an)}贏 <b class="n">{abs(g.home_score - g.away_score)}</b> 分'
+    else:
+        score, win = "<span>—</span>", "—"
+    if lg is not None and mode != "none" and lg.pred.eligible:
+        ph = lg.pred.p_home_win
+        pick = hn if ph >= 0.5 else an
+        guess = f'{esc(pick)} <b class="n">{round(max(ph, 1 - ph) * 100)}%</b>'
+    else:
+        guess = '<span class="vn">沒有預測</span>'
+    if verdict is not None:
+        res = f'<span class="vt {"vt-on" if verdict else "vt-off"}">{"猜中" if verdict else "猜錯"}</span>'
+        state = "on" if verdict else "off"
+    else:
+        res = f'<span class="vn">{"不計" if ok_score else "比分待確認"}</span>'
+        state = "na"
+    row = (f'<tr><td class="ymt">{pair}</td><td class="ysc n">{score}</td>'
+           f'<td class="ypr" data-l="我們猜">{guess}</td><td class="ywn" data-l="實際贏家">{win}</td>'
+           f'<td class="yrs">{res}</td></tr>')
+    return row, state
+
+
+def _yesterday_section(v: View, live_by_id: Dict[int, LiveGame], page_ids: set, ctx: Context) -> str:
+    """Yesterday's (ET game day, like the record) finals as a scoreboard table: pre-game pick, actual winner and a
+    verdict wherever the record would count one. Misses render exactly like hits."""
+    if v.mode == "none":
+        return ""
+    y = v.today_et - dt.timedelta(days=1)
+    gs = sorted((g for g in v.window_games if g.game_date_et == y and g.status == "final"),
+                key=lambda g: (g.tipoff_utc is None, g.tipoff_utc, g.bdl_id))
+    if not gs:
+        return ""
+    built = [_yesterday_row(g, live_by_id.get(g.bdl_id), g.bdl_id in page_ids, v.mode) for g in gs]
+    states = [st for _, st in built]
+    right, wrong, skipped = states.count("on"), states.count("off"), states.count("na")
+    word = {"on": "猜中", "off": "猜錯", "na": "不計"}
+    squares = "".join(f'<i class="{st}"></i>' for st in states)
+    legend = ('<span><i class="on"></i>猜中</span><span><i></i>猜錯</span>'
+              + ('<span><i class="na"></i>不計</span>' if skipped else ""))
+    skip_note = f"；另有 {skipped} 場不計對錯" if skipped else ""
+    return (
+        f'<section data-section="yesterday"><h2>昨天的對答案</h2>'
+        f'<div class="ysum"><p class="ys-t">昨天 <span class="n">{len(gs)}</span> 場：'
+        f'<span class="ys-k">猜中 <b class="n">{right}</b></span>、<span class="ys-k">猜錯 <b class="n">{wrong}</b></span></p>'
+        f'<div class="ys-r"><div class="sqs" role="img" aria-label="依下表順序：{esc("、".join(word[x] for x in states))}">'
+        f'{squares}</div><p class="lg">{legend}</p></div></div>'
+        f'<p class="meta">美東 {y.month} 月 {y.day} 日比賽日完賽的場次。「我們猜」是賽前寫下、勝率較高的一隊；'
+        f'前一天先寫下的預測只展示，不計對錯{skip_note}。</p>'
+        '<table class="yt"><caption class="vh">昨天每場：對戰、比分、我們猜的隊伍與勝率、實際贏家與分差、猜中或猜錯</caption>'
+        '<thead><tr><th scope="col">對戰</th><th scope="col" class="ysc">比分</th><th scope="col">我們猜</th>'
+        '<th scope="col">實際贏家</th><th scope="col" class="yrs">結果</th></tr></thead>'
+        f'<tbody>{"".join(r for r, _ in built)}</tbody></table></section>')
+
+
+def _next_game(v: View, abbr: str) -> Optional[Game]:
+    """The team's next game that has not started (this ET day onward, inside the view window)."""
+    cands = [g for g in v.window_games
+             if g.status == "scheduled" and abbr in (g.home, g.away) and g.game_date_et >= v.today_et
+             and (g.tipoff_utc is None or g.tipoff_utc > v.now_utc)]
+    return min(cands, key=lambda g: (g.tipoff_utc is None, g.tipoff_utc, g.bdl_id), default=None)
+
+
+def _team_infos(v: View, live_by_id: Dict[int, LiveGame]) -> Dict[str, usmap.TeamInfo]:
+    out = {}
+    for a in TEAM_NAME_CH:
+        w, l = team_record(v.all_final, a, v.current_season)
+        g = _next_game(v, a)
+        p = None
+        if g is None:
+            nxt = "今明兩天沒有已排定的比賽"
+        else:
+            home = g.home == a
+            when = "尚未公布開賽時間" if g.tipoff_utc is None else f"{fmt_tipoff(g.tipoff_utc)}（台北）"
+            nxt = f"{when}\n{'主場' if home else '客場'}對{team_name(g.away if home else g.home)}"
+            lg = live_by_id.get(g.bdl_id)
+            if lg is not None and v.mode != "none" and lg.pred.eligible:
+                ph = split_pct(lg.pred.p_home_win)[0]
+                p = ph if home else 100 - ph
+        out[a] = usmap.TeamInfo(a, w, l, nxt, p)
+    return out
+
+
+def home_page(v: View, page_ids: set, ctx: Optional[Context] = None) -> seo.Page:
     days = {v.today_et, v.today_et + dt.timedelta(days=1)}
     live_by_id = {lg.game.bdl_id: lg for lg in v.window_live}
     games = [g for g in v.window_games if g.game_date_et in days]
+    if ctx is None:
+        ctx = Context(v.all_final, games + [g for g in v.window_games if g.status == "final"])
+    focus = _focus_day(games, v)
+    top = _top_game(games, live_by_id, v, focus)
     groups: Dict[object, List[Game]] = defaultdict(list)
     for g in games:
         groups[_day(g) if g.tipoff_utc else None].append(g)
     sections = []
     for key in sorted(k for k in groups if k is not None) + ([None] if None in groups else []):
         items = sorted(groups[key], key=lambda g: (g.tipoff_utc is None, g.tipoff_utc, g.bdl_id))
-        cards = "".join(_game_card(g, live_by_id.get(g.bdl_id), g.bdl_id in page_ids, v.mode) for g in items)
+        rows = "".join(_game_row(g, live_by_id.get(g.bdl_id), g.bdl_id in page_ids, v.mode, ctx)
+                       for g in items)
         head = "時間未定" if key is None else fmt_day(key)
-        sections.append(f"<h3>{esc(head)}</h3><div class=\"cards\">{cards}</div>")
+        sections.append(f'<h3 class="day">{esc(head)}</h3><div class="games">{rows}</div>')
     if not sections:
         sections = ['<p class="muted">今明兩個比賽日沒有已排定的比賽。</p>']
-    updated = (f'<p class="meta">資料更新時間：{esc(fmt_taipei_stamp(v.updated_at))}（台北）</p>'
-               if v.updated_at else "")
-    teams = "".join(f"<li>{team_link(a)}</li>" for a in sorted(TEAM_NAME_CH, key=lambda a: TEAM_NAME_CH[a]))
+    t = taipei(v.now_utc)
+    date_line = f'{t.month} 月 {t.day} 日星期{site.WEEKDAYS_ZH[t.weekday()]}，台北時間'
+    lede = ("模型只用比分與賽程推算。" f"{site.NO_INJURY}，{site.NO_MARKET}。每場預測都在開賽前寫下，賽後照實對答案。"
+            if v.mode != "none" else "目前只提供賽程與比分。")
+    r = _record_of(v)
+    top_row = ""
+    if top is not None:
+        tg = top.game
+        top_row = _game_row(tg, top, tg.bdl_id in page_ids, v.mode, ctx, top=True, time_txt=None,
+                            tag=f"{TOP_TAG}，台北 {_clock(tg)} 開賽")
+    card = _record_card(r)
+    if top is not None:
+        default_team = top.game.home if split_pct(top.pred.p_home_win)[0] > 50 else top.game.away
+    else:
+        default_team = sorted(TEAM_NAME_CH)[0]
+    hero = (f'<div class="hero{"" if (top_row and card) else " one"}">{top_row}{card}</div>'
+            if (top_row or card) else "")
+    band = (
+        f'<section class="band"><div class="wrap"><p class="date">{esc(date_line)}</p>'
+        f'<h1>{_finding(v, games, focus, top)}</h1><p class="lede">{lede}</p>{hero}</div></section>{BAND_END}')
     body = (
-        "<h1>今日 NBA 勝率預測</h1>"
-        "<p>以比分資料推估的 NBA 主客場勝率與預估分差，日期與時間以台北時間顯示、以美東比賽日劃分。</p>"
-        + warning_block() + _record_section(v) +
-        "<section><h2>今明賽程與預測</h2>" + "".join(sections) + "</section>"
-        + updated +
-        '<p class="small"><a href="/methodology/">預測方法與回測數字</a></p>'
-        f'<section><h2>球隊</h2><ul class="teams">{teams}</ul></section>')
+        band
+        + '<section><h2 class="vh">今明賽程與預測</h2>'
+        '<p class="meta">日期與「今天」「明天」都以台北時間的開賽日為準，每場的預測百分比是賽前寫下的數字。</p>'
+        + "".join(sections) + "</section>"
+        + _yesterday_section(v, live_by_id, page_ids, ctx)
+        + _record_section(v, r)
+        + usmap.teams_section(_team_infos(v, live_by_id), default_team)
+        + '<p class="small"><a href="/methodology/">預測方法與回測數字</a></p>')
     return seo.Page("/", f"今日 NBA 勝率預測｜{site.SITE_NAME}",
                     "每日 NBA 比賽的主客場勝率與預估分差，附近 30 天賽前預測的對錯場數與方法說明。", body)
 
 
 # ---------------------------------------------------------------- game pages
 def _recent_table(finals: List[Game], abbr: str, page_ids: set) -> str:
-    rows = []
+    wide, narrow = [], []
     for g in last_n(finals, abbr, 10):
         opp = g.away if g.home == abbr else g.home
         where = "主" if g.home == abbr else "客"
@@ -124,10 +349,13 @@ def _recent_table(finals: List[Game], abbr: str, page_ids: set) -> str:
         score = esc(_score_cell(g))
         if g.bdl_id in page_ids:
             score = f'<a href="{game_path(g)}">{score}</a>'
-        rows.append([esc(fmt_day(_day(g))), where, esc(team_name(opp)), esc(res), score])
-    if not rows:
+        day = esc(fmt_day(_day(g)))
+        wide.append([day, where, esc(team_name(opp)), esc(res), score])
+        narrow.append([day, f'{esc(team_name(opp))}<span class="muted">（{where}）</span>', f"{esc(res)} {score}"])
+    if not wide:
         return '<p class="muted">尚無完賽紀錄。</p>'
-    return table(["日期（台北）", "主客", "對手", "勝敗", "比分（客 – 主）"], rows)
+    return (table(["日期（台北）", "主客", "對手", "勝敗", "比分（客 – 主）"], wide, wrap="tw")
+            + table(["日期", "對手", "結果與比分（客 – 主）"], narrow, wrap="tn"))
 
 
 def _json_ld(g: Game) -> Optional[dict]:
@@ -141,28 +369,34 @@ def _json_ld(g: Game) -> Optional[dict]:
             "awayTeam": {"@type": "SportsTeam", "name": team_name(g.away)}}
 
 
-def game_page(lg: LiveGame, v: View, page_ids: set) -> seo.Page:
+def game_page(lg: LiveGame, v: View, page_ids: set, ctx: Optional[Context] = None) -> seo.Page:
     g, p = lg.game, lg.pred
     a, h = team_name(g.away), team_name(g.home)
-    parts = [f"<h1>{esc(a)} vs {esc(h)}</h1>",
-             f'<p class="meta">{esc(fmt_tipoff(g.tipoff_utc))}（台北）'
-             f'<span class="tag">{esc(STATUS_ZH.get(g.status, ""))}</span></p>']
+    if ctx is None:
+        ctx = Context(v.all_final, [g])
+    when = "尚未公布開賽時間" if g.tipoff_utc is None else f"{fmt_tipoff(g.tipoff_utc)}（台北）"
+    parts = [breadcrumb(("首頁", "/"), ("比賽", None)), f"<h1>{esc(a)} vs {esc(h)}</h1>",
+             f'<p class="meta">{esc(when)}，{esc(STATUS_ZH.get(g.status, ""))}</p>']
     if g.status_raw:
         parts.append(f'<p class="meta">狀態備註：{esc(g.status_raw)}</p>')
-    if g.status in ("live", "final"):
-        parts.append(f'<p class="score">{esc(a)} {esc(_score_cell(g))} {esc(h)}</p>')
+    score = _score_cell(g) if g.status in ("live", "final") else None
     parts.append("<h2>賽前預測</h2>")
     if p.eligible:
-        parts.append(prob_block(g.home, g.away, p.p_home_win, p.pred_margin))
-        if g.status == "final" and not g.score_suspect and lg.correct_now is not None and lg.counted:
-            parts.append('<p class="good">預測正確</p>' if lg.correct_now else '<p class="bad">預測錯誤</p>')
-        elif g.status == "final" and g.score_suspect:
+        parts.append(game_row(g.home, g.away, p_home=p.p_home_win, pred_margin=p.pred_margin, score=score,
+                              verdict=_verdict(lg), state=STATUS_ZH.get(g.status, ""), big=True))
+        if score is not None:  # the row shows the score in the margin slot; keep the pre-game margin visible
+            parts.append(f'<p class="meta">賽前預估：{esc(margin_text(p.pred_margin, g.home, g.away))}。</p>')
+        if g.status == "final" and g.score_suspect:
             parts.append('<p class="muted">比分待確認，暫不判斷對錯。</p>')
     else:
-        parts.append('<p>賽季初樣本不足，不提供預測。</p>')
-    parts.append(f'<p class="meta">{esc(site.NO_INJURY)}。預測寫下的時間早於開賽；'
-                 f'模型：{esc(p.model_name)} {esc(p.model_version)}。</p>')
-    parts.append(warning_block())
+        parts.append(game_row(g.home, g.away, score=score, note=NO_PRED_NOTE, big=True))
+    parts.append(f'<p class="meta">{esc(site.NO_INJURY)}。預測寫下的時間早於開賽；模型與方法見'
+                 '<a href="/methodology/">預測方法</a>。</p>')
+    facts = ctx.facts(g)
+    if facts:
+        items = "".join(f"<li>{esc(f)}</li>" for f in facts)
+        parts.append(f'<h2>賽前背景</h2><ul class="facts">{items}</ul>'
+                     '<p class="meta">只用這場開打前已完賽的比分計算，Elo 由本站自行計算；這些是背景數字，不是預測理由。</p>')
     other = [x for x in h2h(v.all_final, g.season, g.home, g.away) if x.bdl_id != g.bdl_id]
     parts.append("<h2>本季交手</h2>")
     if other:
@@ -183,8 +417,9 @@ def game_page(lg: LiveGame, v: View, page_ids: set) -> seo.Page:
 def team_page(abbr: str, v: View, series, page_ids: set) -> seo.Page:
     name = team_name(abbr)
     w, l = team_record(v.all_final, abbr, v.current_season)
-    parts = [f"<h1>{esc(name)} <span class=\"muted small\">{esc(abbr)}</span></h1>",
-             f"<h2>本季例行賽戰績</h2><p class=\"stat\"><b>{w} 勝 {l} 敗</b></p>",
+    parts = [breadcrumb(("首頁", "/"), ("球隊", "/#teams")),
+             f"<h1>{esc(name)} <span class=\"ab\">{esc(abbr)}</span></h1>",
+             f"<h2>本季例行賽戰績</h2><p class=\"fact n\">{w} 勝 {l} 敗</p>",
              '<p class="meta">不含 NBA Cup 決賽與比分待確認的場次。</p>']
     pts = [pt for pt in series.get(abbr, []) if pt[3] == v.current_season]
     if len(pts) >= 2:
@@ -242,7 +477,7 @@ def _gap_section(v: View, name: str) -> str:
 
 
 def methodology_page(v: View) -> seo.Page:
-    parts = ["<h1>預測方法與回測數字</h1>", warning_block()]
+    parts = ["<h1>預測方法與回測數字</h1>"]
     name = MODEL_NAME_FOR_MODE.get(v.mode)
     if v.mode == "none":
         parts.append("<h2>目前的模型</h2><p>模型目前未啟用，本站暫時只提供賽程與比分。</p>")
@@ -281,7 +516,7 @@ def static_pages() -> List[seo.Page]:
     n = site.SITE_NAME
     about = (f"<h1>關於{esc(n)}</h1><p>{esc(n)}是球迷向的 NBA 數據預測與娛樂網站：用比分與賽程推算每場比賽的"
              "主客場勝率與預估分差，並公開對錯紀錄。</p>"
-             f"<p>{esc(site.FOOTER_DISCLAIMER)}</p>" + warning_block())
+             f"<p>{esc(site.FOOTER_DISCLAIMER)}</p>")
     if site.GA_MEASUREMENT_ID:
         privacy = (f"<h1>隱私權說明</h1><p>更新日期：{esc(site.PRIVACY_UPDATED)}。</p>"
                    f"<p>{esc(n)}使用 Google Analytics 4 統計網站流量，不放廣告；網站本身不要求註冊。</p>"
@@ -322,10 +557,16 @@ def build_pages(v: View) -> List[seo.Page]:
             uniq.append(lg)
     page_ids = seen
     _pre, series = elo_series(v.all_final)
-    pages: List[seo.Page] = [home_page(v, page_ids), methodology_page(v)] + static_pages()
+    days = {v.today_et, v.today_et + dt.timedelta(days=1)}
+    targets = ([g for g in v.window_games if g.game_date_et in days or g.status == "final"]
+               + [lg.game for lg in uniq])
+    ctx = Context(v.all_final, targets)
+    pages: List[seo.Page] = [home_page(v, page_ids, ctx), methodology_page(v)] + static_pages()
     pages += [team_page(a, v, series, page_ids) for a in sorted(TEAM_NAME_CH)]
-    pages += [game_page(lg, v, page_ids) for lg in uniq]
+    pages += [game_page(lg, v, page_ids, ctx) for lg in uniq]
     paths = [p.path for p in pages]
     if len(paths) != len(set(paths)):
         raise ValueError("duplicate page paths")
+    for p in pages:                      # the footer shows the real data time and the build year (Taipei) everywhere
+        p.updated_at, p.now_utc = v.updated_at, v.now_utc
     return pages

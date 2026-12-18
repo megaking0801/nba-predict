@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBA勝負預報｜今日預測</title>
+<style>
+@font-face{
+  font-family:"Archivo";
+  src:url("archivo-latin.woff2") format("woff2");
+  font-weight:400 700;
+  font-stretch:75% 100%;
+  font-display:swap;
+}
+:root{
+  --bg:#0A0B0E;
+  --bg-2:#0F1115;
+  --tile:#15171C;
+  --tile-2:#1B1E24;
+  --line:rgba(255,255,255,.07);
+  --line-2:rgba(255,255,255,.12);
+  --ink:#F3F4F6;
+  --ink-2:#C9CDD4;
+  --ink-dim:#8C939E;
+  --ink-mute:#7E8591;
+  --amber:#FFB84D;
+  --amber-ink:#1A1206;
+  --hit:#5BD68A;
+  --miss:#FF7A6B;
+  --track:#2A2E36;
+  --r-lg:22px;
+  --r-md:16px;
+  --r-sm:10px;
+  --gap:16px;
+  --num:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --zh:"PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif;
+  --max:1200px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{
+  font-family:var(--num),var(--zh);
+  font-family:"Archivo",var(--zh);
+  color:var(--ink);
+  font-size:15px;line-height:1.7;
+  background:
+    radial-gradient(1200px 520px at 50% -180px, rgba(255,184,77,.10), transparent 70%),
+    var(--bg);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 28px}
+
+/* ---------- header ---------- */
+.top{position:sticky;top:0;z-index:5;background:rgba(10,11,14,.92);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.mark{width:30px;height:30px;border-radius:50%;position:relative;flex:none;
+  background:conic-gradient(var(--amber) 0 64%, #2B2F37 64% 100%)}
+.mark::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--bg)}
+.brand b{font-size:18px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.brand b span{font-family:var(--num);font-stretch:80%;font-weight:700;letter-spacing:.01em;margin-right:2px}
+nav ul{display:flex;list-style:none;gap:4px}
+nav a{display:block;padding:6px 14px;border-radius:999px;color:var(--ink-2);text-decoration:none;font-size:15px;white-space:nowrap}
+nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:600}
+nav a:hover{color:var(--ink)}
+
+/* ---------- section heads ---------- */
+.dayhead{padding:44px 0 22px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.eyebrow{font-size:13px;color:var(--amber);letter-spacing:.12em;font-weight:600}
+.dayhead h1{font-size:34px;line-height:1.25;font-weight:700;margin-top:6px}
+.dayhead h1 .num{font-stretch:78%;font-weight:700;font-size:40px;letter-spacing:.005em}
+.dayhead p{color:var(--ink-dim);font-size:15px}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:56px 0 18px;flex-wrap:wrap}
+.sec-h h2{font-size:22px;font-weight:700;line-height:1.35}
+.sec-h p{color:var(--ink-dim);font-size:15px}
+
+/* ---------- hero row ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--gap)}
+.card{background:var(--tile);border:1px solid var(--line);border-radius:var(--r-lg);position:relative;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+
+/* feature */
+.feature{padding:28px 32px 28px;overflow:hidden;
+  background:
+    radial-gradient(600px 260px at 100% 0%, rgba(255,184,77,.07), transparent 70%),
+    var(--tile)}
+.f-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:.08em;color:var(--amber)}
+.tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--amber)}
+.tip{font-size:14px;color:var(--ink-dim)}
+.tip .num{color:var(--ink-2);font-weight:600;font-size:15px;margin-right:4px}
+.h2h{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:22px}
+.side{display:flex;flex-direction:column;gap:6px}
+.side.home{align-items:flex-end;text-align:right}
+.side .who{display:flex;align-items:center;gap:12px}
+.side.home .who{flex-direction:row-reverse}
+.side .nm{font-size:20px;font-weight:600;line-height:1.3}
+.side .rl{font-size:13px;color:var(--ink-mute);display:block;font-weight:400}
+.big{font-family:var(--num);font-stretch:75%;font-weight:700;font-variant-numeric:tabular-nums;
+  font-size:132px;line-height:.9;letter-spacing:-.01em;margin-top:10px}
+.big sup{font-size:.28em;font-weight:600;vertical-align:top;position:relative;top:.36em;margin-left:0;letter-spacing:0}
+.dim{color:var(--ink-dim)}
+.lit{color:var(--ink)}
+.fbar{margin-top:20px}
+.f-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-top:22px;padding-top:20px;border-top:1px solid var(--line);flex-wrap:wrap}
+.verdict{font-size:30px;font-weight:700;line-height:1.3}
+.verdict .num{font-stretch:80%;color:var(--amber);font-size:38px;font-weight:700;margin:0 4px}
+.vlabel{font-size:13px;color:var(--ink-mute);letter-spacing:.06em;display:block;margin-bottom:2px}
+.ctx{color:var(--ink-dim);font-size:15px}
+.f-foot .ctx{max-width:20em;text-align:right}
+
+/* record */
+.record{padding:28px 28px 26px;display:flex;flex-direction:column}
+.record h2{font-size:15px;font-weight:600;color:var(--ink-2)}
+.rec-n{display:flex;align-items:baseline;gap:18px;margin-top:14px;flex-wrap:wrap}
+.rec-split{margin-top:16px}
+.rec-rate{display:flex;justify-content:space-between;font-size:14px;color:var(--ink-mute);margin-top:8px}
+.rec-n div{display:flex;align-items:baseline;gap:6px}
+.rec-n .num{font-stretch:75%;font-weight:700;font-size:88px;line-height:.95}
+.rec-n .zh{font-size:22px;font-weight:600;margin-left:2px}
+.rec-n .r .num{color:var(--hit)}
+.rec-n .w .num{color:var(--miss)}
+.cmp{margin-top:auto;padding-top:22px;display:grid;gap:14px}
+.cmp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:4px 12px}
+.cmp-row span{font-size:15px;color:var(--ink-2)}
+.cmp-row b{font-family:var(--num);font-stretch:80%;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.cmp-row .bar{grid-column:1/-1}
+.cmp-row.base b{color:var(--ink-dim)}
+.rec-note{font-size:14px;color:var(--ink-mute);margin-top:16px;line-height:1.6}
+
+/* ---------- bars ---------- */
+.bar{height:4px;border-radius:4px;background:var(--track);position:relative;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--ink)}
+.bar.amber i{background:var(--amber)}
+.bar.base i{background:#6B717C}
+.split{display:flex;gap:3px;height:4px}
+.split i{display:block;height:100%;border-radius:3px;background:#3A3F48;min-width:4px}
+.split i.on{background:var(--ink)}
+.split.even i{background:#7A818C}
+.split.thick{height:8px;gap:4px}
+.split.thick i{border-radius:4px}
+.split.rec i.r{background:var(--hit)}
+.split.rec i.w{background:var(--miss)}
+
+/* ---------- badges ---------- */
+.badge{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;
+  font-family:var(--num);font-stretch:78%;font-weight:700;font-size:12px;letter-spacing:.04em;color:#fff;
+  box-shadow:0 0 0 1px rgba(255,255,255,.16), inset 0 1px 0 rgba(255,255,255,.18)}
+.badge.lg{width:56px;height:56px;font-size:17px}
+
+/* ---------- grid of games ---------- */
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
+.game{padding:20px 22px 20px;display:flex;flex-direction:column}
+.g-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--ink-mute);margin-bottom:12px}
+.g-top .num{font-size:15px;font-weight:600;color:var(--ink-2);margin-right:6px}
+.g-top .even{color:var(--ink-2);border:1px solid var(--line-2);border-radius:999px;padding:0 10px;font-size:13px;line-height:22px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:4px 0}
+.row .nm{font-size:17px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .nm small{font-size:13px;font-weight:400;color:var(--ink-mute);margin-left:6px}
+.row .pct{font-family:var(--num);font-stretch:75%;font-weight:700;font-variant-numeric:tabular-nums;font-size:54px;line-height:1;letter-spacing:-.005em}
+.row .pct sup{font-size:.34em;font-weight:600;vertical-align:top;position:relative;top:.28em;margin-left:2px}
+.row.dim .nm{color:var(--ink-dim)}
+.g-bar{margin:12px 0 14px}
+.g-foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+.g-foot .v{font-size:16px;font-weight:600;line-height:1.5}
+.g-foot .v .num{color:var(--amber);font-stretch:85%;font-weight:700;font-size:18px;margin:0 3px}
+.g-foot .v.even-v{color:var(--ink-2)}
+.g-foot .ctx{font-size:15px;margin-top:2px}
+
+/* ---------- yesterday ---------- */
+.ysum{display:flex;gap:12px;flex-wrap:wrap}
+.ypill{display:inline-flex;align-items:baseline;gap:8px;padding:6px 16px;border-radius:999px;border:1px solid var(--line-2);font-size:15px;font-weight:600}
+.ypill .num{font-stretch:80%;font-size:22px;font-weight:700;line-height:1.2}
+.ypill.h .num{color:var(--hit)} .ypill.m .num{color:var(--miss)}
+.ygrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.yc{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--r-md);padding:16px 18px 16px;position:relative;overflow:hidden}
+.yc .res{display:inline-block;font-size:14px;font-weight:700;padding:0 10px;border-radius:6px;line-height:24px}
+.yc.h .res{background:rgba(91,214,138,.14);color:var(--hit)}
+.yc.m .res{background:rgba(255,122,107,.14);color:var(--miss)}
+.yc .teams{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin-top:10px;align-items:baseline}
+.yc .t{font-size:15px;color:var(--ink-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yc .t.w{color:var(--ink);font-weight:600}
+.yc .s{font-family:var(--num);font-stretch:80%;font-weight:700;font-variant-numeric:tabular-nums;font-size:22px;line-height:1.25;color:var(--ink-dim);text-align:right}
+.yc .s.w{color:var(--ink)}
+.yc .pick{font-size:14px;color:var(--ink-mute);margin-top:8px}
+.yc .pick .num{color:var(--ink-2);font-weight:600}
+
+/* ---------- warnings / footer ---------- */
+.warn{margin-top:64px;border-top:1px solid var(--line);padding:28px 0 8px;display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:20px}
+.warn h2{font-size:15px;font-weight:600;color:var(--ink-2)}
+.warn ol{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 24px;counter-reset:w}
+.warn li{counter-increment:w;font-size:15px;color:var(--ink-dim);line-height:1.6;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
+.warn li::before{content:counter(w);font-family:var(--num);font-stretch:80%;font-weight:700;color:var(--amber);font-size:15px}
+footer{padding:24px 0 48px;color:var(--ink-mute);font-size:14px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+/* ---------- responsive ---------- */
+@media (max-width:1040px){
+  .games{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ygrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .warn{grid-template-columns:minmax(0,1fr)}
+  .warn ol{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .wrap{padding:0 16px}
+  .top .wrap{height:auto;padding-top:12px;padding-bottom:10px;flex-direction:column;align-items:flex-start;gap:8px}
+  nav ul{gap:2px}
+  nav a{padding:4px 12px}
+  .dayhead{padding:28px 0 16px}
+  .dayhead h1{font-size:26px}
+  .dayhead h1 .num{font-size:32px}
+  .games{grid-template-columns:minmax(0,1fr);gap:12px}
+  .ygrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .yc{padding:14px 14px}
+  .yc .pick{font-size:13px}
+  .feature{padding:22px 20px}
+  .h2h{gap:12px;margin-top:18px}
+  .big{font-size:88px}
+  .side .nm{font-size:17px}
+  .badge.lg{width:44px;height:44px;font-size:14px}
+  .verdict{font-size:24px}
+  .verdict .num{font-size:30px}
+  .f-foot .ctx{text-align:left}
+  .record{padding:22px 20px}
+  .rec-n .num{font-size:60px}
+  .warn ol{grid-template-columns:minmax(0,1fr)}
+  .game{padding:16px 18px}
+  .g-top{margin-bottom:6px}
+  .row{padding:2px 0}
+  .row .pct{font-size:46px}
+  .g-bar{margin:10px 0 12px}
+  .g-foot{padding-top:12px}
+  .sec-h{margin-top:44px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#" aria-label="NBA勝負預報 首頁"><span class="mark" aria-hidden="true"></span><b><span>NBA</span>勝負預報</b></a>
+    <nav aria-label="主選單"><ul id="nav"></ul></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="dayhead" aria-labelledby="h-today">
+    <div>
+      <div class="eyebrow">模型勝率</div>
+      <h1 id="h-today"></h1>
+    </div>
+    <p>時間皆為台北時間；數字是模型勝率，不是保證。</p>
+  </section>
+
+  <div class="hero">
+    <article class="card feature" id="feature" aria-label="今日最懸殊的一場"></article>
+    <aside class="card record" id="record" aria-labelledby="h-rec"></aside>
+  </div>
+
+  <div class="sec-h"><h2>其他 <span class="num" id="nrest"></span> 場</h2><p>依開打時間排序</p></div>
+  <section class="games" id="games" aria-label="今日其餘比賽"></section>
+
+  <div class="sec-h">
+    <div><h2>昨天的對答案</h2><p>猜錯的跟猜中的一樣列出來。</p></div>
+    <div class="ysum" id="ysum"></div>
+  </div>
+  <section class="ygrid" id="yday" aria-label="昨天的對答案"></section>
+
+  <section class="warn" aria-labelledby="h-warn">
+    <h2 id="h-warn">看之前請先知道</h2>
+    <ol id="warn"></ol>
+  </section>
+  <footer>
+    <span>背景數字、昨日結果與戰績為示意</span>
+    <span>NBA勝負預報 只做數據預測</span>
+  </footer>
+</main>
+
+<script>
+const D = {"date_taipei":"12 月 18 日（四）","today":[{"time":"08:00","away":"WAS","away_zh":"巫師","home":"BOS","home_zh":"塞爾提克","p_home":0.89,"margin_home":16.6,"ctx":"塞爾提克 Elo 高 212 分；巫師近 10 場 2–8"},{"time":"08:00","away":"LAC","away_zh":"快艇","home":"CHA","home_zh":"黃蜂","p_home":0.6,"margin_home":3.4,"ctx":"快艇連兩天出賽"},{"time":"08:00","away":"PHX","away_zh":"太陽","home":"DET","home_zh":"活塞","p_home":0.7,"margin_home":7.1,"ctx":"活塞近 10 場 7–3"},{"time":"08:00","away":"GSW","away_zh":"勇士","home":"IND","home_zh":"溜馬","p_home":0.52,"margin_home":0.6,"ctx":"兩隊 Elo 只差 9 分"},{"time":"08:00","away":"CLE","away_zh":"騎士","home":"ORL","home_zh":"魔術","p_home":0.67,"margin_home":6.2,"ctx":"魔術主場 9–3"},{"time":"08:30","away":"DAL","away_zh":"獨行俠","home":"BKN","home_zh":"籃網","p_home":0.43,"margin_home":-2.6,"ctx":"獨行俠 Elo 高 64 分"},{"time":"08:30","away":"SAS","away_zh":"馬刺","home":"TOR","home_zh":"暴龍","p_home":0.32,"margin_home":-6.6,"ctx":"馬刺近 10 場 8–2"},{"time":"09:00","away":"UTA","away_zh":"爵士","home":"CHI","home_zh":"公牛","p_home":0.62,"margin_home":4.2,"ctx":"爵士客場 3–10"},{"time":"09:00","away":"MIA","away_zh":"熱火","home":"MEM","home_zh":"灰熊","p_home":0.5,"margin_home":0.0,"ctx":"灰熊連兩天出賽"},{"time":"09:00","away":"NYK","away_zh":"尼克","home":"NOP","home_zh":"鵜鶘","p_home":0.28,"margin_home":-7.9,"ctx":"尼克 Elo 高 151 分"},{"time":"09:00","away":"SAC","away_zh":"國王","home":"OKC","home_zh":"雷霆","p_home":0.85,"margin_home":14.3,"ctx":"雷霆近 10 場 9–1"},{"time":"09:30","away":"MIL","away_zh":"公鹿","home":"HOU","home_zh":"火箭","p_home":0.85,"margin_home":14.5,"ctx":"公鹿連兩天出賽"},{"time":"10:30","away":"LAL","away_zh":"湖人","home":"MIN","home_zh":"灰狼","p_home":0.59,"margin_home":3.2,"ctx":"灰狼主場 8–4"}],"yesterday_sample":[{"away_zh":"拓荒者","home_zh":"金塊","score":"112–121","p_home":0.71,"hit":true},{"away_zh":"老鷹","home_zh":"76人","score":"118–109","p_home":0.58,"hit":false},{"away_zh":"公牛","home_zh":"尼克","score":"101–114","p_home":0.66,"hit":true},{"away_zh":"灰熊","home_zh":"獨行俠","score":"97–104","p_home":0.45,"hit":false},{"away_zh":"火箭","home_zh":"馬刺","score":"120–115","p_home":0.38,"hit":true},{"away_zh":"雷霆","home_zh":"湖人","score":"126–111","p_home":0.31,"hit":true},{"away_zh":"溜馬","home_zh":"騎士","score":"103–117","p_home":0.74,"hit":true},{"away_zh":"籃網","home_zh":"熱火","score":"109–100","p_home":0.62,"hit":false}],"record_sample":{"days":30,"right":113,"wrong":64,"rate":"63.8%","always_home":"55.4%"},"warnings":["本站只做數據預測，不構成任何金錢建議","模型能猜勝負，但沒有比市場更準","猜中率高，不等於能獲利","沒有穩贏的比賽"],"nav":["今日預測","球隊","預測方法"],"site_name":"NBA勝負預報"};
+const COLORS = {WAS:"#002B5C",BOS:"#007A33",LAC:"#C8102E",CHA:"#00788C",PHX:"#1D1160",DET:"#C8102E",GSW:"#1D428A",IND:"#002D62",CLE:"#860038",ORL:"#0077C0",DAL:"#00538C",BKN:"#000000",SAS:"#C4CED4",TOR:"#CE1141",UTA:"#002B5C",CHI:"#CE1141",MIA:"#98002E",MEM:"#5D76A9",NYK:"#006BB6",NOP:"#0C2340",SAC:"#5A2D81",OKC:"#007AC1",MIL:"#00471B",HOU:"#CE1141",LAL:"#552583",MIN:"#0C2340"};
+const DARK_TEXT = {SAS:1};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const badge = (ab, cls="") => `<span class="badge ${cls}" style="background:${COLORS[ab]};${DARK_TEXT[ab]?"color:#0A0B0E":""}" aria-hidden="true">${ab}</span>`;
+const pct = p => Math.round(p*100);
+
+function view(g){
+  const ph = pct(g.p_home), pa = 100 - ph;
+  const even = Math.abs(ph - 50) < 3;
+  const homeFav = g.p_home >= .5;
+  const winZh = g.margin_home >= 0 ? g.home_zh : g.away_zh;
+  const m = Math.abs(g.margin_home).toFixed(1);
+  const verdictHTML = even ? `勢均力敵` : `${esc(winZh)}贏<span class="num">${m}</span>分`;
+  return {ph, pa, even, homeFav, verdictHTML};
+}
+
+const split = (v, cls, g) => `<div class="split ${cls} ${v.even?'even':''}" role="img" aria-label="${esc(g.away_zh)} ${v.pa}%，${esc(g.home_zh)} ${v.ph}%"><i class="${!v.homeFav?'on':''}" style="flex:${v.pa}"></i><i class="${v.homeFav?'on':''}" style="flex:${v.ph}"></i></div>`;
+
+/* nav + heading */
+$("#nav").innerHTML = D.nav.map((n,i)=>`<li><a href="#"${i===0?' aria-current="page"':''}>${esc(n)}</a></li>`).join("");
+$("#h-today").innerHTML = esc(D.date_taipei).replace(/(\d+)/g,'<span class="num">$1</span>') + `　<span class="num">${D.today.length}</span> 場`;
+
+/* feature = most lopsided */
+const fi = D.today.reduce((b,g,i)=> Math.abs(g.p_home-.5) > Math.abs(D.today[b].p_home-.5) ? i : b, 0);
+const F = D.today[fi], fv = view(F);
+$("#feature").innerHTML = `
+  <div class="f-top"><span class="tag">今日最懸殊的一場</span><span class="tip"><span class="num">${F.time}</span>開打</span></div>
+  <div class="h2h">
+    <div class="side away">
+      <div class="who">${badge(F.away,"lg")}<div class="nm">${esc(F.away_zh)}<span class="rl">客場</span></div></div>
+      <div class="big num ${fv.homeFav?'dim':'lit'}">${fv.pa}<sup>%</sup></div>
+    </div>
+    <div class="side home">
+      <div class="who">${badge(F.home,"lg")}<div class="nm">${esc(F.home_zh)}<span class="rl">主場</span></div></div>
+      <div class="big num ${fv.homeFav?'lit':'dim'}">${fv.ph}<sup>%</sup></div>
+    </div>
+  </div>
+  <div class="fbar">${split(fv,"thick",F)}</div>
+  <div class="f-foot">
+    <div><span class="vlabel">預測分差</span><div class="verdict">${fv.verdictHTML}</div></div>
+    <p class="ctx">${esc(F.ctx)}</p>
+  </div>`;
+
+/* record */
+const R = D.record_sample;
+const rate = parseFloat(R.rate), base = parseFloat(R.always_home);
+$("#record").innerHTML = `
+  <h2 id="h-rec">近 <span class="num">${R.days}</span> 天的成績單</h2>
+  <div class="rec-n">
+    <div class="r"><span class="num">${R.right}</span><span class="zh">對</span></div>
+    <div class="w"><span class="num">${R.wrong}</span><span class="zh">錯</span></div>
+  </div>
+  <div class="rec-split"><div class="split thick rec" role="img" aria-label="${R.right} 場猜中，${R.wrong} 場猜錯"><i class="r" style="flex:${R.right}"></i><i class="w" style="flex:${R.wrong}"></i></div>
+  <div class="rec-rate"><span>共 <span class="num">${R.right+R.wrong}</span> 場</span><span>猜錯的也全部記著</span></div></div>
+  <div class="cmp">
+    <div class="cmp-row"><span>本站猜中率</span><b>${R.rate}</b><div class="bar amber"><i style="left:0;width:${rate}%"></i></div></div>
+    <div class="cmp-row base"><span>每場都猜主隊</span><b>${R.always_home}</b><div class="bar base"><i style="left:0;width:${base}%"></i></div></div>
+  </div>
+  <p class="rec-note">比每場都猜主隊高 <span class="num">${(rate-base).toFixed(1)}</span> 個百分點。這是猜勝負的成績，不代表能賺錢。</p>`;
+
+/* grid */
+$("#games").innerHTML = D.today.filter((_,i)=>i!==fi).map(g=>{
+  const v = view(g);
+  const awayLit = v.even || !v.homeFav, homeLit = v.even || v.homeFav;
+  return `<article class="card game">
+    <div class="g-top"><span><span class="num">${g.time}</span>開打</span>${v.even?'<span class="even">勢均力敵</span>':''}</div>
+    <div class="row ${awayLit?'':'dim'}">${badge(g.away)}<span class="nm">${esc(g.away_zh)}<small>客</small></span><span class="pct num ${awayLit?'lit':'dim'}">${v.pa}<sup>%</sup></span></div>
+    <div class="row ${homeLit?'':'dim'}">${badge(g.home)}<span class="nm">${esc(g.home_zh)}<small>主</small></span><span class="pct num ${homeLit?'lit':'dim'}">${v.ph}<sup>%</sup></span></div>
+    <div class="g-bar">${split(v,"",g)}</div>
+    <div class="g-foot"><div class="v ${v.even?'even-v':''}">${v.even?`差距不到 3 個百分點`:v.verdictHTML}</div><p class="ctx">${esc(g.ctx)}</p></div>
+  </article>`;
+}).join("");
+
+document.getElementById('nrest').textContent = D.today.length - 1;
+
+/* yesterday */
+const Y = D.yesterday_sample;
+const hits = Y.filter(y=>y.hit).length, miss = Y.length - hits;
+$("#ysum").innerHTML = `<span class="ypill h">猜中<span class="num">${hits}</span></span><span class="ypill m">猜錯<span class="num">${miss}</span></span>`;
+$("#yday").innerHTML = Y.map(y=>{
+  const [a,h] = y.score.split("–").map(Number);
+  const homeWon = h > a;
+  const pickHome = y.p_home >= .5;
+  const pickZh = pickHome ? y.home_zh : y.away_zh;
+  const pickP = pct(pickHome ? y.p_home : 1-y.p_home);
+  return `<article class="yc ${y.hit?'h':'m'}">
+    <span class="res">${y.hit?'猜中':'猜錯'}</span>
+    <div class="teams">
+      <span class="t ${homeWon?'':'w'}">${esc(y.away_zh)}</span><span class="s num ${homeWon?'':'w'}">${a}</span>
+      <span class="t ${homeWon?'w':''}">${esc(y.home_zh)}</span><span class="s num ${homeWon?'w':''}">${h}</span>
+    </div>
+    <p class="pick">我們猜 ${esc(pickZh)}，勝率 <span class="num">${pickP}%</span></p>
+  </article>`;
+}).join("");
+
+/* warnings */
+$("#warn").innerHTML = D.warnings.map(w=>`<li>${esc(w)}</li>`).join("");
+</script>
+</body>
+</html>

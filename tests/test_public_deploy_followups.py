@@ -50,7 +50,9 @@ def test_headers_file_noindexes_pages_dev_only(tmp_path):
     assert text.count("X-Robots-Tag: noindex") == 2
     assert "predict.allcorrectlearn.com" not in text           # the production domain is never noindexed
     for line in text.splitlines():
-        assert line.startswith(("https://", "  X-Robots-Tag: noindex")), line
+        assert line.startswith(("https://", "/static/*", "  X-Robots-Tag: noindex",
+                                "  Cache-Control: public, max-age=31536000, immutable")), line
+    assert "/static/*\n  Cache-Control: public, max-age=31536000, immutable" in text
 
 
 # ---------------- --meta-out ----------------
@@ -160,4 +162,5 @@ def test_full_build_with_ga_has_exactly_one_gtag_per_page(tmp_path, monkeypatch)
         assert t.count("google-site-verification") == 1, f
         assert t.count("<script async src=") == 1 and "<script src" not in t
         body = t.split("</head>")[1]
+        body = re.sub(r'<script id="map-js">.*?</script>', "", body, flags=re.S)     # the home page's own map script
         assert "<script" not in body and "http://" not in body

@@ -1,102 +1,318 @@
 """HTML building blocks + CSS for the public site. Pure strings; no DB, no network.
 
-Visual direction (hand-written; the `frontend-design` skill was not available in this run): a quiet,
-editorial "scoreboard" look. Own neutral palette (cool grey surfaces, deep teal accent), system fonts only,
-mobile-first single column that opens up to two columns, probability shown as a plain split bar with the
-numbers always written out (never colour alone), light default + prefers-color-scheme dark.
+Visual direction (spec: docs/superpowers/specs/2026-12-17-public-site-redesign-design.md): a night scoreboard.
+Near-black ground, one level of tiles, giant condensed Archivo numerals for both win percentages (the favoured
+side bright, the other dimmed), a proportional two-segment bar with a centre 50% tick. Team colours appear only
+inside the small circular badges. Amber is the single accent: brand mark, predicted-margin number, the feature
+tile's bar, focus rings. Hit / miss are neutral (no green / red). Dark only (color-scheme: dark).
 """
 from __future__ import annotations
 
 import datetime as dt
 import html
+import re
 from typing import Iterable, List, Optional, Sequence
 
 from jobs.teams import TEAM_NAME_CH, require_abbr
 
 from webui.public import site
 from webui.public.stats import TAIPEI, taipei
+from webui.public.teams_style import badge_colors
+
+FONT_URL = "/static/fonts/archivo-latin.woff2"
 
 
 def esc(x) -> str:
     return html.escape(str(x), quote=True)
 
 
-PALETTE_LIGHT = {
-    "bg": "#ffffff", "surface": "#f3f5f8", "border": "#d3d9e1", "text": "#14181f",
-    "muted": "#4a5565", "link": "#0a58b0", "accent": "#0f5f73", "on_accent": "#ffffff",
-    "good": "#17693a", "bad": "#a12a2a",
-}
-PALETTE_DARK = {
-    "bg": "#0f1318", "surface": "#1a2028", "border": "#323b47", "text": "#e6e9ee",
-    "muted": "#a3adba", "link": "#7ab6f2", "accent": "#4fb3cc", "on_accent": "#07161c",
-    "good": "#5fd08a", "bad": "#ff8d8d",
+# colour tokens; every text token is checked >= 4.5:1 on bg and tile, amber too (tests/test_public_redesign.py)
+PALETTE = {
+    "bg": "#0A0B0E", "tile": "#15171C", "raised": "#23272E",
+    "line": "#262A31", "line2": "#363B44",
+    "ink": "#F3F4F6", "ink2": "#C9CDD4", "muted": "#9AA1AC",
+    "amber": "#FFB84D", "rest": "#4B515B",
 }
 
 
 def _vars(pal: dict) -> str:
-    return ";".join(f"--{k.replace('_', '-')}:{v}" for k, v in pal.items())
+    return ";".join(f"--{k}:{v}" for k, v in pal.items())
 
+
+_LATIN = ("U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,"
+          "U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD")
 
 CSS = (
-    ":root{" + _vars(PALETTE_LIGHT) + "}\n"
-    "@media (prefers-color-scheme: dark){:root{" + _vars(PALETTE_DARK) + "}}\n"
-    ":root[data-theme=dark]{" + _vars(PALETTE_DARK) + "}\n"
-    """*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);
-font:16px/1.7 system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
-a{color:var(--link)}
-a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:var(--bg);padding:4px 8px}
-.wrap{max-width:46rem;margin:0 auto;padding:0 1rem}
-header.top{border-bottom:1px solid var(--border);background:var(--surface)}
-header.top .wrap{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem 1.25rem;padding-top:.7rem;padding-bottom:.7rem}
-.brand{font-size:1.25rem;font-weight:800;letter-spacing:.08em;color:var(--text);text-decoration:none}
-nav ul{display:flex;flex-wrap:wrap;gap:.1rem 1rem;list-style:none;margin:0;padding:0}
-nav a{color:var(--muted);text-decoration:none;font-size:.95rem}
-nav a:hover,nav a[aria-current]{color:var(--text);text-decoration:underline}
-main{padding-top:1.25rem;padding-bottom:2.5rem}
-h1{font-size:1.6rem;line-height:1.3;margin:.2rem 0 .6rem}
-h2{font-size:1.2rem;margin:1.8rem 0 .6rem;padding-bottom:.25rem;border-bottom:2px solid var(--border)}
-h3{font-size:1.02rem;margin:1.2rem 0 .4rem}
-p,ul,ol{margin:.5rem 0}
-.muted{color:var(--muted)}.small{font-size:.875rem}
-.warn{background:var(--surface);border-left:4px solid var(--accent);padding:.6rem .9rem;margin:1rem 0;font-size:.92rem}
-.warn ul{margin:.2rem 0;padding-left:1.1rem}
-.cards{display:grid;gap:.75rem;grid-template-columns:1fr}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.8rem .95rem}
-.card h3{margin:0 0 .3rem;font-size:1.05rem}
-.card h3 a{color:var(--text);text-decoration:none}.card h3 a:hover{text-decoration:underline}
-.meta{color:var(--muted);font-size:.875rem}
-.score{font-variant-numeric:tabular-nums;font-size:1.25rem;font-weight:700;margin:.2rem 0}
-.tag{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:0 .55rem;font-size:.8rem;color:var(--muted);margin-left:.4rem}
-.prob{margin:.5rem 0 .2rem}
-.prob .nums{display:flex;justify-content:space-between;gap:.5rem;font-variant-numeric:tabular-nums;font-weight:600;font-size:.95rem}
-.bar{height:10px;border-radius:5px;background:var(--border);overflow:hidden;margin:.25rem 0}
-.bar span{display:block;height:100%;margin-left:auto;background:var(--accent)}
-.good{color:var(--good);font-weight:700}.bad{color:var(--bad);font-weight:700}
-.stat{display:flex;flex-wrap:wrap;gap:.3rem 1.4rem;align-items:baseline}
-.stat b{font-size:1.5rem;font-variant-numeric:tabular-nums}
-.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:.5rem 0}
+    "@font-face{font-family:Archivo;font-style:normal;font-weight:400 700;font-stretch:75% 100%;"
+    f'font-display:swap;src:url("{FONT_URL}") format("woff2");unicode-range:{_LATIN}}}\n'
+    ":root{" + _vars(PALETTE) + ";color-scheme:dark}\n"
+    """:root{--num:Archivo,"PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--num);font-synthesis:none;line-break:strict}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:.2em}
+a:hover{text-decoration-color:var(--ink)}
+a:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+::selection{background:var(--ink);color:var(--bg)}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:var(--bg);padding:4px 8px;z-index:2}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(16px,3vw)}
+header.top .wrap{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;min-height:64px;border-bottom:1px solid var(--line)}
+.brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none;white-space:nowrap;font-size:20px;line-height:1.2;padding:8px 0}
+.mark{width:28px;height:28px;border-radius:50%;border:6px solid var(--amber);flex:none}
+.brand .bn{font-weight:700;font-stretch:80%;font-size:24px;margin-right:2px}
+.brand .bz{font-weight:700}
+nav ul{display:flex;flex-wrap:wrap;gap:0 4px;list-style:none;margin:0;padding:0;font-size:15px}
+nav a{display:inline-block;padding:4px 14px;line-height:24px;border-radius:999px;color:var(--ink2);text-decoration:none}
+nav a:hover{color:var(--ink);text-decoration:underline}nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:600}
+main{padding-bottom:24px}
+main>.wrap,.band .wrap{padding-top:40px}
+main a:not(.rl){display:inline-block;padding:2px 0;line-height:24px}
+h1{font-size:clamp(28px,4.2vw,40px);line-height:1.25;font-weight:700;margin:0 0 12px;text-wrap:balance;max-width:22em}
+h1 .n{font-size:1.18em}
+h2{font-size:clamp(22px,2.4vw,26px);line-height:1.35;font-weight:700;margin:64px 0 20px;text-wrap:balance}
+h1+h2,.meta+h2{margin-top:48px}
+h3{font-size:18px;line-height:1.4;font-weight:600;margin:32px 0 8px}
+p,ul,ol,dl{margin:0 0 12px;max-width:42em}
+.n{font-variant-numeric:tabular-nums lining-nums;font-stretch:80%}
+.muted,.meta,.date{color:var(--muted)}.small{font-size:15px}.meta{font-size:15px}
+.date{font-size:16px;margin:0 0 8px}
+.lede{color:var(--muted);max-width:36em;margin:0}
+.fact{font-size:48px;font-weight:700;line-height:1.2}
+.crumb{font-size:15px;color:var(--muted);margin:0 0 24px}
+.crumb a{color:var(--muted)}
+.hero{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;margin-top:28px}
+.hero.one{grid-template-columns:minmax(0,1fr)}
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 8px}
+.day{margin:48px 0 16px;font-size:20px;line-height:1.4;color:var(--ink);font-weight:600}
+.row{position:relative;display:flex;flex-direction:column;background:var(--tile);border:1px solid var(--line);border-radius:20px;padding:20px 22px}
+.g-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px;color:var(--muted);font-size:15px;line-height:1.5}
+.t{font-variant-numeric:tabular-nums;color:var(--ink2);font-weight:600}
+.body{display:flex;flex-direction:column;flex:1}
+.pair{display:flex;flex-direction:column;gap:2px}
+.team{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:4px 0}
+.who{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:17px;font-weight:600;line-height:1.3}
+.sd{font-size:15px;font-weight:400;color:var(--muted)}
+.badge{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;border:1px solid var(--line2);font-family:var(--num);font-stretch:78%;font-weight:700;font-size:12px;letter-spacing:.04em;line-height:1}
+.pc{font-family:var(--num);font-variant-numeric:proportional-nums lining-nums;font-stretch:75%;font-size:54px;line-height:1;font-weight:700;letter-spacing:-.01em;text-align:right}
+.team.dim{color:var(--muted)}.team.dim .pc{color:var(--muted)}
+.row.link:hover .nm,.row.link:focus-within .nm{text-decoration:underline;text-decoration-color:var(--ink);text-underline-offset:.2em}
+.rl{text-decoration:none}
+.rl::after{content:"";position:absolute;inset:0;border-radius:20px}
+.rl:focus-visible{outline:none}.rl:focus-visible::after{outline:2px solid var(--amber);outline-offset:-2px}
+.track{position:relative;display:flex;gap:3px;height:4px;margin:16px 0 16px}
+.track i{display:block;height:100%;min-width:4px;border-radius:3px}
+.track .fav{background:var(--ink)}
+.track .dog{background:var(--rest)}
+.track.top .fav{background:var(--amber)}
+.track s{position:absolute;left:50%;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--ink2)}
+.line{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+.m{font-size:16px;font-weight:600;line-height:1.5}
+.amt{color:var(--amber);font-size:1.15em}
+.pre{color:var(--muted)}
+.na{color:var(--muted);font-size:15px;margin:10px 0}
+.score{font-size:20px;font-weight:600;margin-right:12px}
+.verdict{display:inline-block;font-size:15px;font-weight:600;line-height:24px;padding:2px 12px;border-radius:8px;background:var(--raised);color:var(--ink)}
+.ctx{font-size:15px;color:var(--muted);margin:10px 0 0;max-width:none;line-height:1.6}
+.row.top,.row.big{padding:28px 32px}
+.row.big{max-width:880px;margin:0 0 16px}
+.row.top .pair,.row.big .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.row.top .team,.row.big .team{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"b w" "p p";gap:12px;align-content:start}
+.row.top .badge,.row.big .badge{width:56px;height:56px;font-size:17px;grid-area:b}
+.row.top .who,.row.big .who{grid-area:w;font-size:20px;flex-direction:column;gap:0}
+.row.top .pc,.row.big .pc{grid-area:p;font-size:132px;line-height:.95;text-align:left;margin-top:8px}
+.row.top .team.h,.row.big .team.h{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"w b" "p p";text-align:right}
+.row.top .team.h .who,.row.big .team.h .who{align-items:flex-end}
+.row.top .team.h .pc,.row.big .team.h .pc{text-align:right}
+.row.top .track,.row.big .track{height:8px;gap:4px;margin:24px 0 20px}
+.row.top .track s,.row.big .track s{top:-6px;bottom:-6px}
+.row.top .m,.row.big .m{font-size:24px}
+.rec{background:var(--tile);border:1px solid var(--line);border-radius:20px;padding:28px 28px 24px;display:flex;flex-direction:column}
+.rec .lab{color:var(--ink2);margin:0}
+.rec-n{display:flex;align-items:baseline;gap:20px;flex-wrap:wrap;margin-top:12px}
+.rec-n div{display:flex;align-items:baseline;gap:6px}
+.rec-n .big{font-family:var(--num);font-stretch:75%;font-weight:700;font-size:88px;line-height:.95;color:var(--ink);font-variant-numeric:proportional-nums lining-nums}
+.rec-n .zh{font-size:22px;font-weight:600}
+.rec .track{height:8px;gap:4px;margin:20px 0 12px}
+.rec .rate{margin:0;font-size:17px;color:var(--ink)}
+.rec .meta{margin:auto 0 0;padding-top:12px}
+.facts{padding-left:1.1em}.facts li{margin:0 0 6px}
+.kv{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:16px;padding:12px 0;border-top:1px solid var(--line);max-width:42em}
+.kv:last-of-type{border-bottom:1px solid var(--line)}
+.kv span:first-child{color:var(--muted)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0 16px}
 table{border-collapse:collapse;width:100%;min-width:30rem;font-variant-numeric:tabular-nums}
-th,td{padding:.4rem .6rem;border-bottom:1px solid var(--border);text-align:left;font-size:.93rem;white-space:nowrap}
-th{background:var(--surface);font-weight:700}
+th,td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);text-align:left;font-size:15px;white-space:nowrap}
+th{font-weight:600;color:var(--muted);border-bottom-color:var(--line2)}
 td.n,th.n{text-align:right}
-.teams{display:grid;gap:.3rem;grid-template-columns:repeat(2,1fr);list-style:none;padding:0}
-.spark{width:100%;height:auto;max-width:28rem;color:var(--accent);display:block}
-footer.bottom{border-top:1px solid var(--border);background:var(--surface);padding:1.2rem 0 2rem;font-size:.88rem;color:var(--muted)}
-footer.bottom ul{display:flex;flex-wrap:wrap;gap:.2rem 1rem;list-style:none;padding:0;margin:.5rem 0 0}
-@media (min-width:40rem){
-.cards{grid-template-columns:1fr 1fr}
-.teams{grid-template-columns:repeat(3,1fr)}
-h1{font-size:1.9rem}
+.tn{display:none}
+dl{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:0 16px}
+dt{color:var(--muted)}dd{margin:0}
+.teams{display:grid;gap:0 16px;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;max-width:none}
+.teams li{border-top:1px solid var(--line)}
+main .teams a{display:block;padding:8px 0}
+.spark{width:100%;height:auto;max-width:28rem;color:var(--ink);display:block}
+@media (min-width:640px){.teams{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:960px){.teams{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:1040px){
+.games{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hero{grid-template-columns:minmax(0,1fr)}
 }
-@media (min-width:60rem){.teams{grid-template-columns:repeat(5,1fr)}}
+@media (max-width:700px){
+header.top .wrap{padding-top:4px;padding-bottom:4px}
+main>.wrap,.band .wrap{padding-top:28px}
+h2{margin-top:48px}
+.games{grid-template-columns:minmax(0,1fr);gap:12px}
+.row{padding:16px 18px}
+.row.top,.row.big{padding:22px 20px}
+.row.top .pair,.row.big .pair{gap:12px}
+.row.top .pc,.row.big .pc{font-size:84px}
+.row.top .who,.row.big .who{font-size:17px}
+.row.top .badge,.row.big .badge{width:44px;height:44px;font-size:14px}
+.row.top .m,.row.big .m{font-size:20px}
+.pc{font-size:46px}
+.rec{padding:22px 20px}
+.rec-n .big{font-size:60px}
+.fact{font-size:40px}
+.tw{display:none}.tn{display:block}
+.tn table{min-width:0}.tn td,.tn th{white-space:normal}
+.kv{grid-template-columns:minmax(0,1fr);gap:2px}
+dl{grid-template-columns:minmax(0,1fr)}
+}
+.ysum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px;background:var(--tile);border:1px solid var(--line);border-radius:20px;padding:22px 28px;margin:0 0 16px}
+.ys-t{margin:0;font-size:22px;font-weight:600;line-height:1.4;max-width:none}
+.ys-t .n{font-family:var(--num);font-stretch:75%;font-weight:700}
+.ys-t>.n{font-size:1.15em}
+.ys-k{white-space:nowrap}.ys-k b{font-size:44px;line-height:1;margin-left:4px;vertical-align:-4px}
+.ys-r{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.sqs{display:flex;flex-wrap:wrap;gap:8px}
+.sqs i,.lg i{display:block;flex:none;width:26px;height:26px;border-radius:6px;border:2px solid var(--ink2)}
+.sqs i.on,.lg i.on{background:var(--ink2)}
+.sqs i.na,.lg i.na{margin:0;border-style:dashed;border-color:var(--muted)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0;font-size:15px;color:var(--ink2);max-width:none}
+.lg span{display:inline-flex;align-items:center;gap:8px}.lg i{width:16px;height:16px;border-radius:4px}
+.yt{min-width:0;margin:8px 0 0}
+.yt th{font-size:15px;padding:10px 16px 10px 0}
+.yt td{padding:14px 16px 14px 0;font-size:16px;vertical-align:middle;white-space:normal}
+.yt tr:last-child td{border-bottom-color:var(--line2)}
+.yt th:first-child{width:30%}
+main a.yl{padding:0;text-decoration:none}
+.yl{display:flex;flex-direction:column;gap:6px}
+a.yl:hover .yn{text-decoration:underline;text-underline-offset:.2em}
+.yp2{display:flex;align-items:center;gap:10px;line-height:1.3}
+.yt .badge{width:28px;height:28px;font-size:11px}
+.yn{font-weight:600;font-size:17px}
+.ysc{text-align:right}
+td.ysc span{display:block;font-family:var(--num);font-stretch:80%;font-size:22px;line-height:34px;color:var(--muted);font-weight:500}
+td.ysc span.w{color:var(--ink);font-weight:700}
+.ypr,.ywn{font-size:17px;font-weight:600}
+.ypr b,.ywn b{font-family:var(--num);font-stretch:80%;font-size:22px;font-weight:700}
+.yt th:nth-child(2),td.ysc{padding-right:32px}
+.yrs{text-align:right;padding-right:0!important;width:7em}
+.vt{display:inline-grid;place-items:center;width:5.5em;height:36px;border-radius:8px;border:2px solid var(--ink);font-size:16px;font-weight:700;line-height:1;letter-spacing:.08em}
+.vt-on{background:var(--ink);color:var(--bg)}
+.vt-off{background:transparent;color:var(--ink)}
+.vn{color:var(--muted);font-size:15px;line-height:1.4;display:inline-block;max-width:6em}
+.mapcard{display:grid;grid-template-columns:minmax(0,1fr) 340px;background:var(--tile);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-top:20px}
+.mapbox{padding:24px 12px 20px 20px;display:flex;align-items:center}
+.usmap{display:block;width:100%;height:auto}
+.usmap .land{fill:var(--raised);stroke:var(--rest);stroke-width:1.5;stroke-linejoin:round}
+.usmap .border{fill:none;stroke:var(--rest);stroke-width:1.5;stroke-dasharray:5 5}
+.usmap .mlab{fill:var(--muted);font-size:24px;font-family:var(--num);text-anchor:middle}
+.usmap .ld line{stroke:var(--ink2);stroke-width:1.5}
+.usmap .ct circle{fill:var(--ink)}
+.usmap .dot{stroke:var(--bg);stroke-width:2.5}
+.usmap .badge-t{font-family:var(--num);font-stretch:78%;font-weight:700;font-size:15px;text-anchor:middle;letter-spacing:.03em;pointer-events:none}
+.usmap .ring{fill:none;stroke:var(--ink);stroke-width:3.5;opacity:0}
+.usmap .mb{cursor:pointer;outline:none;text-decoration:none}
+.usmap .mb:hover .ring,.usmap .mb.on .ring{opacity:1}
+.usmap .mb:focus-visible .ring{opacity:1;stroke:var(--amber)}
+.usmap .ph{display:none}
+.tpanel{border-left:1px solid var(--line);padding:28px 28px 24px;display:flex;flex-direction:column}
+.tp-k{color:var(--muted);font-size:15px;margin:0 0 14px}
+.tp-head{display:flex;align-items:center;gap:16px}
+.tp-badge{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;flex:none;border:1px solid var(--line2);font-stretch:78%;font-weight:700;font-size:20px;letter-spacing:.04em;line-height:1}
+.tp-name{font-size:32px;font-weight:700;line-height:1.2;margin:0}
+.tp-sub{display:flex;gap:10px;color:var(--ink2);font-size:15px;margin:4px 0 0}
+.tp-dl{display:block;margin:22px 0 18px}
+.tp-dl>div{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
+.tp-dl>div:last-child{border-bottom:1px solid var(--line)}
+.tp-dl [hidden]{display:none}
+.tp-dl dt{color:var(--muted);font-size:15px}
+.tp-dl dd{font-size:16px;font-weight:600;white-space:pre-line}
+.tp-big{font-family:var(--num);font-stretch:75%;font-size:36px!important;line-height:1;font-weight:700}
+main a.tp-link{display:flex;align-items:center;justify-content:center;min-height:48px;padding:6px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none;font-size:16px;text-align:center}
+main a.tp-link:hover{text-decoration:underline;text-decoration-color:var(--bg)}
+.tp-note{color:var(--muted);font-size:15px;margin:14px 0 0;line-height:1.6}
+.tl{display:none}
+#teams+.small{margin-top:24px}
+.site-foot{margin-top:96px;background:var(--tile);border-top:1px solid var(--line);color:var(--ink2);font-size:15px}
+.site-foot .wrap{padding-top:64px;padding-bottom:36px}
+.ft-hero{padding-bottom:48px;border-bottom:1px solid var(--line)}
+.ft-brand{display:inline-flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink);line-height:1.2;padding:4px 0}
+.ft-brand .mark{width:36px;height:36px;border-width:8px}
+.ft-brand .bn{font-weight:700;font-stretch:80%;font-size:30px}
+.ft-brand .bz{font-weight:700;font-size:24px}
+.ft-promise{font-size:clamp(28px,4.4vw,52px);line-height:1.25;font-weight:700;color:var(--ink);margin:28px 0 16px;max-width:none;text-wrap:balance;word-break:keep-all}
+.ft-desc{font-size:17px;color:var(--ink2);margin:0;max-width:40em}
+.ft-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;padding:44px 0 36px}
+.fh{font-size:15px;font-weight:600;color:var(--muted);margin:0 0 12px;line-height:1.5}
+.site-foot ul{display:block;list-style:none;margin:0;padding:0;max-width:none}
+.site-foot .ft-col a{display:inline-block;padding:6px 0;line-height:24px;font-size:16px;color:var(--ink);text-decoration:none}
+.site-foot .ft-col a:hover{text-decoration:underline}
+.ft-col p{margin:0 0 12px;font-size:16px;color:var(--ink);line-height:1.6}
+.ft-know{border-top:1px solid var(--line);padding:32px 0 36px}
+.ft-know ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 32px}
+.ft-know li{color:var(--ink);font-size:16px;line-height:1.55}
+.ft-legal{display:flex;justify-content:space-between;align-items:baseline;gap:8px 32px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:20px;color:var(--muted)}
+.ft-legal p{margin:0;max-width:none}
+.ft-copy{white-space:nowrap}
+@media (max-width:1040px){
+.mapcard{grid-template-columns:minmax(0,1fr)}
+.tpanel{border-left:0;border-top:1px solid var(--line)}
+}
+@media (max-width:780px){
+.mapbox{padding:14px 10px}
+.usmap .dk,.usmap .ld,.usmap .ct{display:none}
+.usmap .ph{display:inline}
+.usmap .mlab{font-size:46px}
+.tpanel{display:none}
+.tl{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;margin-top:20px}
+.tl h3{font-size:18px;margin:0 0 4px}
+.tl h4{font-size:15px;font-weight:600;color:var(--muted);margin:14px 0 2px;line-height:1.5}
+.tl ul{list-style:none;margin:0;padding:0}
+.tl li{border-top:1px solid var(--line)}
+main .tl a{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 0;text-decoration:none;font-size:16px}
+.tl .badge{width:28px;height:28px;font-size:11px}
+}
+@media (max-width:700px){
+.ysum{padding:18px 20px}.ys-t{font-size:19px}.ys-k b{font-size:36px}
+.ys-r{align-items:flex-start;width:100%}.sqs{gap:6px}.sqs i{width:24px;height:24px}
+.yt thead{display:none}
+.yt,.yt tbody{display:block}
+.yt tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"mt sc" "pr rs" "wn rs";column-gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.yt td{border:0;padding:0}
+.ymt{grid-area:mt}td.ysc{grid-area:sc;display:block;padding-right:0}
+.ypr{grid-area:pr;margin-top:10px}.ywn{grid-area:wn}
+.yrs{grid-area:rs;align-self:end;width:auto}
+.ypr::before,.ywn::before{content:attr(data-l);display:inline-block;width:5em;font-size:15px;font-weight:400;color:var(--muted)}
+.ypr,.ywn{font-size:16px}.ypr b,.ywn b{font-size:19px}
+td.ysc span{font-size:20px;line-height:34px}
+.vt{width:4.6em;height:34px;font-size:15px}
+.site-foot{margin-top:64px}
+.site-foot .wrap{padding-top:44px}
+.ft-hero{padding-bottom:36px}
+.ft-grid{grid-template-columns:1fr 1fr;gap:28px 16px;padding:32px 0 28px}
+.ft-grid .ft-col:nth-child(3){grid-column:1/-1}
+.ft-know ul{grid-template-columns:1fr}
+.ft-legal{flex-direction:column}
+}
 """
 )
 
-NAV = [("/", "首頁"), ("/methodology/", "預測方法"), ("/about/", "關於"), ("/privacy/", "隱私權"),
-       ("/contact/", "聯絡")]
+HEADER_NAV = [("/", "首頁"), ("/#teams", "球隊"), ("/methodology/", "預測方法")]
+BAND_END = "<!--band-end-->"
 
 
 def team_name(abbr: str) -> str:
@@ -105,7 +321,7 @@ def team_name(abbr: str) -> str:
 
 def team_label(abbr: str) -> str:
     a = require_abbr(abbr)
-    return f"{esc(TEAM_NAME_CH[a])}<span class=\"muted small\"> {esc(a)}</span>"
+    return f"{esc(TEAM_NAME_CH[a])}<span class=\"ab\"> {esc(a)}</span>"
 
 
 def team_link(abbr: str) -> str:
@@ -113,26 +329,73 @@ def team_link(abbr: str) -> str:
     return f'<a href="/team/{a.lower()}/">{esc(TEAM_NAME_CH[a])}</a>'
 
 
-def document(head_html: str, body: str, current_path: str) -> str:
+def brand_lockup() -> str:
+    """Wordmark from SITE_NAME: a leading Latin run (e.g. "NBA") in Archivo 700, the rest in the CJK stack."""
+    name = site.SITE_NAME
+    m = re.match(r"^([A-Za-z0-9]+)(.+)$", name)
+    if not m:
+        return f'<span class="bz">{esc(name)}</span>'
+    return f'<span class="bn">{esc(m.group(1))}</span><span class="bz">{esc(m.group(2))}</span>'
+
+
+def breadcrumb(*items) -> str:
+    """One-line text breadcrumb. items: (label, href or None); the last item is the current page."""
+    out = []
+    for i, (label, href) in enumerate(items):
+        if href:
+            out.append(f'<a href="{href}">{esc(label)}</a>')
+        else:
+            out.append(f'<span aria-current="page">{esc(label)}</span>')
+    return f'<nav class="crumb" aria-label="麵包屑">{" / ".join(out)}</nav>'
+
+
+def _nav(items, current_path: str) -> str:
     cur = ' aria-current="page"'
-    nav = "".join(
-        f'<li><a href="{p}"{cur if p == current_path else ""}>{esc(t)}</a></li>' for p, t in NAV)
+    return "".join(
+        f'<li><a href="{p}"{cur if p == current_path else ""}>{esc(t)}</a></li>' for p, t in items)
+
+
+def footer_html(updated_at: Optional[dt.datetime], now_utc: Optional[dt.datetime]) -> str:
+    """Site footer, the same on every page: brand + promise, link columns, the four warnings (plain list),
+    disclaimer and copyright. The year comes from now_utc in Taipei time; the data time is the real one."""
+    stamp = (f'<p>資料更新<br><span class="n">{esc(fmt_taipei_stamp(updated_at))}</span>（台北）</p>'
+             if updated_at else "")
+    year = f'<p class="ft-copy">© <span class="n">{taipei(now_utc).year}</span> {esc(site.SITE_NAME)}</p>' \
+        if now_utc else ""
+    warns = "".join(f"<li>{esc(w)}</li>" for w in site.WARNINGS)
     return (
-        '<!doctype html>\n<html lang="zh-Hant">\n<head>\n' + head_html +
+        '<footer class="site-foot"><div class="wrap">'
+        '<div class="ft-hero"><a class="ft-brand" href="/"><span class="mark" aria-hidden="true"></span>'
+        f'{brand_lockup()}</a>'
+        '<p class="ft-promise">每場都在開賽前寫下，賽後照實對答案</p>'
+        '<p class="ft-desc">球迷向的 NBA 數據預測：每天公布每場的主客場勝率與預估分差，對錯都公開留著。</p></div>'
+        '<div class="ft-grid">'
+        '<nav class="ft-col" aria-label="網站"><p class="fh">網站</p><ul>'
+        '<li><a href="/">今日預測</a></li><li><a href="/#teams">球隊</a></li>'
+        '<li><a href="/methodology/">預測方法</a></li></ul></nav>'
+        '<nav class="ft-col" aria-label="關於本站"><p class="fh">關於本站</p><ul>'
+        '<li><a href="/about/">關於</a></li><li><a href="/privacy/">隱私權</a></li>'
+        '<li><a href="/contact/">聯絡</a></li></ul></nav>'
+        f'<div class="ft-col"><p class="fh">資料</p><p>比賽資料來自 balldontlie</p>{stamp}</div></div>'
+        f'<section class="ft-know" aria-label="使用前請先知道"><p class="fh">使用前請先知道</p><ul>{warns}</ul></section>'
+        f'<div class="ft-legal"><p>{esc(site.FOOTER_DISCLAIMER)}</p>{year}</div>'
+        '</div></footer>')
+
+
+def document(head_html: str, body: str, current_path: str, updated_at: Optional[dt.datetime] = None,
+             now_utc: Optional[dt.datetime] = None) -> str:
+    # a body may open with a full-bleed band (ends at BAND_END); everything after it sits in the wrap
+    band, sep, rest = body.partition(BAND_END)
+    if not sep:
+        band, rest = "", body
+    return (
+        '<!doctype html>\n<html lang="zh-Hant-TW">\n<head>\n' + head_html +
         f"\n<style>{CSS}</style>\n</head>\n<body>\n"
         '<a class="skip" href="#main">跳到主要內容</a>\n'
-        f'<header class="top"><div class="wrap"><a class="brand" href="/">{esc(site.SITE_NAME)}</a>'
-        f'<nav aria-label="主選單"><ul>{nav}</ul></nav></div></header>\n'
-        f'<main id="main"><div class="wrap">\n{body}\n</div></main>\n'
-        '<footer class="bottom"><div class="wrap">'
-        f"<p>{esc(site.FOOTER_DISCLAIMER)}</p>"
-        f"<p>{esc(site.SITE_NAME)}：球迷向的數據預測與娛樂內容。</p>"
-        f"<ul>{nav}</ul></div></footer>\n</body>\n</html>\n")
-
-
-def warning_block() -> str:
-    items = "".join(f"<li>{esc(w)}</li>" for w in site.WARNINGS)
-    return f'<aside class="warn" aria-label="使用提醒"><ul>{items}</ul></aside>'
+        f'<header class="top"><div class="wrap"><a class="brand" href="/"><span class="mark" aria-hidden="true"></span>{brand_lockup()}</a>'
+        f'<nav aria-label="主選單"><ul>{_nav(HEADER_NAV, current_path)}</ul></nav></div></header>\n'
+        f'<main id="main">{band}<div class="wrap">\n{rest}\n</div></main>\n'
+        f'{footer_html(updated_at, now_utc)}\n</body>\n</html>\n')
 
 
 # ---------------------------------------------------------------- formatting
@@ -155,31 +418,113 @@ def fmt_pct(x: float) -> str:
     return f"{x * 100:.1f}%"
 
 
-def margin_text(m: float) -> str:
+def margin_text(m: float, home: str, away: str) -> str:
+    """Predicted margin in words: "塞爾提克贏 16.6 分"; "勢均力敵" when it is under 0.05."""
     if abs(m) < 0.05:
-        return "雙方持平"
-    return f"{'主隊' if m > 0 else '客隊'} +{abs(m):.1f}"
+        return "勢均力敵"
+    return f"{team_name(home if m > 0 else away)}贏 {abs(m):.1f} 分"
 
 
-def prob_block(home: str, away: str, p_home: float, pred_margin: float) -> str:
+def margin_html(m: float, home: str, away: str) -> str:
+    """margin_text with the number in its own span (the one amber number on a tile)."""
+    if abs(m) < 0.05:
+        return "勢均力敵"
+    return f'{esc(team_name(home if m > 0 else away))}贏 <span class="amt n">{abs(m):.1f}</span> 分'
+
+
+def split_pct(p_home: float) -> tuple:
     ph = max(0, min(100, int(round(p_home * 100))))
-    pa = 100 - ph
-    return (
-        '<div class="prob">'
-        f'<div class="nums"><span>客 {esc(team_name(away))} {pa}%</span>'
-        f'<span>主 {esc(team_name(home))} {ph}%</span></div>'
-        f'<div class="bar" role="img" aria-label="主隊勝率 {ph}%，客隊勝率 {pa}%"><span style="width:{ph}%"></span></div>'
-        f'<div class="meta">預估分差：{esc(margin_text(pred_margin))}</div></div>')
+    return ph, 100 - ph
 
 
-def table(headers: Sequence[str], rows: Iterable[Sequence[str]], num_cols: Sequence[int] = ()) -> str:
+def coin_flip(p_home: float) -> bool:
+    """A coin flip: within 3 percentage points of 50%."""
+    return round(abs(p_home - 0.5) * 100, 6) < 3
+
+
+def track_html(p_home: float, away: str, home: str, top: bool = False) -> str:
+    """The signature: a full-width split bar. Favoured segment ink (signal for the top game), underdog a light
+    neutral, a 50% tick above the bar. Coin flips: both segments neutral."""
+    ph, pa = split_pct(p_home)
+    even = coin_flip(p_home)
+    ca = "fav" if (not even and pa > ph) else "dog"
+    ch = "fav" if (not even and ph > pa) else "dog"
+    label = f"{away}勝率 {pa}%，{home}勝率 {ph}%" + ("，勢均力敵" if even else "")
+    return (f'<div class="track{" top" if top and not even else ""}" role="img" aria-label="{esc(label)}">'
+            f'<i class="{ca}" style="width:{pa}%"></i><i class="{ch}" style="width:{ph}%"></i><s></s></div>')
+
+
+def badge_html(abbr: str) -> str:
+    bg, fg = badge_colors(abbr)
+    return f'<span class="badge" style="background:{bg};color:{fg}" aria-hidden="true">{esc(abbr)}</span>'
+
+
+def _team(abbr: str, name: str, pct: Optional[int], home: bool, cls: str, link: Optional[str] = None,
+          label: str = "") -> str:
+    nm = esc(name)
+    if link:
+        nm = f'<a class="rl" href="{link}" aria-label="{esc(label)}">{nm}</a>'
+    who = (f'<span class="who"><span class="nm">{nm}</span>'
+           f'<span class="sd">{"主場" if home else "客場"}</span></span>')
+    b = f'<b class="pc">{pct}%</b>' if pct is not None else ""
+    return f'<div class="team {"h" if home else "a"}{" " + cls if cls else ""}">{badge_html(abbr)}{who}{b}</div>'
+
+
+def game_row(home: str, away: str, *, p_home: Optional[float] = None, pred_margin: float = 0.0,
+             time_txt: Optional[str] = None, link: Optional[str] = None, top: bool = False,
+             score: Optional[str] = None, verdict: Optional[bool] = None, state: str = "",
+             note: str = "", facts: Sequence[str] = (), tag: str = "", big: bool = False) -> str:
+    """One game as a tile: [time / tag] / away row, home row (badge, name, win %) / split bar / margin or
+    score + verdict / facts. top = the day's feature tile (amber bar); big = the same large tile without the
+    amber bar (game page). p_home None = no prediction shown (the bar is replaced by `note`)."""
+    ha, aa = require_abbr(home), require_abbr(away)
+    hn, an = team_name(ha), team_name(aa)
+    label = f"{an} 對 {hn}：賽前預測與結果"
+    has_p = p_home is not None
+    ph, pa = split_pct(p_home) if has_p else (None, None)
+    even = has_p and coin_flip(p_home)
+    a_cls = "eq" if even else ("dim" if has_p and ph > 50 else "")
+    h_cls = "eq" if even else ("dim" if has_p and ph < 50 else "")
+    cls = "row" + (" top" if top else "") + (" big" if big else "") + (" link" if link else "")
+    parts = [f'<article class="{cls}">']
+    pre = '<span class="pre">賽前勝率</span>' if has_p and score is not None else ""
+    left_top = (f'<span class="t">{esc(time_txt)}</span>' if time_txt is not None else "") + \
+        (f'<span class="tag">{esc(tag)}</span>' if tag else "")
+    if left_top or pre:
+        parts.append(f'<div class="g-top"><span>{left_top}</span>{pre}</div>')
+    parts.append('<div class="body"><div class="pair">')
+    parts.append(_team(aa, an, pa, False, a_cls, link, label))
+    parts.append(_team(ha, hn, ph, True, h_cls))
+    parts.append("</div>")
+    if has_p:
+        parts.append(track_html(p_home, an, hn, top))
+    else:
+        parts.append(f'<div class="na">{esc(note)}</div>')
+    left = ""
+    if score is not None:
+        left += f'<span class="score n">{esc(score)}</span>'
+    if has_p and score is None:
+        left += f'<span class="m">{"勢均力敵" if even else margin_html(pred_margin, ha, aa)}</span>'
+    elif state and (score is not None or not has_p):
+        left += f'<span class="m">{esc(state)}</span>'
+    right = f'<span class="verdict">{"猜中" if verdict else "猜錯"}</span>' if verdict is not None else ""
+    if left or right:
+        parts.append(f'<div class="line"><span>{left}</span>{right}</div>')
+    if facts:
+        parts.append(f'<p class="ctx">賽前背景：{esc("；".join(facts))}</p>')
+    parts.append("</div></article>")
+    return "".join(parts)
+
+
+def table(headers: Sequence[str], rows: Iterable[Sequence[str]], num_cols: Sequence[int] = (),
+          wrap: str = "") -> str:
     """Cells are already-safe HTML; headers are escaped here."""
     n = ' class="n"'
-    th = "".join(f'<th{n if i in num_cols else ""}>{esc(h)}</th>' for i, h in enumerate(headers))
+    th = "".join(f'<th scope="col"{n if i in num_cols else ""}>{esc(h)}</th>' for i, h in enumerate(headers))
     body = "".join(
         "<tr>" + "".join(f'<td{n if i in num_cols else ""}>{c}</td>' for i, c in enumerate(r)) + "</tr>"
         for r in rows)
-    return f'<div class="scroll"><table><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>'
+    return f'<div class="scroll{" " + wrap if wrap else ""}"><table><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>'
 
 
 def sparkline(values: List[float], label: str) -> str:
