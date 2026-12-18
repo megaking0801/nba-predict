@@ -618,6 +618,8 @@ def build_pages(v: View) -> List[seo.Page]:
     pages += [team_page(a, v, series, page_ids) for a in sorted(TEAM_NAME_CH)]
     pages += [game_page(lg, v, page_ids, ctx, dd) for lg in uniq]
     pages += daily.daily_pages(v, page_ids, ctx)
+    from webui.public import standings      # same reason as daily
+    pages.append(standings.standings_page(v))
     paths = [p.path for p in pages]
     if len(paths) != len(set(paths)):
         raise ValueError("duplicate page paths")

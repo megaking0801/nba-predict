@@ -331,6 +331,48 @@ td.ysc span{font-size:20px;line-height:34px}
 """
 )
 
+# data pages (standings / record / playoffs): dense tables under a large quotable sentence
+CSS += """
+.lead{font-size:clamp(24px,3.4vw,34px);line-height:1.4;font-weight:700;max-width:26em;margin:0 0 20px;text-wrap:balance}
+.lead .fig{font-size:1.25em;vertical-align:-.03em}
+.sec{margin:0 0 56px}
+.sec h2{margin:40px 0 12px}
+.sec>.lead{margin-top:40px}
+.bt{min-width:0;width:100%}
+.bt th,.bt td{padding:9px 14px 9px 0;font-size:16px;vertical-align:middle}
+.bt th{font-size:15px;white-space:nowrap}
+.bt th:last-child,.bt td:last-child{padding-right:0}
+.bt td.n{font-family:var(--num);font-stretch:80%;font-size:18px;font-weight:500}
+.bt td.w{font-weight:700;color:var(--ink)}
+.bt td.rk{width:2.2em;color:var(--muted);font-family:var(--num);font-stretch:80%;font-size:18px}
+.bt td.tm{white-space:nowrap}
+.bt .tmw{display:inline-flex;align-items:center;gap:10px}
+.bt .badge{width:30px;height:30px;font-size:11px}
+.bt .sk{display:none;color:var(--muted);font-size:15px}
+.bt tr.cut td{border-bottom:2px solid var(--ink2)}
+.bt tr.pi td{border-bottom:1px solid var(--line)}
+.bt tr.lbl td{white-space:normal;padding:6px 0;color:var(--muted);font-size:15px;border-bottom:1px solid var(--line2);background:none}
+.bt tbody tr:last-child td{border-bottom-color:var(--line2)}
+.fn{color:var(--muted);font-size:15px;margin:8px 0 0;max-width:42em}
+.fn+.fn{margin-top:4px}
+@media (max-width:700px){
+.bt th,.bt td{padding:9px 10px 9px 0}
+.bt .x{display:none}
+.bt .sk{display:block;line-height:1.3}
+.bt td.n{font-size:16px}
+.bt th{white-space:normal;line-height:1.3;vertical-align:bottom}
+.bt th.rkh{width:1.6em}
+.bt th.l10{white-space:nowrap}
+.bt .tmw{gap:8px}
+.bt .tmw .nm{line-height:1.25}
+.bt .badge{width:28px;height:28px;font-size:10px}
+}
+@media (max-width:420px){
+.bt th,.bt td{padding-right:7px}
+.bt td.rk{width:2.4em;font-size:16px}
+}
+"""
+
 HEADER_NAV = [("/", "首頁"), ("/daily/", "每日紀錄"), ("/#teams", "球隊"), ("/methodology/", "預測方法")]
 BAND_END = "<!--band-end-->"
 
