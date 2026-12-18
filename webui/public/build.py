@@ -26,7 +26,7 @@ from webui.public.stats import et_date, season_label
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STATIC_DIR = Path(__file__).resolve().parent / "static"
-STATIC_FILES = ("fonts/archivo-latin.woff2", "fonts/OFL.txt")     # emitted to <out>/static/<same path>
+STATIC_FILES = ("fonts/archivo-latin.woff2", "fonts/OFL.txt", "og.png")     # emitted to <out>/static/<same path>
 
 
 class BuildError(Exception):
