@@ -4,6 +4,8 @@ from __future__ import annotations
 SITE_NAME = "NBA勝負預報"
 SITE_URL = "https://predict.allcorrectlearn.com"
 LOCALE = "zh_TW"
+OG_IMAGE = "/static/og.png"
+OG_W, OG_H = 1200, 630
 
 FOOTER_DISCLAIMER = "本站非 NBA 或任何球隊的官方網站，與其無隸屬、贊助或背書關係；比賽資料來自 balldontlie。"
 

@@ -5,7 +5,7 @@ import datetime as dt
 import json
 import re
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import List, Optional, Tuple, Union
 
 from webui.public import site
 from webui.public.render import esc
@@ -19,9 +19,10 @@ class Page:
     body: str
     indexable: bool = True
     lastmod: Optional[dt.date] = None
-    jsonld: Optional[dict] = None
+    jsonld: Optional[Union[dict, List[dict]]] = None
     updated_at: Optional[dt.datetime] = None   # data time shown in the footer (set by build_pages)
     now_utc: Optional[dt.datetime] = None      # build time; the footer's copyright year comes from it
+    crumbs: Optional[List[Tuple[str, Optional[str]]]] = None   # visible breadcrumb (name, href); last has None
 
     @property
     def url(self) -> str:
@@ -43,6 +44,26 @@ class Page:
 def jsonld_script(data: dict) -> str:
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     return f'<script type="application/ld+json">{blob}</script>'
+
+
+def breadcrumb_ld(page: Page) -> Optional[dict]:
+    if not page.crumbs:
+        return None
+    items = []
+    for i, (name, href) in enumerate(page.crumbs, 1):
+        url = page.url if href is None else site.SITE_URL + href
+        items.append({"@type": "ListItem", "position": i, "name": name, "item": url})
+    return {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": items}
+
+
+def site_ld() -> List[dict]:
+    ctx = "https://schema.org"
+    return [
+        {"@context": ctx, "@type": "WebSite", "name": site.SITE_NAME,
+         "url": site.SITE_URL + "/", "inLanguage": "zh-TW"},
+        {"@context": ctx, "@type": "Organization", "name": site.SITE_NAME,
+         "url": site.SITE_URL + "/", "logo": site.SITE_URL + site.OG_IMAGE},
+    ]
 
 
 _GA_ID = re.compile(r"^G-[A-Z0-9]{6,12}$")
@@ -96,9 +117,16 @@ def head(page: Page) -> str:
             f'<meta property="og:url" content="{esc(page.url)}">',
             f'<meta property="og:site_name" content="{esc(site.SITE_NAME)}">',
             f'<meta property="og:locale" content="{site.LOCALE}">',
+            f'<meta property="og:image" content="{esc(site.SITE_URL + site.OG_IMAGE)}">',
+            f'<meta property="og:image:width" content="{site.OG_W}">',
+            f'<meta property="og:image:height" content="{site.OG_H}">',
+            '<meta name="twitter:card" content="summary_large_image">',
         ]
-    if page.jsonld:
-        parts.append(jsonld_script(page.jsonld))
+    lds = page.jsonld if isinstance(page.jsonld, list) else ([page.jsonld] if page.jsonld else [])
+    bc = breadcrumb_ld(page)
+    if bc:
+        lds = lds + [bc]
+    parts += [jsonld_script(x) for x in lds]
     parts += [x for x in (gsc_meta(), ga_snippet()) if x]
     return "\n".join(parts)
 
