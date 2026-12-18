@@ -200,8 +200,9 @@ def _yesterday_row(g: Game, lg: Optional[LiveGame], linked: bool, mode: str) -> 
         pair = f'<div class="yl">{pair}</div>'
     if ok_score:
         hw = g.home_score > g.away_score
-        score = (f'<span{"" if hw else " class=\"w\""}>{g.away_score}</span>'
-                 f'<span{" class=\"w\"" if hw else ""}>{g.home_score}</span>')
+        win_cls = ' class="w"'  # kept out of the f-strings: CI runs Python 3.11
+        score = (f'<span{"" if hw else win_cls}>{g.away_score}</span>'
+                 f'<span{win_cls if hw else ""}>{g.home_score}</span>')
         win = f'{esc(hn if hw else an)}贏 <b class="n">{abs(g.home_score - g.away_score)}</b> 分'
     else:
         score, win = "<span>—</span>", "—"
