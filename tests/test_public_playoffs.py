@@ -105,4 +105,27 @@ def test_cup_suspect_and_other_season_ignored():
     o = sim(fin, rem, n=20)
     assert (o["BOS"].wins_now, o["BOS"].losses_now) == (1, 0)
     assert (o["NYK"].wins_now, o["NYK"].losses_now) == (0, 1)
-    assert o["BOS"].exp_w <= 2
+    # simulated: scheduled day 9, the score-suspect final, the postponed game; not the cup final,
+    # the playoff game or last season's game
+    assert abs((o["BOS"].exp_w - 1) + (o["NYK"].exp_w - 0) - 3) < 1e-9
+
+
+def test_live_and_suspect_games_are_simulated_not_dropped():
+    fin, rem = schedule(10, 8)
+    live = [mk(g.home, g.away, 20, status="live") for g in rem[:15]]
+    sus = mk("BOS", "NYK", 21, margin=0, suspect=True)
+    o = sim(fin + [sus], rem + live)
+    for t in TEAMS:
+        left = sum(1 for g in rem + live + [sus] if t in (g.home, g.away))
+        assert o[t].exp_w > o[t].wins_now or left == 0
+        assert o[t].wins_now + o[t].losses_now == 10
+    total_left = len(rem) + len(live) + 1
+    assert abs(sum(x.exp_w - x.wins_now for x in o.values()) - total_left) < 1e-9
+
+
+def test_ratings_now_regresses_at_new_season():
+    last = [mk("BOS", "NYK", -200, margin=30, season="2025-26") for _ in range(5)]
+    stale = playoffs.ratings_now(last)
+    fresh = playoffs.ratings_now(last, season=SEASON)
+    assert abs(fresh.ratings["BOS"] - 1500) < abs(stale.ratings["BOS"] - 1500)
+    assert playoffs.ratings_now(last, season="2025-26").ratings == stale.ratings

@@ -1,16 +1,18 @@
 """Elo-based playoff / title simulation for the current season (stdlib only, no DB).
 
 Ratings are frozen at the last final (the site Elo from webui.public.elo); every remaining regular-season game
-is a coin flip with p = Elo.expected_home_win(home, away). Seeds 1-6 go direct, 7-10 play the play-in
+(scheduled, live or score-suspect) is a coin flip with
+p = Elo.expected_home_win(home, away). Seeds 1-6 go direct, 7-10 play the play-in
 (7v8 -> winner seed 7; 9v10; loser(7v8) v winner(9v10) at loser78's home -> winner seed 8). Series are best-of-7
 with the higher seed at home in games 1, 2, 5, 7; the Finals' home court goes to the better regular-season record
 of that simulation. Standing ties are broken by a per-simulation random order.
 """
 from __future__ import annotations
 
+import copy
 import random
 from dataclasses import dataclass
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from jobs.ratings import Elo
 from jobs.teams import require_abbr
@@ -34,9 +36,19 @@ class TeamOdds:
     title: float            # wins the Finals
 
 
-def ratings_now(finals: List[Game]) -> Elo:
-    """Site Elo after the last final (same builder as the Elo trend charts)."""
-    return elo_build(finals)[0]
+def ratings_now(finals: List[Game], season: Optional[str] = None) -> Elo:
+    """Site Elo after the last final (same builder as the Elo trend charts).
+
+    If `season` is given and the last final belongs to an earlier season (opening night, no finals yet),
+    apply the between-season regression the same way elo_gaps does.
+    """
+    elo = elo_build(finals)[0]
+    if season is not None and finals:
+        last = max(finals, key=lambda g: (g.game_date_et, g.bdl_id))
+        if last.season != season:
+            elo = copy.deepcopy(elo)
+            elo.new_season()
+    return elo
 
 
 def _counts_for_record(g: Game, season: str) -> bool:
@@ -61,8 +73,10 @@ def simulate(season_games: List[Game], finals: List[Game], season: str, ratings:
                 l0[h] += 1
     rem: List[Tuple[int, int, float]] = []
     for g in season_games:
-        if (g.season == season and g.season_type == "regular" and g.status == "scheduled"
-                and not g.is_cup_final):
+        # Every regular-season game not already in the record is still to be played: scheduled, live
+        # (ingest maps in-progress and postponed games to 'live') and score-suspect finals.
+        if (g.season == season and g.season_type == "regular" and not g.is_cup_final
+                and not _counts_for_record(g, season)):
             h, a = idx[require_abbr(g.home)], idx[require_abbr(g.away)]
             rem.append((h, a, ratings.expected_home_win(teams[h], teams[a])))
 
@@ -140,7 +154,7 @@ def simulate(season_games: List[Game], finals: List[Game], season: str, ratings:
             c_fin[champ] += 1
             champs.append(champ)
         a, b = champs
-        if (wins[a], -tie[a]) < (wins[b], -tie[b]):
+        if wins[a] < wins[b] or (wins[a] == wins[b] and rnd() < 0.5):   # fresh draw for an even record
             a, b = b, a
         winner = a if rnd() < series_p(a, b) else b
         c_title[winner] += 1
