@@ -1,6 +1,8 @@
 """Site-wide constants and copy. SITE_NAME is the single source for title / OG / footer / JSON-LD."""
 from __future__ import annotations
 
+import datetime as dt
+
 SITE_NAME = "NBA勝負預報"
 SITE_URL = "https://predict.allcorrectlearn.com"
 LOCALE = "zh_TW"
@@ -25,6 +27,8 @@ MIN_SAMPLE_FOR_RATE = 20     # record block shows no percentage below this many 
 RECORD_DAYS = 30
 
 PRIVACY_UPDATED = "2026-12-17"
+# lastmod for the static pages (about / privacy / contact): their text changes by hand, not per build
+STATIC_PAGES_UPDATED = dt.date(2026, 12, 18)
 
 # Third-party snippets. Empty string = nothing is emitted anywhere (head, privacy page).
 # GA_MEASUREMENT_ID: GA4 id such as "G-XXXXXXXXXX" (public information). Filled in only after the

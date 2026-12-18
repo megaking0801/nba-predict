@@ -166,7 +166,7 @@ def test_titles_and_descriptions_carry_no_percent_or_recommendation(tmp_path):
         desc = re.search(r'name="description" content="([^"]*)"', text).group(1)
         assert "%" not in title + desc and "看好" not in title + desc, name
         assert len(desc) <= 110, (name, len(desc))
-    assert re.search(r"<title>今日 NBA 勝率預測｜NBA勝負預報</title>", s.page("/"))
+    assert re.search(r"<title>NBA 每日勝率預測｜NBA勝負預報</title>", s.page("/"))
     assert "<title>芝加哥公牛 vs 紐約尼克 勝率預測｜NBA勝負預報</title>".replace("芝加哥公牛", TEAM_NAME_CH["CHI"]) \
         .replace("紐約尼克", TEAM_NAME_CH["NYK"]) in s.page("/game/9003-chi-nyk/")
     assert f"<title>{TEAM_NAME_CH['BOS']} 戰績與近期比分｜NBA勝負預報</title>" in s.page("/team/bos/")
@@ -201,7 +201,6 @@ def test_db_strings_are_escaped_everywhere(tmp_path):
     for name, text in s.files.items():
         assert F.EVIL not in text, name
         assert "<script>alert(1)" not in text, name
-    assert escaped in s.page("/game/9011-det-orl/")          # status_raw + model strings
     assert escaped in s.page("/methodology/")                # registry version / feature_set
 
 
@@ -278,7 +277,7 @@ def test_json_ld(tmp_path):
     assert "12/17（四）08:30" in text                       # same instant, Taipei display
     assert data["homeTeam"]["name"] == TEAM_NAME_CH["NYK"] and data["awayTeam"]["name"] == TEAM_NAME_CH["CHI"]
     assert "</" not in blob
-    assert "application/ld+json" not in s.page("/")
+    assert "SportsEvent" not in s.page("/")                  # home carries only the site entity
     for name, t in s.htmls.items():            # evil data never gets into JSON-LD unescaped
         for b in re.findall(r'ld\+json">(.*?)</script>', t, re.S):
             json.loads(b)

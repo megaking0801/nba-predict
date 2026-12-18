@@ -331,8 +331,9 @@ def home_page(v: View, page_ids: set, ctx: Optional[Context] = None) -> seo.Page
         + _record_section(v, r)
         + usmap.teams_section(_team_infos(v, live_by_id), default_team)
         + '<p class="small"><a href="/methodology/">預測方法與回測數字</a></p>')
-    return seo.Page("/", f"今日 NBA 勝率預測｜{site.SITE_NAME}",
-                    "每日 NBA 比賽的主客場勝率與預估分差，附近 30 天賽前預測的對錯場數與方法說明。", body)
+    return seo.Page("/", f"NBA 每日勝率預測｜{site.SITE_NAME}",
+                    "每日 NBA 比賽的主客場勝率與預估分差，附近 30 天賽前預測的對錯場數與方法說明。", body,
+                    jsonld=seo.site_ld())
 
 
 # ---------------------------------------------------------------- game pages
@@ -357,15 +358,25 @@ def _recent_table(finals: List[Game], abbr: str, page_ids: set) -> str:
             + table(["日期", "對手", "結果與比分（客 – 主）"], narrow, wrap="tn"))
 
 
-def _json_ld(g: Game) -> Optional[dict]:
+def _event_status(g: Game) -> str:
+    if g.status == "postponed":
+        return "https://schema.org/EventPostponed"
+    if g.status in ("canceled", "cancelled"):
+        return "https://schema.org/EventCancelled"
+    return "https://schema.org/EventScheduled"
+
+
+def _json_ld(g: Game, desc: str) -> Optional[dict]:
     if g.tipoff_utc is None:
         return None
     return {"@context": "https://schema.org", "@type": "SportsEvent",
             "name": f"{team_name(g.away)} vs {team_name(g.home)}",
+            "url": site.SITE_URL + game_path(g),
+            "description": desc,
             "startDate": taipei(g.tipoff_utc).isoformat(),
-            "eventStatus": "https://schema.org/EventScheduled",
-            "homeTeam": {"@type": "SportsTeam", "name": team_name(g.home)},
-            "awayTeam": {"@type": "SportsTeam", "name": team_name(g.away)}}
+            "eventStatus": _event_status(g),
+            "homeTeam": {"@type": "SportsTeam", "name": team_name(g.home), "url": site.SITE_URL + team_path(g.home)},
+            "awayTeam": {"@type": "SportsTeam", "name": team_name(g.away), "url": site.SITE_URL + team_path(g.away)}}
 
 
 def game_page(lg: LiveGame, v: View, page_ids: set, ctx: Optional[Context] = None) -> seo.Page:
@@ -374,10 +385,9 @@ def game_page(lg: LiveGame, v: View, page_ids: set, ctx: Optional[Context] = Non
     if ctx is None:
         ctx = Context(v.all_final, [g])
     when = "尚未公布開賽時間" if g.tipoff_utc is None else f"{fmt_tipoff(g.tipoff_utc)}（台北）"
-    parts = [breadcrumb(("首頁", "/"), ("比賽", None)), f"<h1>{esc(a)} vs {esc(h)}</h1>",
+    crumbs = [("首頁", "/"), ("比賽", None)]
+    parts = [breadcrumb(*crumbs), f"<h1>{esc(a)} vs {esc(h)}</h1>",
              f'<p class="meta">{esc(when)}，{esc(STATUS_ZH.get(g.status, ""))}</p>']
-    if g.status_raw:
-        parts.append(f'<p class="meta">狀態備註：{esc(g.status_raw)}</p>')
     score = _score_cell(g) if g.status in ("live", "final") else None
     parts.append("<h2>賽前預測</h2>")
     if p.eligible:
@@ -408,14 +418,15 @@ def game_page(lg: LiveGame, v: View, page_ids: set, ctx: Optional[Context] = Non
         parts.append(f"<h3>{team_link(ab)}</h3>" + _recent_table(v.all_final, ab, page_ids))
     desc = f"{a} 對 {h} 的賽前預測、比賽結果與兩隊近期戰績。"
     return seo.Page(game_path(g), f"{a} vs {h} 勝率預測｜{site.SITE_NAME}", desc, "".join(parts),
-                    lastmod=g.game_date_et, jsonld=_json_ld(g))
+                    lastmod=g.game_date_et, jsonld=_json_ld(g, desc), crumbs=crumbs)
 
 
 # ---------------------------------------------------------------- team pages
 def team_page(abbr: str, v: View, series, page_ids: set) -> seo.Page:
     name = team_name(abbr)
     w, l = team_record(v.all_final, abbr, v.current_season)
-    parts = [breadcrumb(("首頁", "/"), ("球隊", "/#teams")),
+    crumbs = [("首頁", "/"), ("球隊", "/#teams")]
+    parts = [breadcrumb(*crumbs),
              f"<h1>{esc(name)} <span class=\"ab\">{esc(abbr)}</span></h1>",
              f"<h2>本季例行賽戰績</h2><p class=\"fact n\">{w} 勝 {l} 敗</p>",
              '<p class="meta">例行賽戰績。</p>']
@@ -426,7 +437,7 @@ def team_page(abbr: str, v: View, series, page_ids: set) -> seo.Page:
         parts.append(f'<p class="meta">目前 Elo 評分 {pts[-1][2]:.0f}，數值越高代表近期實力越強。</p>')
     parts.append("<h2>近期比分</h2>" + _recent_table(v.all_final, abbr, page_ids))
     return seo.Page(team_path(abbr), f"{name} 戰績與近期比分｜{site.SITE_NAME}",
-                    f"{name} 本季例行賽戰績、近 10 場比分與 Elo 走勢。", "".join(parts))
+                    f"{name} 本季例行賽戰績、近 10 場比分與 Elo 走勢。", "".join(parts), crumbs=crumbs)
 
 
 # ---------------------------------------------------------------- methodology
@@ -562,4 +573,11 @@ def build_pages(v: View) -> List[seo.Page]:
         raise ValueError("duplicate page paths")
     for p in pages:                      # the footer shows the real data time and the build year (Taipei) everywhere
         p.updated_at, p.now_utc = v.updated_at, v.now_utc
+        if p.indexable and p.has_canonical and p.lastmod is None:
+            if p.path in ("/about/", "/privacy/", "/contact/"):
+                p.lastmod = site.STATIC_PAGES_UPDATED
+            elif v.updated_at is not None:
+                p.lastmod = taipei(v.updated_at).date()
+            else:
+                p.lastmod = v.today_et
     return pages

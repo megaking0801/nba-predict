@@ -25,3 +25,62 @@ def test_site_ld_names_brand():
     web, org = seo.site_ld()
     assert web["@type"] == "WebSite" and web["name"] == site.SITE_NAME and web["url"] == site.SITE_URL + "/"
     assert org["@type"] == "Organization" and org["logo"] == site.SITE_URL + site.OG_IMAGE
+
+
+# ---------------------------------------------------------------- A2: page-level fixes
+import datetime as dt  # noqa: E402
+import json  # noqa: E402
+import re  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+import pytest  # noqa: E402
+
+from tests import public_fakes as F  # noqa: E402
+from webui.public import build  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _unset_tracking(monkeypatch):
+    """Same as test_public_render.py: check the bare site without GA/GSC snippets."""
+    monkeypatch.setattr(site, "GA_MEASUREMENT_ID", "")
+    monkeypatch.setattr(site, "GSC_VERIFICATION_TOKEN", "")
+
+
+class _Built:
+    def __init__(self, out: Path):
+        self.out = out
+        self.files = {p.relative_to(out).as_posix(): p.read_text(encoding="utf-8")
+                      for p in out.rglob("*") if p.is_file() and p.suffix != ".woff2"}
+
+    def page(self, path: str) -> str:
+        if path == "/":
+            return self.files["index.html"]
+        return self.files[path.strip("/") + "/index.html"]
+
+
+def make(db, tmp_path, name="site_public") -> _Built:
+    out = tmp_path / name
+    build.build(db.run, out, F.NOW)
+    return _Built(out)
+
+
+def test_every_sitemap_url_has_lastmod(tmp_path):
+    s = make(F.scenario("sc"), tmp_path)
+    xml = s.files["sitemap.xml"]
+    assert xml.count("<loc>") == xml.count("<lastmod>") > 0
+
+
+def test_game_page_hides_status_raw_and_links_teams(tmp_path):
+    s = make(F.scenario("sc"), tmp_path)
+    html = s.page("/game/9001-lal-bos/")
+    assert "狀態備註" not in html
+    ld = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html)]
+    ev = next(x for x in ld if x["@type"] == "SportsEvent")
+    assert ev["homeTeam"]["url"].endswith("/team/bos/") and ev["url"].endswith("/game/9001-lal-bos/")
+    assert any(x["@type"] == "BreadcrumbList" for x in ld)
+
+
+def test_home_title_has_no_day_word(tmp_path):
+    s = make(F.scenario("sc"), tmp_path)
+    t = re.search(r"<title>(.*?)</title>", s.page("/")).group(1)
+    assert "今日" not in t and "明天" not in t
