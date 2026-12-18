@@ -19,6 +19,12 @@ Point = Tuple[dt.date, int, float, str]      # (game date ET, bdl_id, rating aft
 
 
 def elo_series(finals: List[Game]) -> Tuple[Dict[int, float], Dict[str, List[Point]]]:
+    _, pre, series = elo_build(finals)
+    return pre, series
+
+
+def elo_build(finals: List[Game]) -> Tuple[Elo, Dict[int, float], Dict[str, List[Point]]]:
+    """Like elo_series, but also returns the Elo object as it stands after the last final."""
     elo = Elo()
     pre: Dict[int, float] = {}
     series: Dict[str, List[Point]] = {}
@@ -34,7 +40,7 @@ def elo_series(finals: List[Game]) -> Tuple[Dict[int, float], Dict[str, List[Poi
             elo.update(home, away, int(g.margin))
         for abbr in (home, away):
             series.setdefault(abbr, []).append((g.game_date_et, g.bdl_id, elo.get(abbr), g.season))
-    return pre, series
+    return elo, pre, series
 
 
 def elo_gaps(finals: List[Game], targets: List[Game]) -> Dict[int, float]:
