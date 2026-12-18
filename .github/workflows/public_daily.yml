@@ -3,12 +3,17 @@ name: public_daily
 # Public (balldontlie) pipeline: ingest, settle, predict. Independent of daily_nba (ESPN).
 # Triggers: schedule and manual only (never pull_request). Needs repo secrets BALLDONTLIE_API_KEY and
 # DATABASE_URL, used only by the "Run public pipeline" step.
+# Score refreshes run the same full pipeline; reruns are safe (predictions insert ON CONFLICT DO
+# NOTHING on unchanged inputs, settle only writes finished games). Each run triggers site_public.
 # Cron times: GitHub delays scheduled runs by roughly 3-4 hours (observed on daily_nba; not guaranteed).
 # Matches already started are never written (predict_bdl only targets games that have not tipped off),
 # so a late run costs coverage, not correctness.
 
 on:
   schedule:
+    - cron: "50 2 * * *"     # score refresh (Taipei ~10:50): early finals, settles them on the site
+    - cron: "20 4 * * *"     # score refresh (Taipei ~12:20): most games final
+    - cron: "50 5 * * *"     # score refresh (Taipei ~13:50): late West-coast finals
     - cron: "20 7 * * *"     # main run: settles yesterday, predicts ET today and tomorrow
     - cron: "20 12 * * *"    # top-up: reschedules / time changes / a skipped main run
     - cron: "40 12 * * 1"    # keepalive only (Monday)

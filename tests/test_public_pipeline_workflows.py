@@ -55,7 +55,8 @@ def test_no_pull_request_triggers():
 
 def test_daily_triggers_and_keepalive_split():
     on = W.triggers(DAILY)
-    assert re.findall(r'- cron: "([^"]+)"', on) == ["20 7 * * *", "20 12 * * *", "40 12 * * 1"]
+    assert re.findall(r'- cron: "([^"]+)"', on) == ["50 2 * * *", "20 4 * * *", "50 5 * * *", "20 7 * * *", "20 12 * * *",
+                                                         "40 12 * * 1"]
     assert "workflow_dispatch:" in on
     j = W.jobs(DAILY)
     assert "if: ${{ github.event.schedule != '40 12 * * 1' }}" in j["run"]
