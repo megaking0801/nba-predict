@@ -51,6 +51,18 @@ def record(games: Sequence[Game], live: Sequence[LiveGame], active_model: str,
     return Record(len(counted), right + wrong, right, wrong)
 
 
+def verdict(lg: Optional[LiveGame]) -> Optional[bool]:
+    """猜中 / 猜錯 only for a final game with a counted, eligible prediction and a trustworthy score
+    (the same rules as the record: no suspect score, no cup final)."""
+    if lg is None or not lg.pred.eligible:
+        return None
+    g = lg.game
+    if (g.status == "final" and not g.score_suspect and not g.is_cup_final and lg.counted
+            and lg.correct_now is not None):
+        return bool(lg.correct_now)
+    return None
+
+
 # ---------------------------------------------------------------- team / game tables
 def team_record(finals: Sequence[Game], abbr: str, season: str) -> Tuple[int, int]:
     w = l = 0

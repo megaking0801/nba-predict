@@ -14,7 +14,7 @@ from webui.public.model import BtRow, Game, LiveGame, View
 from webui.public.render import (BAND_END, badge_html, breadcrumb, coin_flip, esc, fmt_day, fmt_pct, fmt_taipei_stamp, fmt_tipoff, game_row, margin_text,
                                  sparkline, split_pct, table, team_link, team_name)
 from webui.public.stats import (always_home_hit, et_date, h2h, last_n, metrics, record, taipei,
-                                team_record)
+                                team_record, verdict as _verdict)
 
 STATUS_ZH = {"scheduled": "未開賽", "live": "進行中", "final": "已結束"}
 SEG_ORDER = [("dev_period", "開發期回測", "特徵與正則化強度 ridge_alpha 在這段期間決定"),
@@ -44,18 +44,6 @@ def _score_cell(g: Game) -> str:
 NO_PRED_NOTE = "賽季初期資料累積中，暫不提供預測"
 HOME_FACTS = 2
 TOP_TAG = "勝率差距最大"
-
-
-def _verdict(lg: Optional[LiveGame]) -> Optional[bool]:
-    """猜中 / 猜錯 only for a final game with a counted, eligible prediction and a trustworthy score
-    (the same rules as the record: no suspect score, no cup final)."""
-    if lg is None or not lg.pred.eligible:
-        return None
-    g = lg.game
-    if (g.status == "final" and not g.score_suspect and not g.is_cup_final and lg.counted
-            and lg.correct_now is not None):
-        return bool(lg.correct_now)
-    return None
 
 
 def _clock(g: Game) -> Optional[str]:
