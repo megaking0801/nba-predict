@@ -88,5 +88,5 @@ def test_whole_build_uses_only_the_given_run(tmp_path):
     db = F.scenario()
     build.build(db.run, tmp_path / "site_public", F.NOW)
     assert db.calls and set(db.calls) <= {
-        "registry_active", "games_window", "all_final", "live_window", "live_season",
+        "registry_active", "games_window", "all_final", "season_schedule", "live_window", "live_season",
         "backtest_run", "backtest_rows", "backtest_coverage", "first_live", "data_updated"}

@@ -122,6 +122,12 @@ class FakeDb:
         return [dict(g) for g in sorted(self.games, key=lambda g: (g["game_date_et"], g["bdl_id"]))
                 if d1 <= g["game_date_et"] <= d2]
 
+    def _q_season_schedule(self, season):
+        rows = [g for g in self.games if g["season"] == season]
+        rows.sort(key=lambda g: (g["game_date_et"], g["tipoff_utc"] is None,
+                                 g["tipoff_utc"] or dt.datetime.min.replace(tzinfo=UTC), g["bdl_id"]))
+        return [dict(g) for g in rows]
+
     def _q_all_final(self):
         return [dict(g) for g in sorted(self.games, key=lambda g: (g["game_date_et"], g["bdl_id"]))
                 if g["status"] == "final"]

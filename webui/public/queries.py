@@ -78,6 +78,16 @@ SELECT g.bdl_id, g.season, g.season_type, g.game_date_et, g.tipoff_utc, g.home_a
     return [_game(r) for r in rows]
 
 
+def season_schedule(run: Run, season: str) -> List[Game]:
+    rows = run("""-- q:season_schedule
+SELECT g.bdl_id, g.season, g.season_type, g.game_date_et, g.tipoff_utc, g.home_abbr, g.away_abbr,
+       g.status, g.status_raw, g.home_score, g.away_score, g.margin, g.score_suspect, g.is_cup_final
+  FROM public.bdl_games g
+ WHERE g.season = %s
+ ORDER BY g.game_date_et, g.tipoff_utc NULLS LAST, g.bdl_id""", (season,))
+    return [_game(r) for r in rows]
+
+
 def all_final(run: Run) -> List[Game]:
     rows = run("""-- q:all_final
 SELECT g.bdl_id, g.season, g.season_type, g.game_date_et, g.tipoff_utc, g.home_abbr, g.away_abbr,

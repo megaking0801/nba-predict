@@ -63,6 +63,7 @@ def load_view(run: Run, now_utc: dt.datetime) -> View:
     v.window_games = queries.games_window(run, lo, hi)
     v.page_live = queries.live_season(run, season)
     v.all_final = queries.all_final(run)
+    v.season_games = queries.season_schedule(run, season)
     v.updated_at = queries.data_updated_at(run)
     if mode != "none":
         name = reg.model_name

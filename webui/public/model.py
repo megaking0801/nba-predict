@@ -91,6 +91,7 @@ class View:
     window_live: List[LiveGame] = field(default_factory=list)    # active model, same window
     page_live: List[LiveGame] = field(default_factory=list)      # current season, any model
     all_final: List[Game] = field(default_factory=list)
+    season_games: List[Game] = field(default_factory=list)       # current season, every status (schedule)
     bt_run_id: Optional[object] = None
     bt_rows: List[BtRow] = field(default_factory=list)
     bt_coverage: List[Coverage] = field(default_factory=list)
