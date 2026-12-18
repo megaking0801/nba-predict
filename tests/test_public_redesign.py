@@ -62,7 +62,7 @@ def test_home_hero_has_feature_tile_and_record_card_inside_wrap(tmp_path):
     assert re.search(r'<main id="main"><section class="band"><div class="wrap">', h)
     band = re.search(r'<section class="band">.*?</section>', h, re.S).group(0)
     assert "<h1>" in band and 'class="track top"' in band and '<div class="hero">' in band
-    assert 'class="rec"' in band and "近 30 天賽前預測" in band and "猜錯的也全部記著" in band
+    assert 'class="rec"' in band and "近 30 天賽前預測" in band and "每一場都公開記錄" in band
     # small sample (2 scored games): no rate in the card, like the record section
     assert "猜中勝隊率" not in band
 
@@ -203,7 +203,7 @@ def test_headline_count_matches_the_group_it_names(tmp_path):
     n = int(re.search(r"明天 (\d+) 場", re.sub(r"<[^>]+>", "", re.search(r"<h1>(.*?)</h1>", h, re.S).group(1))).group(1))
     day_block = h.split('<h3 class="day">12/17（四）</h3>')[1].split('<h3 class="day">')[0]
     assert day_block.count('<article class="row') == n
-    assert "台北時間的開賽日" in h
+    assert "時間皆為台北時間" in h
 
 
 # ---------------------------------------------------------------- F2 yesterday
@@ -293,10 +293,9 @@ def test_rows_underline_team_names_on_hover_and_focus(tmp_path):
 
 # ---------------------------------------------------------------- F9 copy, F11 tables, F14 game page
 def test_warning_copy_exact():
-    assert site.WARNINGS == ["本站只做數據預測，不構成任何金錢建議", "模型能猜勝負，但沒有比市場更準",
-                             "猜中率高，不等於能獲利", "沒有穩贏的比賽"]
-    assert site.NO_MARKET == "不參考市場價格"
-    for w in site.WARNINGS + [site.NO_MARKET]:
+    assert site.WARNINGS == ["本站內容為數據預測，僅供參考，不構成任何金錢建議",
+                             "預測不保證準確，猜中率高不等於能獲利"]
+    for w in site.WARNINGS:
         assert not any(bad in w for bad in site.FORBIDDEN_COPY), w
 
 

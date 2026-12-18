@@ -7,16 +7,11 @@ LOCALE = "zh_TW"
 
 FOOTER_DISCLAIMER = "本站非 NBA 或任何球隊的官方網站，與其無隸屬、贊助或背書關係；比賽資料來自 balldontlie。"
 
-WARN_NOT_ADVICE = "本站只做數據預測，不構成任何金錢建議"
-WARN_GUESS = "模型能猜勝負，但沒有比市場更準"
-WARN_HIT_RATE = "猜中率高，不等於能獲利"
-WARN_NOT_SURE = "沒有穩贏的比賽"
-WARNINGS = [WARN_NOT_ADVICE, WARN_GUESS, WARN_HIT_RATE, WARN_NOT_SURE]
+WARN_NOT_ADVICE = "本站內容為數據預測，僅供參考，不構成任何金錢建議"
+WARN_HIT_RATE = "預測不保證準確，猜中率高不等於能獲利"
+WARNINGS = [WARN_NOT_ADVICE, WARN_HIT_RATE]
 
-NO_MARKET = "不參考市場價格"
-NO_INJURY = "模型不考慮傷兵"
-
-ALLOWED_PHRASES = WARNINGS + [FOOTER_DISCLAIMER, NO_MARKET, NO_INJURY]
+ALLOWED_PHRASES = WARNINGS + [FOOTER_DISCLAIMER]
 FORBIDDEN_COPY = ["過盤", "看好", "把握", "信心", "賠率", "運彩", "下注", "投注", "讓分",
                   "大小分", "盤口"]
 # The research-source name is not listed here: tests scan every generated file and source file for it.

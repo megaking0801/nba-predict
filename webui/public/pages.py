@@ -41,7 +41,7 @@ def _score_cell(g: Game) -> str:
 
 
 # ---------------------------------------------------------------- home
-NO_PRED_NOTE = "賽季初樣本不足，不提供預測"
+NO_PRED_NOTE = "賽季初期資料累積中，暫不提供預測"
 HOME_FACTS = 2
 TOP_TAG = "勝率差距最大"
 
@@ -162,7 +162,7 @@ def _record_card(r) -> str:
     return (f'<aside class="rec" aria-label="近 30 天賽前預測"><p class="lab">近 30 天賽前預測</p>'
             f'<div class="rec-n"><div><span class="big n">{r.right}</span><span class="zh">對</span></div>'
             f'<div><span class="big n">{r.wrong}</span><span class="zh">錯</span></div></div>'
-            f'{bar}{rate}<p class="meta">共 <span class="n">{r.n_scored}</span> 場，猜錯的也全部記著。</p></aside>')
+            f'{bar}{rate}<p class="meta">共 <span class="n">{r.n_scored}</span> 場，每一場都公開記錄。</p></aside>')
 
 
 def _record_section(v: View, r) -> str:
@@ -179,9 +179,8 @@ def _record_section(v: View, r) -> str:
                      f'<span class="n">{esc(fmt_pct(r.right / r.n_scored))}</span></div>')
         else:
             body += (f'<div class="kv"><span>猜中勝隊</span>'
-                     f'<span class="muted">樣本少（未滿 {site.MIN_SAMPLE_FOR_RATE} 場），不顯示比率</span></div>')
-        body += ('<p class="meta">只計比賽當天（美東）賽前寫下、且樣本足夠的預測，前一天先寫的預測只展示、不計入戰績；窗口以美東比賽日劃分，'
-                 '不含 NBA Cup 決賽與比分待確認的場次。</p>')
+                     f'<span class="muted">累積滿 {site.MIN_SAMPLE_FOR_RATE} 場後顯示命中率</span></div>')
+        body += ('<p class="meta">戰績以比賽當天賽前公布的預測計算。</p>')
     return f'<section data-section="record"><h2>近 30 天賽前預測戰績</h2>{body}</section>'
 
 
@@ -241,15 +240,14 @@ def _yesterday_section(v: View, live_by_id: Dict[int, LiveGame], page_ids: set, 
     squares = "".join(f'<i class="{st}"></i>' for st in states)
     legend = ('<span><i class="on"></i>猜中</span><span><i></i>猜錯</span>'
               + ('<span><i class="na"></i>不計</span>' if skipped else ""))
-    skip_note = f"；另有 {skipped} 場不計對錯" if skipped else ""
+    skip_note = f"另有 {skipped} 場未列入計算。" if skipped else ""
     return (
         f'<section data-section="yesterday"><h2>昨天的對答案</h2>'
         f'<div class="ysum"><p class="ys-t">昨天 <span class="n">{len(gs)}</span> 場：'
         f'<span class="ys-k">猜中 <b class="n">{right}</b></span>、<span class="ys-k">猜錯 <b class="n">{wrong}</b></span></p>'
         f'<div class="ys-r"><div class="sqs" role="img" aria-label="依下表順序：{esc("、".join(word[x] for x in states))}">'
         f'{squares}</div><p class="lg">{legend}</p></div></div>'
-        f'<p class="meta">美東 {y.month} 月 {y.day} 日比賽日完賽的場次。「我們猜」是賽前寫下、勝率較高的一隊；'
-        f'前一天先寫下的預測只展示，不計對錯{skip_note}。</p>'
+        f'<p class="meta">「我們猜」是賽前勝率較高的一隊。{skip_note}</p>'
         '<table class="yt"><caption class="vh">昨天每場：對戰、比分、我們猜的隊伍與勝率、實際贏家與分差、猜中或猜錯</caption>'
         '<thead><tr><th scope="col">對戰</th><th scope="col" class="ysc">比分</th><th scope="col">我們猜</th>'
         '<th scope="col">實際贏家</th><th scope="col" class="yrs">結果</th></tr></thead>'
@@ -306,7 +304,7 @@ def home_page(v: View, page_ids: set, ctx: Optional[Context] = None) -> seo.Page
         sections = ['<p class="muted">今明兩個比賽日沒有已排定的比賽。</p>']
     t = taipei(v.now_utc)
     date_line = f'{t.month} 月 {t.day} 日星期{site.WEEKDAYS_ZH[t.weekday()]}，台北時間'
-    lede = ("模型只用比分與賽程推算。" f"{site.NO_INJURY}，{site.NO_MARKET}。每場預測都在開賽前寫下，賽後照實對答案。"
+    lede = ("以每場比賽結果與賽程累積的球隊評分推算勝率。每場預測都在開賽前公布，賽後照實對答案。"
             if v.mode != "none" else "目前只提供賽程與比分。")
     r = _record_of(v)
     top_row = ""
@@ -327,7 +325,7 @@ def home_page(v: View, page_ids: set, ctx: Optional[Context] = None) -> seo.Page
     body = (
         band
         + '<section><h2 class="vh">今明賽程與預測</h2>'
-        '<p class="meta">日期與「今天」「明天」都以台北時間的開賽日為準，每場的預測百分比是賽前寫下的數字。</p>'
+        '<p class="meta">時間皆為台北時間。</p>'
         + "".join(sections) + "</section>"
         + _yesterday_section(v, live_by_id, page_ids, ctx)
         + _record_section(v, r)
@@ -391,13 +389,12 @@ def game_page(lg: LiveGame, v: View, page_ids: set, ctx: Optional[Context] = Non
             parts.append('<p class="muted">比分待確認，暫不判斷對錯。</p>')
     else:
         parts.append(game_row(g.home, g.away, score=score, note=NO_PRED_NOTE, big=True))
-    parts.append(f'<p class="meta">{esc(site.NO_INJURY)}。預測寫下的時間早於開賽；模型與方法見'
-                 '<a href="/methodology/">預測方法</a>。</p>')
+    parts.append('<p class="meta">預測於開賽前公布，方法說明見<a href="/methodology/">預測方法</a>。</p>')
     facts = ctx.facts(g)
     if facts:
         items = "".join(f"<li>{esc(f)}</li>" for f in facts)
         parts.append(f'<h2>賽前背景</h2><ul class="facts">{items}</ul>'
-                     '<p class="meta">只用這場開打前已完賽的比分計算，Elo 由本站自行計算；這些是背景數字，不是預測理由。</p>')
+                     '<p class="meta">開賽前的兩隊近況數據。</p>')
     other = [x for x in h2h(v.all_final, g.season, g.home, g.away) if x.bdl_id != g.bdl_id]
     parts.append("<h2>本季交手</h2>")
     if other:
@@ -409,7 +406,7 @@ def game_page(lg: LiveGame, v: View, page_ids: set, ctx: Optional[Context] = Non
     parts.append("<h2>兩隊近 10 場</h2>")
     for ab in (g.away, g.home):
         parts.append(f"<h3>{team_link(ab)}</h3>" + _recent_table(v.all_final, ab, page_ids))
-    desc = f"{a} 對 {h} 的賽前預測、比賽結果與兩隊近期戰績；{site.NO_INJURY}。"
+    desc = f"{a} 對 {h} 的賽前預測、比賽結果與兩隊近期戰績。"
     return seo.Page(game_path(g), f"{a} vs {h} 勝率預測｜{site.SITE_NAME}", desc, "".join(parts),
                     lastmod=g.game_date_et, jsonld=_json_ld(g))
 
@@ -421,13 +418,12 @@ def team_page(abbr: str, v: View, series, page_ids: set) -> seo.Page:
     parts = [breadcrumb(("首頁", "/"), ("球隊", "/#teams")),
              f"<h1>{esc(name)} <span class=\"ab\">{esc(abbr)}</span></h1>",
              f"<h2>本季例行賽戰績</h2><p class=\"fact n\">{w} 勝 {l} 敗</p>",
-             '<p class="meta">不含 NBA Cup 決賽與比分待確認的場次。</p>']
+             '<p class="meta">例行賽戰績。</p>']
     pts = [pt for pt in series.get(abbr, []) if pt[3] == v.current_season]
     if len(pts) >= 2:
         parts.append("<h2>Elo 走勢</h2>")
         parts.append(sparkline([pt[2] for pt in pts], f"{name} 本季 Elo 走勢"))
-        parts.append(f'<p class="meta">目前 Elo {pts[-1][2]:.0f}。Elo 是球隊實力的簡易評分，由本站以 '
-                     'balldontlie 比分自行計算，僅供參考。</p>')
+        parts.append(f'<p class="meta">目前 Elo 評分 {pts[-1][2]:.0f}，數值越高代表近期實力越強。</p>')
     parts.append("<h2>近期比分</h2>" + _recent_table(v.all_final, abbr, page_ids))
     return seo.Page(team_path(abbr), f"{name} 戰績與近期比分｜{site.SITE_NAME}",
                     f"{name} 本季例行賽戰績、近 10 場比分與 Elo 走勢。", "".join(parts))
@@ -460,8 +456,7 @@ def _bt_section(v: View, name: str) -> str:
                          [[esc(c) for c in r] for r in trs], num_cols=(1, 2, 3, 4)))
         cov = next((c for c in v.bt_coverage if c.segment == seg and c.model_name == name), None)
         if cov:
-            out.append(f'<p class="meta">涵蓋率：合格場次 / 完賽場次 {cov.n_eligible} / {cov.n_final}；'
-                       f'有預測場次 / 完賽場次 {cov.n_predicted} / {cov.n_final}。完賽場次不含比分待確認的場次；回測只含樣本足夠（eligible）的場次。</p>')
+            out.append(f'<p class="meta">涵蓋 {cov.n_predicted} / {cov.n_final} 場完賽比賽。</p>')
     return "".join(out)
 
 
@@ -469,11 +464,9 @@ def _gap_section(v: View, name: str) -> str:
     unt = [r.game_date_et for r in v.bt_rows if r.model_name == name and r.segment == "untouched"]
     first = taipei(v.first_live_at).date() if v.first_live_at else None
     if unt and first:
-        return (f"<p>未參與開發期間的回測只到 {max(unt).isoformat()}（比賽日，美東）；即時賽前預測從 "
-                f"{first.isoformat()}（台北時間）起才有紀錄。兩個日期之間的比賽沒有任何績效數字。</p>")
+        return (f"<p>回測涵蓋至 {max(unt).isoformat()}；即時預測自 {first.isoformat()} 起公開記錄。</p>")
     if unt:
-        return (f"<p>未參與開發期間的回測只到 {max(unt).isoformat()}（比賽日，美東）；"
-                "目前還沒有即時賽前預測，這之後的比賽沒有任何績效數字。</p>")
+        return (f"<p>回測涵蓋至 {max(unt).isoformat()}；目前尚無即時預測紀錄。</p>")
     return "<p>目前沒有可引用的績效數字。</p>"
 
 
@@ -485,13 +478,12 @@ def methodology_page(v: View) -> seo.Page:
     else:
         parts.append("<h2>目前的模型</h2>")
         if v.mode == "sc":
-            parts.append("<p>模型只用比分與賽程推算主客場分差，再換成主客勝率。共用 6 個特徵：兩隊 Elo 差、"
-                         "兩隊休息天數差、主客隊是否背靠背、近四天三賽的差，以及兩隊出賽數。</p>")
+            parts.append("<p>模型以比賽結果與賽程推算主客場分差，再換算成勝率。使用 6 項指標：兩隊 Elo 評分差、"
+                         "休息天數差、是否連續兩天出賽、近四天出賽三場，以及兩隊已出賽場數。</p>")
         else:
             parts.append("<p>目前使用的是只依 Elo 差的簡化模型（原定模型未通過驗證）。"
                          "它只看兩隊的 Elo 差，推算主客場分差與勝率。</p>")
-        parts.append(f"<p>{esc(site.NO_MARKET)}，也不使用傷兵與球員數據；{esc(site.NO_INJURY)}。"
-                     "Elo 與所有數字都由 balldontlie 的比分計算。</p>")
+        parts.append("<p>所有數字皆由 balldontlie 提供的比賽資料計算。</p>")
         if v.registry:
             r = v.registry
             dl = [("模型", r.model_name), ("版本", r.model_version)]
@@ -505,18 +497,18 @@ def methodology_page(v: View) -> seo.Page:
                      "開發期是調整特徵與參數的地方，數字會偏樂觀；未參與開發期間才是比較公平的參考。</p>")
         parts.append(_bt_section(v, name))
         parts.append("<h2>回測與即時預測之間的空窗</h2>" + _gap_section(v, name))
-        parts.append("<h2>即時預測紀錄</h2><p>目前預測以紙上紀錄（paper）累積，尚未用於任何實際操作。"
-                     "比賽開始前寫下的預測不會事後修改，對錯由比分推導。</p>")
+        parts.append("<h2>即時預測紀錄</h2><p>目前的預測以紙上紀錄（paper）方式公開累積；"
+                     "開賽前公布後不會修改，對錯依終場比分判定。</p>")
     return seo.Page("/methodology/", f"預測方法與回測數字｜{site.SITE_NAME}",
-                    "說明預測模型用什麼、不用什麼，並分開列出開發期與未參與開發期間的回測數字與基準。",
+                    "說明預測模型的做法，並分開列出開發期與未參與開發期間的回測數字與基準。",
                     "".join(parts))
 
 
 # ---------------------------------------------------------------- static pages
 def static_pages() -> List[seo.Page]:
     n = site.SITE_NAME
-    about = (f"<h1>關於{esc(n)}</h1><p>{esc(n)}是球迷向的 NBA 數據預測與娛樂網站：用比分與賽程推算每場比賽的"
-             "主客場勝率與預估分差，並公開對錯紀錄。</p>"
+    about = (f"<h1>關於{esc(n)}</h1><p>{esc(n)}是球迷向的 NBA 數據預測網站，每天以比賽數據推算各場"
+             "勝率與預估分差，並公開所有預測紀錄。</p>"
              f"<p>{esc(site.FOOTER_DISCLAIMER)}</p>")
     if site.GA_MEASUREMENT_ID:
         privacy = (f"<h1>隱私權說明</h1><p>更新日期：{esc(site.PRIVACY_UPDATED)}。</p>"

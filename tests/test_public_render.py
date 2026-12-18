@@ -139,10 +139,9 @@ def test_no_espn_and_no_forbidden_copy(tmp_path, mode):
             assert w not in rest, f"{name}: {w}"
 
 
-def test_market_phrase_only_as_allowed_exception(tmp_path):
+def test_betting_terms_absent_from_methodology(tmp_path):
     s = make(F.scenario("sc"), tmp_path)
     m = s.page("/methodology/")
-    assert site.NO_MARKET in m
     assert "盤口" not in strip_allowed(m)
 
 
@@ -189,9 +188,10 @@ def test_warnings_present_on_home_method_game(tmp_path):
             assert w in s.page(path), (path, w)
 
 
-def test_game_page_states_injuries_ignored_before_game(tmp_path):
+def test_game_page_states_published_before_tipoff(tmp_path):
     s = make(F.scenario("sc"), tmp_path)
-    assert site.NO_INJURY in s.page("/game/9003-chi-nyk/")
+    g = s.page("/game/9003-chi-nyk/")
+    assert "預測於開賽前公布" in g and "傷兵" not in g
 
 
 # ---------------------------------------------------------------- escaping
@@ -321,9 +321,9 @@ def test_home_prediction_rendering(tmp_path):
     h = s.page("/")
     assert f"{TEAM_NAME_CH['NYK']}贏 " in h and '<span class="amt n">3.5</span> 分' in h and "62%" in h and "38%" in h     # 62/38 sums to 100
     assert f"{TEAM_NAME_CH['SAC']}贏 6.0 分" in h or "贏 6.0 分" in h or "47" in h
-    assert "賽季初樣本不足" in h
+    assert "賽季初期資料累積中" in h
     assert "進行中" in h and "50" in h and "47" in h
-    for fixed in ("近 30 天", "以美東比賽日劃分"):
+    for fixed in ("近 30 天", "戰績以比賽當天賽前公布的預測計算"):
         assert fixed in h
     assert "資料更新" in h and "2026-12-16 22:30" in h             # footer: Taipei time of fetched_at
 
@@ -340,7 +340,7 @@ def test_record_small_sample_has_no_percent(tmp_path):
     rec = record_section(s.page("/"))
     n = _expected_N(db)
     assert f"近 30 天 {n} 場完賽，其中 2 場有賽前預測" in rec
-    assert "對 1 場、錯 1 場" in rec and "樣本少" in rec
+    assert "對 1 場、錯 1 場" in rec and f"累積滿 {site.MIN_SAMPLE_FOR_RATE} 場後顯示命中率" in rec
     assert "%" not in rec
 
 
@@ -383,7 +383,7 @@ def test_final_game_page_result_and_suspect(tmp_path):
     assert "比分待確認" in sus and "猜中" not in sus_text and "猜錯" not in sus_text
     assert "177" not in sus
     ine = s.page("/game/9004-phx-okc/")
-    assert "賽季初樣本不足" in ine and "贏 " not in ine
+    assert "賽季初期資料累積中" in ine and "贏 " not in ine
 
 
 def test_game_page_has_h2h_and_last10(tmp_path):
@@ -398,12 +398,12 @@ def test_team_page_record_excludes_cup_and_has_elo(tmp_path):
     db = F.scenario("sc")
     s = make(db, tmp_path)
     sas = s.page("/team/sas/")
-    assert "Cup" in sas                          # note about the cup final exclusion
-    assert "<svg" in sas and "自行計算" in sas
+    assert "例行賽戰績" in sas                   # note: regular-season record only
+    assert "<svg" in sas and "Elo 評分" in sas
     w, l = stats.team_record(
         [stats_game for stats_game in build.load_view(db.run, NOW).all_final], "SAS", F.SEASON)
     assert f"{w} 勝 {l} 敗" in sas
-    assert "Cup" in s.page("/team/bos/")
+    assert "例行賽戰績" in s.page("/team/bos/")
 
 
 # ---------------------------------------------------------------- methodology
@@ -423,9 +423,9 @@ def _fmt(rows):
 def test_methodology_sc(tmp_path):
     db = F.scenario("sc")
     m = make(db, tmp_path).page("/methodology/")
-    for word in ("Elo", "背靠背", "四天三賽"):
+    for word in ("Elo", "連續兩天出賽", "四天出賽三場"):
         assert word in m
-    assert site.NO_MARKET in m and "不使用傷兵" in m
+    assert "傷兵" not in m and "市場" not in m
     assert "開發期回測" in m and "未參與開發期間" in m
     for seg in ("dev_period", "untouched"):
         hit, brier, mae = _fmt(_bt(db, "margin_sc", seg))
@@ -436,9 +436,9 @@ def test_methodology_sc(tmp_path):
     ah = f"{sum(r['margin'] > 0 for r in rows) / len(rows) * 100:.1f}%"
     assert ah in m
     # coverage straight from DB counts (n_eligible / n_final, n_predicted / n_final)
-    assert "25 / 27" in m and "24 / 27" in m
+    assert "涵蓋 24 / 27 場完賽比賽" in m
     # gap disclosure: untouched max date and first live prediction date (Taipei)
-    assert "2026-11-10" in m and "2026-12-16" in m and "沒有任何績效數字" in m
+    assert "回測涵蓋至 2026-11-10" in m and "2026-12-16" in m and "公開記錄" in m
     assert "paper" in m and "紙上" in m
     assert "%" not in re.search(r"<title>(.*?)</title>", m).group(1)
 
@@ -447,7 +447,7 @@ def test_methodology_elo_mode_wording_and_no_sc1_features(tmp_path):
     db = F.scenario("elo")
     m = make(db, tmp_path).page("/methodology/")
     assert "只依 Elo 差的簡化模型（原定模型未通過驗證）" in m
-    assert "背靠背" not in m and "四天三賽" not in m and "休息" not in m
+    assert "連續兩天出賽" not in m and "四天出賽三場" not in m and "休息" not in m
     assert "只用 Elo" not in m                    # the model *is* the Elo baseline
     assert "開發期回測" in m
 

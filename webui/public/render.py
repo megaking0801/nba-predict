@@ -368,7 +368,7 @@ def footer_html(updated_at: Optional[dt.datetime], now_utc: Optional[dt.datetime
         '<div class="ft-hero"><a class="ft-brand" href="/"><span class="mark" aria-hidden="true"></span>'
         f'{brand_lockup()}</a>'
         '<p class="ft-promise">每場都在開賽前寫下，賽後照實對答案</p>'
-        '<p class="ft-desc">球迷向的 NBA 數據預測：每天公布每場的主客場勝率與預估分差，對錯都公開留著。</p></div>'
+        '<p class="ft-desc">每天公布 NBA 每場比賽的勝率與預估分差，所有預測公開留存。</p></div>'
         '<div class="ft-grid">'
         '<nav class="ft-col" aria-label="網站"><p class="fh">網站</p><ul>'
         '<li><a href="/">今日預測</a></li><li><a href="/#teams">球隊</a></li>'

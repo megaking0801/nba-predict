@@ -168,7 +168,7 @@ def panel_html(i: TeamInfo) -> str:
         f'<div data-row="p"{"" if i.p_pct is not None else " hidden"}><dt>賽前勝率</dt>'
         f'<dd class="n tp-big" data-f="p">{"" if i.p_pct is None else f"{i.p_pct}%"}</dd></div></dl>'
         f'<a class="tp-link" data-f="link" href="/team/{a.lower()}/">看<span data-f="ln">{name}</span>的賽程與預測</a>'
-        '<p class="tp-note">滑過或用 Tab 選到地圖上的球隊，這裡就換成那一隊。</p></aside>')
+        '<p class="tp-note">移到地圖上的球隊即可切換。</p></aside>')
 
 
 def phone_list() -> str:
@@ -206,6 +206,6 @@ def teams_section(infos: Dict[str, TeamInfo], default: str) -> str:
         raise ValueError("team map needs exactly the 30 canonical teams")
     return (
         '<section id="teams"><h2>球隊</h2>'
-        '<p class="meta">30 隊依主場城市放在地圖上，擠在一起的球隊用細線拉開。點球隊看賽程與預測。</p>'
+        '<p class="meta">點選球隊，查看戰績與預測。</p>'
         f'<div class="mapcard"><div class="mapbox">{map_svg(infos, default)}</div>{panel_html(infos[default])}</div>'
         f'{phone_list()}{SCRIPT}</section>')
