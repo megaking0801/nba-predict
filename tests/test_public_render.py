@@ -30,9 +30,9 @@ class Site:
     def __init__(self, out: Path, plist):
         self.out, self.pages = out, plist
         allf = [p for p in out.rglob("*") if p.is_file()]
-        self.binary = {p.relative_to(out).as_posix(): p.read_bytes() for p in allf if p.suffix == ".woff2"}
+        self.binary = {p.relative_to(out).as_posix(): p.read_bytes() for p in allf if p.suffix in (".woff2", ".png")}
         self.files = {p.relative_to(out).as_posix(): p.read_text(encoding="utf-8")
-                      for p in allf if p.suffix != ".woff2"}
+                      for p in allf if p.suffix not in (".woff2", ".png")}
 
     def page(self, path: str) -> str:
         rel = "404.html" if path == "/404.html" else path.strip("/") + "/index.html"
