@@ -56,6 +56,12 @@ def _counts_for_record(g: Game, season: str) -> bool:
             and not g.is_cup_final and not g.score_suspect and g.margin is not None)
 
 
+def has_remaining(season_games: List[Game], season: str) -> bool:
+    """True while any regular-season game of `season` is still to be played (what simulate() would simulate)."""
+    return any(g.season == season and g.season_type == "regular" and not g.is_cup_final
+               and not _counts_for_record(g, season) for g in season_games)
+
+
 def simulate(season_games: List[Game], finals: List[Game], season: str, ratings: Elo,
              n: int = 10000, seed: int = 0) -> Dict[str, TeamOdds]:
     teams = sorted(TEAM_META)

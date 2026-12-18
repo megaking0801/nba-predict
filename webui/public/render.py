@@ -358,6 +358,24 @@ CSS += """
 .bk div{padding:16px 0;border-top:1px solid var(--line2)}
 .bk .fig{display:block;margin-bottom:8px;color:var(--ink)}
 .bk p{margin:0;font-size:16px;line-height:1.6;max-width:none}
+.pb{display:block;height:3px;margin-top:5px;background:var(--line);border-radius:2px;width:100%;min-width:3.2em}
+.pb i{display:block;height:100%;background:var(--ink2);border-radius:2px;min-width:1px}
+.pb.z i{display:none}
+.pc2{display:block;line-height:1.2}
+.bt td.pp{min-width:5.2em}
+.bt td.pp .pc2{font-family:var(--num);font-stretch:80%;font-size:18px;font-weight:500;text-align:right}
+.bt td.ch .pc2{font-weight:700;color:var(--ink)}
+.bt td.ch .pb i{background:var(--ink)}
+.conf{margin-top:48px}
+.conf h2{margin:0 0 8px}
+.pg-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 24px;margin:20px 0 8px}
+.tile{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"b w" "p p" "s s";align-items:center;gap:8px 12px;padding:18px 0;border-top:1px solid var(--line2)}
+.tile .badge{grid-area:b}
+.tile .who{grid-area:w;font-size:17px;font-weight:600;line-height:1.3;display:flex;flex-direction:column}
+.tile .sd{display:block;margin:0}
+.tile .big{grid-area:p;font-family:var(--num);font-stretch:75%;font-weight:700;font-size:64px;line-height:1;font-variant-numeric:proportional-nums lining-nums}
+.tile .sub{grid-area:s;color:var(--muted);font-size:15px;line-height:1.5;margin:0}
+@media (max-width:1040px){.pg-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fn{color:var(--muted);font-size:15px;margin:8px 0 0;max-width:42em}
 .fn+.fn{margin-top:4px}
 @media (max-width:700px){
@@ -372,6 +390,11 @@ CSS += """
 .bt .tmw .nm{line-height:1.25}
 .bt .badge{width:28px;height:28px;font-size:10px}
 .bk{grid-template-columns:minmax(0,1fr)}
+.bt td.pp{min-width:0}
+.bt td.pp .pc2{font-size:17px}
+.pg-tiles{grid-template-columns:minmax(0,1fr)}
+.tile{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"b w p" "s s s";padding:14px 0}
+.tile .big{font-size:48px;text-align:right}
 }
 @media (max-width:420px){
 .bt th,.bt td{padding-right:7px}

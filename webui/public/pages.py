@@ -620,7 +620,7 @@ def build_pages(v: View) -> List[seo.Page]:
     targets = ([g for g in v.window_games if g.game_date_et in days or g.status == "final"]
                + [lg.game for lg in uniq])
     ctx = Context(v.all_final, targets)
-    from webui.public import daily, record_page          # these import this module: import here to avoid a cycle
+    from webui.public import daily, playoffs_page, record_page          # these import this module: import here to avoid a cycle
     dd = frozenset(daily.daily_days(v))
     pages: List[seo.Page] = [home_page(v, page_ids, ctx, dd), methodology_page(v)] + static_pages(record_page.has_record(v))
     pages += [team_page(a, v, series, page_ids) for a in sorted(TEAM_NAME_CH)]
@@ -628,6 +628,9 @@ def build_pages(v: View) -> List[seo.Page]:
     pages += daily.daily_pages(v, page_ids, ctx)
     from webui.public import standings      # same reason as daily
     pages.append(standings.standings_page(v))
+    odds = playoffs_page.run_simulation(v)
+    if odds is not None:
+        pages.append(playoffs_page.playoffs_page(v, odds, playoffs_page.schedule_date(v)))
     rp = record_page.record_page(v)
     if rp is not None:
         pages.append(rp)
