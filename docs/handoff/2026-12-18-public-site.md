@@ -1,0 +1,63 @@
+# 公開站「NBA勝負預報」交接（2026-12-18）
+
+**網址**：https://predict.allcorrectlearn.com （Cloudflare Pages 專案 `allcorrectlearn-predict`，production branch `main`）。
+**資料**：只用 balldontlie（免費方案），不用 ESPN、盤口、傷兵。使用者明確要求：要花錢的都不要。
+**程式最後 commit**：`005fc32`（已 push）。資料 repo 無變更（最後 `e1bbd0b`）。
+
+## 1. 目前上線的頁面
+| 路徑 | 模組 | 說明 |
+|---|---|---|
+| `/` | `pages.py` | 今日預測、昨日對答案、首頁小連結列（每日紀錄、戰績、排行、季後賽） |
+| `/game/<id>-<away>-<home>/` | `pages.py` + `blurb.py` | 左：賽前預測卡；右：賽後結果＋賽前短評（大數字＋一句話）；短評講過的事實不再出現在「賽前背景」 |
+| `/daily/`、`/daily/YYYY-MM-DD/` | `daily.py` | 台北日期分組；沒有開賽時間的比賽不列入 |
+| `/standings/` | `standings.py` | 東西區戰績、勝差、近 10 場、連勝敗、主客場、Elo；同勝率依縮寫排（頁面註明） |
+| `/record/` | `record_page.py` | 本季猜中場數（與首頁同一規則 `stats.record`）、每月、勝率分組實際猜中率（<20 場只列場數）、回測摘要；沒有模型或沒有已計分預測時不產生 |
+| `/playoffs/` | `playoffs.py` + `playoffs_page.py` | Elo 模擬 10,000 次；前 8 隊奪冠磚＋東西區表；例行賽打完後不產生 |
+| `/team/<abbr>/`、`/methodology/`、`/about/`、`/privacy/`、`/contact/` | `pages.py` | |
+
+選單：首頁、每日紀錄、排行、戰績、季後賽、球隊、預測方法（頁面不存在時該項自動隱藏）。
+
+## 2. 排程與部署（GitHub Actions）
+- `public_daily.yml`（UTC）：`50 2`、`20 4`、`50 5` 比分更新；`20 7` 主跑（結算昨天、預測 ET 今明兩天）；`20 12` 補跑；`40 12 * * 1` keepalive。
+- `public_weekly.yml`：G1b 檢查與重新訓練公開站模型。
+- `site_public.yml`：上面兩個 workflow 完成後、或 push 到 main 時，跑公開站測試 → `python -m webui.public.build` → 部署到 Cloudflare Pages。建置失敗時線上維持舊版。
+- `old_site_redirect.yml`：舊 GitHub Pages 網址轉址。
+- secrets：`CLOUDFLARE_API_TOKEN`（Pages Edit，2027-12-17 到期，2027-11 前要換）、`CLOUDFLARE_ACCOUNT_ID`、`BALLDONTLIE_API_KEY`。本機 key 在 `data_local/balldontlie.key`（不印、不 commit）。
+
+## 3. 搜尋引擎
+- GA4、Google Search Console 已設定（2026-12 前幾天）。
+- Bing Webmaster：2026-12-18 從 Search Console 匯入，sitemap 狀態 Success（當時 63 個網址）。
+- sitemap 每個網址都有 lastmod；JSON-LD：WebSite＋Organization（首頁）、SportsEvent（比賽頁）、BreadcrumbList。分享圖 `webui/public/static/og.png`（1200×630）。
+
+## 4. 本機開發
+```bash
+.venv/bin/python -m pytest tests -q -p no:cacheprovider   # 全套件約 3 分鐘，1,104 passed / 1 skipped（005fc32）
+.venv/bin/python scripts/preview_public_site.py            # 假資料預覽 sc / elo / none 三種模式 → data_local/site-public-preview/
+/usr/bin/python3 -m py_compile <檔案>                       # CI 是 Python 3.11：f-string 的 {} 裡不能有反斜線
+```
+跑測試記得 `set -o pipefail`，不然 `| tail` 會蓋掉失敗。
+
+## 5. 不能違反的規則（公開站）
+- `webui/public/queries.py` 只准 SELECT、每句單一字串常值、只碰 `public.bdl_*`（`tests/test_public_isolation.py` 檢查）；DB 文字一律 `esc()`；建置連線 readonly。
+- 文案：`site.FORBIDDEN_COPY`（過盤、看好、把握、信心、賠率、運彩、下注、投注、讓分、大小分、盤口）全站禁用；`site.WARNINGS` 兩句只放頁尾，不在內文重複；預測相關不用「領先」（排行頁可以）；meta description 不能有「%」。
+- 文案方向：講我們用了什麼，不寫「我們沒用什麼」。
+- 設計：深色 token；琥珀色只用在既定位置；禁止漸層、陰影、emoji、間隔號、連結箭頭、字距加寬大寫、編號清單、卡片套卡片；隊色只用在圓形縮寫徽章；猜中/猜錯不用紅綠；中文字 ≥15px；點擊目標 ≥24px。
+- **任何視覺改動先做 3 個不同候選放 localhost 給使用者挑，再實作**（使用者 2026-12 明確要求）。
+- push、手動觸發 workflow、寫正式 DB 都要使用者當下同意。
+
+## 6. 季後賽模擬（`webui/public/playoffs.py`）
+- 例行賽剩餘場次（狀態不是 final 的都算，含 live/延賽與比分可疑的完賽）＋附加賽（7v8、9v10、敗者對勝者）＋季後賽 2-2-1-1-1，系列賽勝率用精確 DP。
+- 評分：`ratings_now(finals, season=)`，新球季開打前會先做跨季回歸。
+- 不確定性：每次模擬每隊抽 e ~ N(0, σ²)，σ = σ_full·sqrt(剩餘比例)；剩餘例行賽用 e/2，附加賽與季後賽用 e。σ_full 由 `estimate_sigma_full` 每次建置用過去完整球季（例行賽 ≥500 場）估計，扣掉模擬本身會產生的變動，目前約 78 Elo 分。
+- 回測（6 季 × 3 檢查點，留一季）：進季後賽、進分區冠軍賽、進總決賽的 log loss 都比凍結評分好；總冠軍沒有差異（只有 6 個冠軍）。數字存在當時的 job 暫存檔，未進 repo。
+- 已知限制：仍偏自信（回測中預測 15% 的事實際約 28%）。改善方向（Opus 審查建議）：變異數拆成 V + D·剩餘比例，V 全額套用在例行賽與季後賽。種子＝資料日期（`YYYYMMDD`）。
+- 2026-12-18 上線後奪冠機率：馬刺 34%、塞爾提克 25%、火箭 8%、尼克 7%、灰狼 7%。
+
+## 7. 待辦
+- **需要使用者提供**：聯絡用 email（聯絡頁）；AdSense 發布商 ID（之後加廣告碼、`ads.txt`、更新隱私權頁）。
+- 可做（免費）：IndexNow（部署時主動通知 Bing）；季後賽不確定性結構改善（見 §6）。
+- 每天台北 8:00 有一個只存在該 session 的 cron（job a7dbc92d）戳 session，換電腦不會跟著走，也不需要。
+
+## 8. 設計與計畫文件
+- 規格：`docs/superpowers/specs/2026-12-18-public-site-search-growth-design.md`
+- 計畫：`docs/superpowers/plans/2026-12-18-public-site-search-growth.md`（A、B、C 三階段都已完成並上線）
