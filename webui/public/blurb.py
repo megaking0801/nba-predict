@@ -25,6 +25,7 @@ F_PROB, F_MARGIN, F_ELO, F_FORM, F_B2B, F_SEASON, F_H2H, F_RESULT = range(8)
 class Note:
     figure: str      # short plain text shown beside the sentence, e.g. "88%"
     text: str        # one sentence ending with 。
+    family: str = ""  # prob, margin, elo, form, b2b, season, h2h, result
 
 
 def _pick(templates: Sequence[str], lg: LiveGame, family: int) -> str:
@@ -63,12 +64,12 @@ def _prob_note(lg: LiveGame) -> Note:
     ph = int(round(p * 100))
     if coin_flip(p):
         t = _pick(PROB_COIN, lg, F_PROB)
-        return Note(f"{ph}{WJ}–{WJ}{100 - ph}", t.format(home=hn, away=an, ph=ph, pa=100 - ph))
+        return Note(f"{ph}{WJ}–{WJ}{100 - ph}", t.format(home=hn, away=an, ph=ph, pa=100 - ph), "prob")
     fav_home = p > 0.5
     pct = ph if fav_home else 100 - ph
     t = _pick(PROB_FAV, lg, F_PROB)
     return Note(f"{pct}%", t.format(fav=hn if fav_home else an, dog=an if fav_home else hn,
-                                    home=hn, away=an, pct=pct, rest=100 - pct))
+                                    home=hn, away=an, pct=pct, rest=100 - pct), "prob")
 
 
 def _margin_note(lg: LiveGame) -> Optional[Note]:
@@ -76,7 +77,7 @@ def _margin_note(lg: LiveGame) -> Optional[Note]:
     if abs(m) < 0.05:
         return None
     g = lg.game
-    return Note(f"{abs(m):.1f}", _pick(MARGIN_T, lg, F_MARGIN).format(mt=margin_text(m, g.home, g.away)))
+    return Note(f"{abs(m):.1f}", _pick(MARGIN_T, lg, F_MARGIN).format(mt=margin_text(m, g.home, g.away)), "margin")
 
 
 # ---------------------------------------------------------------- background facts
@@ -117,9 +118,9 @@ def _elo_note(lg: LiveGame, ctx, ph, pa) -> Optional[Note]:
         return None
     n = int(round(abs(gap)))
     if n == 0:
-        return Note("0", "兩隊賽前的 Elo 評分幾乎相同。")
+        return Note("0", "兩隊賽前的 Elo 評分幾乎相同。", "elo")
     hi = team_name(g.home if gap > 0 else g.away)
-    return Note(str(n), _pick(ELO_T, lg, F_ELO).format(hi=hi, n=n))
+    return Note(str(n), _pick(ELO_T, lg, F_ELO).format(hi=hi, n=n), "elo")
 
 
 def _form_note(lg: LiveGame, ph, pa) -> Optional[Note]:
@@ -131,7 +132,7 @@ def _form_note(lg: LiveGame, ph, pa) -> Optional[Note]:
     wa, wh = _wl(pa[-k:], g.away), _wl(ph[-k:], g.home)
     fig = wh if wh[0] >= wa[0] else wa
     return Note(_wl_fig(*fig), _pick(FORM_T, lg, F_FORM).format(
-        k=k, an=team_name(g.away), hn=team_name(g.home), ra=_fmt_wl(wa), rh=_fmt_wl(wh)))
+        k=k, an=team_name(g.away), hn=team_name(g.home), ra=_fmt_wl(wa), rh=_fmt_wl(wh)), "form")
 
 
 def _b2b_note(lg: LiveGame, ph, pa) -> Optional[Note]:
@@ -144,7 +145,7 @@ def _b2b_note(lg: LiveGame, ph, pa) -> Optional[Note]:
                 names.append(team_name(ab))
     if not names:
         return None
-    return Note("連2日", _pick(B2B_T, lg, F_B2B).format(names="與".join(names)))
+    return Note("連2日", _pick(B2B_T, lg, F_B2B).format(names="與".join(names)), "b2b")
 
 
 def _season_note(lg: LiveGame, ph, pa) -> Optional[Note]:
@@ -154,7 +155,7 @@ def _season_note(lg: LiveGame, ph, pa) -> Optional[Note]:
         return None
     fig = rh if rh[0] >= ra[0] else ra
     return Note(_wl_fig(*fig), _pick(SEASON_T, lg, F_SEASON).format(
-        an=team_name(g.away), hn=team_name(g.home), ra=_fmt_wl(ra), rh=_fmt_wl(rh)))
+        an=team_name(g.away), hn=team_name(g.home), ra=_fmt_wl(ra), rh=_fmt_wl(rh)), "season")
 
 
 def _h2h_note(lg: LiveGame, games: Sequence[Game]) -> Optional[Note]:
@@ -173,7 +174,7 @@ def _h2h_note(lg: LiveGame, games: Sequence[Game]) -> Optional[Note]:
     lead, other = (g.home, g.away) if wins[g.home] >= wins[g.away] else (g.away, g.home)
     a, b = wins[lead], wins[other]
     return Note(_wl_fig(a, b), _pick(H2H_T, lg, F_H2H).format(
-        n=len(seen), x=team_name(lead), y=team_name(other), a=a, b=b))
+        n=len(seen), x=team_name(lead), y=team_name(other), a=a, b=b), "h2h")
 
 
 # ---------------------------------------------------------------- public API
@@ -225,7 +226,7 @@ def result_note(lg: LiveGame) -> Optional[Note]:
         v = verdict(lg)
         if v is not None:
             s += "，勝負方向猜中" if v else "，勝負方向猜錯"
-    return Note(f"{g.away_score}{WJ}–{WJ}{g.home_score}", s + "。")
+    return Note(f"{g.away_score}{WJ}–{WJ}{g.home_score}", s + "。", "result")
 
 
 # every template list by family key; tests use it to check that games read differently

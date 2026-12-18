@@ -429,7 +429,8 @@ def game_page(lg: LiveGame, v: View, page_ids: set, ctx: Optional[Context] = Non
     else:
         parts.extend(left)
     parts.append('<p class="meta">預測於開賽前公布，方法說明見<a href="/methodology/">預測方法</a>。</p>')
-    facts = ctx.facts(g)
+    covered = {n.family for n in pre}
+    facts = [t for fam, t in ctx.facts_by_family(g) if fam not in covered]
     if facts:
         items = "".join(f"<li>{esc(f)}</li>" for f in facts)
         parts.append(f'<h2>賽前背景</h2><ul class="facts">{items}</ul>'

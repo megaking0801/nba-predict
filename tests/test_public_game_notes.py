@@ -91,3 +91,34 @@ def test_null_tipoff_game_has_no_day_crumb():
     pg = pages.game_page(lg0, v, {g0.bdl_id}, daily_days=frozenset({day}))
     assert pg.crumbs == [("首頁", "/"), ("比賽", None)]
     assert "/daily/" not in pg.body
+
+
+# ---------------------------------------------------------------- no duplicate facts between notes and 賽前背景
+def _bg(body):
+    m = re.search(r'<h2>賽前背景</h2><ul class="facts">(.*?)</ul>', body, flags=re.S)
+    return m.group(1) if m else None
+
+
+def test_background_drops_facts_whose_family_is_in_notes(monkeypatch):
+    monkeypatch.setattr(blurb, "pregame_notes", lambda lg, ctx, h: [])
+    assert "本季戰績" in (_bg(_body(_pages(), 9003).body) or "")
+    monkeypatch.setattr(blurb, "pregame_notes", lambda lg, ctx, h: [blurb.Note("1", "本季。", "season")])
+    after = _body(_pages(), 9003).body
+    bg = _bg(after)
+    assert bg is not None and "本季戰績" not in bg and "Elo" in bg
+
+
+def test_background_omitted_when_every_fact_is_covered(monkeypatch):
+    monkeypatch.setattr(blurb, "pregame_notes", lambda lg, ctx, h: [
+        blurb.Note("1", "x。", f) for f in ("elo", "b2b", "form", "season", "rest")])
+    after = _body(_pages(), 9003).body
+    assert "賽前背景" not in after and 'class="facts"' not in after and "開賽前的兩隊近況數據" not in after
+
+
+def test_notes_carry_family_and_facts_by_family_matches_facts():
+    v = _view()
+    ctx = pages.Context(v.all_final, [lg.game for lg in v.page_live])
+    for lg in v.page_live:
+        for n in blurb.pregame_notes(lg, ctx, []):
+            assert n.family in {"prob", "margin", "elo", "form", "b2b", "season", "h2h"}
+        assert [t for _, t in ctx.facts_by_family(lg.game)] == ctx.facts(lg.game)

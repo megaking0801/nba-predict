@@ -188,6 +188,7 @@ dl{grid-template-columns:minmax(0,1fr)}
 .cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px 40px;align-items:start;margin:28px 0 16px}
 .cols h2{margin:0 0 16px}
 .cols .row.big{max-width:none;margin:0}
+@media (min-width:1041px){.cols>section:first-child{container-type:inline-size}.cols .row.big .pc{font-size:clamp(72px,min(19cqw,132px),132px)}}
 .notes.res li{border-top-color:var(--line2)}
 .notes.h{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 32px;margin:28px 0 8px}
 .notes.h li{grid-template-columns:minmax(0,1fr);gap:8px;border-bottom:1px solid var(--line)}
@@ -198,7 +199,7 @@ dl{grid-template-columns:minmax(0,1fr)}
 .mo{margin-top:40px}
 @media (max-width:1040px){.cols{grid-template-columns:minmax(0,1fr)}.cols section+section h2:first-child{margin-top:24px}.notes.h{grid-template-columns:minmax(0,1fr)}.notes.h li{grid-template-columns:7em minmax(0,1fr);gap:16px}}
 @media (max-width:700px){.fig{font-size:26px}.notes li,.notes.h li{grid-template-columns:6.4em minmax(0,1fr);gap:12px}.dgrid .row{padding:16px 18px}}
-@media (max-width:420px){.row.top .pc,.row.big .pc{font-size:72px}}
+@media (max-width:420px){.row.top .pc,.row.big .pc{font-size:72px}header nav ul{gap:0 2px}header nav a{padding:4px 10px}}
 .ysum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px;background:var(--tile);border:1px solid var(--line);border-radius:20px;padding:22px 28px;margin:0 0 16px}
 .ys-t{margin:0;font-size:22px;font-weight:600;line-height:1.4;max-width:none}
 .ys-t .n{font-family:var(--num);font-stretch:75%;font-weight:700}
@@ -330,7 +331,7 @@ td.ysc span{font-size:20px;line-height:34px}
 """
 )
 
-HEADER_NAV = [("/", "首頁"), ("/#teams", "球隊"), ("/methodology/", "預測方法")]
+HEADER_NAV = [("/", "首頁"), ("/daily/", "每日紀錄"), ("/#teams", "球隊"), ("/methodology/", "預測方法")]
 BAND_END = "<!--band-end-->"
 
 
@@ -368,19 +369,27 @@ def breadcrumb(*items) -> str:
     return f'<nav class="crumb" aria-label="麵包屑">{" / ".join(out)}</nav>'
 
 
+def _header_nav(has_daily: bool = True):
+    return HEADER_NAV if has_daily else [x for x in HEADER_NAV if x[0] != "/daily/"]
+
+
 def _nav(items, current_path: str) -> str:
-    cur = ' aria-current="page"'
-    return "".join(
-        f'<li><a href="{p}"{cur if p == current_path else ""}>{esc(t)}</a></li>' for p, t in items)
+    def mark(p: str) -> str:
+        if p == current_path:
+            return ' aria-current="page"'
+        # a page inside a section (e.g. one day under /daily/) marks the section
+        return ' aria-current="true"' if p == "/daily/" and current_path.startswith("/daily/") else ""
+    return "".join(f'<li><a href="{p}"{mark(p)}>{esc(t)}</a></li>' for p, t in items)
 
 
-def footer_html(updated_at: Optional[dt.datetime], now_utc: Optional[dt.datetime]) -> str:
+def footer_html(updated_at: Optional[dt.datetime], now_utc: Optional[dt.datetime], has_daily: bool = True) -> str:
     """Site footer, the same on every page: brand + promise, link columns, the four warnings (plain list),
     disclaimer and copyright. The year comes from now_utc in Taipei time; the data time is the real one."""
     stamp = (f'<p>資料更新<br><span class="n">{esc(fmt_taipei_stamp(updated_at))}</span>（台北）</p>'
              if updated_at else "")
     year = f'<p class="ft-copy">© <span class="n">{taipei(now_utc).year}</span> {esc(site.SITE_NAME)}</p>' \
         if now_utc else ""
+    daily_li = '<li><a href="/daily/">每日紀錄</a></li>' if has_daily else ""
     warns = "".join(f"<li>{esc(w)}</li>" for w in site.WARNINGS)
     return (
         '<footer class="site-foot"><div class="wrap">'
@@ -390,7 +399,7 @@ def footer_html(updated_at: Optional[dt.datetime], now_utc: Optional[dt.datetime
         '<p class="ft-desc">每天公布 NBA 每場比賽的勝率與預估分差，所有預測公開留存。</p></div>'
         '<div class="ft-grid">'
         '<nav class="ft-col" aria-label="網站"><p class="fh">網站</p><ul>'
-        '<li><a href="/">今日預測</a></li><li><a href="/#teams">球隊</a></li>'
+        f'<li><a href="/">今日預測</a></li>{daily_li}<li><a href="/#teams">球隊</a></li>'
         '<li><a href="/methodology/">預測方法</a></li></ul></nav>'
         '<nav class="ft-col" aria-label="關於本站"><p class="fh">關於本站</p><ul>'
         '<li><a href="/about/">關於</a></li><li><a href="/privacy/">隱私權</a></li>'
@@ -402,7 +411,7 @@ def footer_html(updated_at: Optional[dt.datetime], now_utc: Optional[dt.datetime
 
 
 def document(head_html: str, body: str, current_path: str, updated_at: Optional[dt.datetime] = None,
-             now_utc: Optional[dt.datetime] = None) -> str:
+             now_utc: Optional[dt.datetime] = None, has_daily: bool = True) -> str:
     # a body may open with a full-bleed band (ends at BAND_END); everything after it sits in the wrap
     band, sep, rest = body.partition(BAND_END)
     if not sep:
@@ -412,9 +421,9 @@ def document(head_html: str, body: str, current_path: str, updated_at: Optional[
         f"\n<style>{CSS}</style>\n</head>\n<body>\n"
         '<a class="skip" href="#main">跳到主要內容</a>\n'
         f'<header class="top"><div class="wrap"><a class="brand" href="/"><span class="mark" aria-hidden="true"></span>{brand_lockup()}</a>'
-        f'<nav aria-label="主選單"><ul>{_nav(HEADER_NAV, current_path)}</ul></nav></div></header>\n'
+        f'<nav aria-label="主選單"><ul>{_nav(_header_nav(has_daily), current_path)}</ul></nav></div></header>\n'
         f'<main id="main">{band}<div class="wrap">\n{rest}\n</div></main>\n'
-        f'{footer_html(updated_at, now_utc)}\n</body>\n</html>\n')
+        f'{footer_html(updated_at, now_utc, has_daily)}\n</body>\n</html>\n')
 
 
 # ---------------------------------------------------------------- formatting

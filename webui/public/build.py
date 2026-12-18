@@ -101,8 +101,9 @@ def _write(out: Path, rel: str, text: str) -> None:
 
 
 def write_site(pages: List[seo.Page], out: Path) -> None:
+    has_daily = any(p.path == "/daily/" for p in pages)      # no daily index yet: no menu link to a missing page
     for p in pages:
-        html = render.document(seo.head(p), p.body, p.path, p.updated_at, p.now_utc)
+        html = render.document(seo.head(p), p.body, p.path, p.updated_at, p.now_utc, has_daily)
         _write(out, p.file, html)
     _write(out, "sitemap.xml", seo.sitemap_xml(pages))
     _write(out, "robots.txt", seo.robots_txt())
