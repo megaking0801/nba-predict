@@ -32,7 +32,7 @@ def _season_games(v: View) -> Dict[dt.date, List[Game]]:
     sources = (v.window_games, [lg.game for lg in v.page_live], v.all_final)
     for src in sources:
         for g in src:
-            if g.season == v.current_season:
+            if g.season == v.current_season and g.tipoff_utc is not None:   # no tip-off time: no reliable Taipei day
                 seen.setdefault(g.bdl_id, g)
     by_day: Dict[dt.date, List[Game]] = defaultdict(list)
     for g in seen.values():
@@ -45,7 +45,8 @@ def daily_days(v: View) -> List[dt.date]:
     if v.mode == "none":
         return []
     return sorted({_day(lg.game) for lg in v.page_live
-                   if lg.game.season == v.current_season and lg.pred.eligible})
+                   if lg.game.season == v.current_season and lg.pred.eligible
+                   and lg.game.tipoff_utc is not None})
 
 
 def _order(g: Game):

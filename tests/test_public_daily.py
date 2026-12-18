@@ -62,7 +62,7 @@ def test_daily_links_only_existing_game_pages(tmp_path):
     hrefs = set(re.findall(r'href="(/game/[^"]+)"', body))
     assert hrefs and hrefs <= game_paths
     assert f"/game/{F.G_NULL_TIPOFF}-" not in body           # no page for this game
-    assert "暴龍" in body                    # ...but it is still listed
+    assert "暴龍" not in body                # no tip-off time: not placed on any day
 
 
 def test_daily_record_matches_home_rule():
@@ -108,3 +108,17 @@ def test_note_list_escapes():
     out = render.note_list([("<b>", "x & <i>")])
     assert "&lt;b&gt;" in out and "x &amp; &lt;i&gt;" in out and "<i>" not in out
     assert render.note_list([]) == ""
+
+
+def test_daily_counts_match_tiles():
+    _v, ps = _pages(F.scenario("sc"))
+    for path, p in ps.items():
+        if not re.fullmatch(r"/daily/\d{4}-\d{2}-\d{2}/", path):
+            continue
+        tiles = p.body.count('<article class="row')
+        assert tiles >= 1
+        assert f"這天共 {tiles} 場比賽。" in p.body
+        assert f"當日 {tiles} 場" in p.body and f"共 {tiles} 場</p>" in p.body
+    # the fixture has a game with no tip-off time on 12-16: it is left off every daily page
+    assert "暴龍" not in ps["/daily/2026-12-16/"].body
+    assert ps["/daily/2026-12-16/"].body.count('<article class="row') == 4
