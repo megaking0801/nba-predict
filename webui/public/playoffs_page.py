@@ -91,7 +91,7 @@ def _conf_table(conf: str, odds: Dict[str, TeamOdds]) -> str:
         rows.append(
             f'<tr><td class="tm"><span class="tmw">{badge_html(a)}<span>{_name(a)}'
             f'<span class="sk">{esc(_record(o))}</span></span></span></td>'
-            f'<td class="n x">{esc(_record(o))}</td><td class="n x">{o.exp_w:.0f}</td>'
+            f'<td class="n x">{esc(_record(o))}</td><td class="n x">{o.exp_w:.1f}</td>'
             f'{_cell(o.playoff)}{_cell(o.r2, " x")}{_cell(o.finals)}{_cell(o.title, " ch")}</tr>')
     head = ('<thead><tr><th scope="col">球隊</th><th scope="col" class="n x">目前戰績</th>'
             '<th scope="col" class="n x">預期勝場</th><th scope="col" class="n">進季後賽</th>'

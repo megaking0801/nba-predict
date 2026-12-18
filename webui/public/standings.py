@@ -159,7 +159,7 @@ def standings_page(v: View) -> seo.Page:
     table = standings(v.all_final, season, {t: elo.get(t) for t in TEAM_META})
     played = [g.game_date_et for g in v.all_final if counts(g, season)]
     crumbs = [("首頁", "/"), ("戰績排行", None)]
-    lede = (f"{esc(season)} 例行賽，資料更新至 {max(played).month}/{max(played).day}（美東）。" if played
+    lede = (f"{esc(season)} 例行賽，戰績計至 {max(played).month}/{max(played).day}（美東）的比賽。" if played
             else f"{esc(season)} 例行賽尚未開打，每隊都是 0 勝 0 敗。")
     secs = "".join(f'<section class="sec">{conference_lead(c, table[c])}{conference_table(c, table[c])}</section>'
                    for c in (EAST, WEST))
