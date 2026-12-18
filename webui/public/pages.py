@@ -518,9 +518,27 @@ def methodology_page(v: View) -> seo.Page:
 # ---------------------------------------------------------------- static pages
 def static_pages() -> List[seo.Page]:
     n = site.SITE_NAME
-    about = (f"<h1>關於{esc(n)}</h1><p>{esc(n)}是球迷向的 NBA 數據預測網站，每天以比賽數據推算各場"
-             "勝率與預估分差，並公開所有預測紀錄。</p>"
-             f"<p>{esc(site.FOOTER_DISCLAIMER)}</p>")
+    about = (f"<h1>關於{esc(n)}</h1>"
+             "<h2>網站在做什麼</h2>"
+             f"<p>{esc(n)}是給 NBA 球迷看的數據預測網站。每天針對賽程上的比賽，推算主隊與客隊的預估分差和各自的勝率，"
+             "並把預測與賽後的實際結果放在同一個地方，讓大家自己對照。預測只是用數據做出的估計，實際賽果常常和預測不同，這也是我們把結果一併公開的原因。</p>"
+             "<h2>資料來源</h2>"
+             "<p>賽程與比賽結果來自公開的 balldontlie 資料服務。本站每天更新資料後重新計算，"
+             "頁面上的比分、日期與球隊資訊都以該資料為準。</p>"
+             "<h2>預測怎麼產生</h2>"
+             "<p>簡單說，是先用每場比賽的結果和賽程，替每支球隊累積一個 Elo 評分，贏球評分上升、輸球下降。"
+             "再加上休息天數、是否連續兩天出賽等資訊，共 6 項指標，推算出主隊與客隊的預估分差，"
+             "最後換算成勝率。細節與回測數字寫在"
+             '<a href="/methodology/">預測方法</a>頁。</p>'
+             "<h2>紀錄原則</h2>"
+             "<p>每一場預測都會在開賽前公布，公布之後不會修改。猜錯的場次也照樣公開，不會事後刪除或換成別的版本，"
+             "所以看到的紀錄就是當時實際發出的預測。</p>"
+             "<h2>更正政策</h2>"
+             "<p>如果發現資料有錯，例如比分、日期或球隊對應不正確，我們會修正，並在該頁註明修正日期，"
+             "方便大家知道哪裡改過。</p>"
+             "<h2>聲明</h2>"
+             f"<p>{esc(site.FOOTER_DISCLAIMER)}</p>"
+             "<p>這裡的內容是資料預測，只供參考，並非金錢建議。</p>")
     if site.GA_MEASUREMENT_ID:
         privacy = (f"<h1>隱私權說明</h1><p>更新日期：{esc(site.PRIVACY_UPDATED)}。</p>"
                    f"<p>{esc(n)}使用 Google Analytics 4 統計網站流量，不放廣告；網站本身不要求註冊。</p>"
@@ -544,7 +562,7 @@ def static_pages() -> List[seo.Page]:
     nf = ('<h1>找不到這個頁面</h1><p>網址可能已變更。請回到<a href="/">首頁</a>，'
           '或前往<a href="/methodology/">預測方法</a>。</p>')
     return [
-        seo.Page("/about/", f"關於｜{n}", f"{n}是球迷向的 NBA 數據預測網站，說明站點定位與資料來源。", about),
+        seo.Page("/about/", f"關於｜{n}", f"{n}的站點介紹：資料來源、預測如何產生、紀錄與更正原則。", about),
         seo.Page("/privacy/", f"隱私權說明｜{n}", privacy_desc, privacy),
         seo.Page("/contact/", f"聯絡｜{n}", f"聯絡{n}的方式。", contact),
         seo.Page("/404.html", f"找不到頁面｜{n}", "找不到這個頁面。", nf, indexable=False),

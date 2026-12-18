@@ -50,7 +50,7 @@ class _Built:
     def __init__(self, out: Path):
         self.out = out
         self.files = {p.relative_to(out).as_posix(): p.read_text(encoding="utf-8")
-                      for p in out.rglob("*") if p.is_file() and p.suffix != ".woff2"}
+                      for p in out.rglob("*") if p.is_file() and p.suffix not in (".woff2", ".png")}
 
     def page(self, path: str) -> str:
         if path == "/":
@@ -84,3 +84,14 @@ def test_home_title_has_no_day_word(tmp_path):
     s = make(F.scenario("sc"), tmp_path)
     t = re.search(r"<title>(.*?)</title>", s.page("/")).group(1)
     assert "今日" not in t and "明天" not in t
+
+
+def test_about_is_substantive(tmp_path):
+    s = make(F.scenario("sc"), tmp_path)
+    html = s.page("/about/")
+    main = re.search(r"<main.*?</main>", html, re.S).group(0)
+    text = re.sub(r"<[^>]+>", "", main)
+    cjk = sum(1 for c in text if "一" <= c <= "鿿")
+    assert 400 <= cjk <= 600, cjk
+    assert "更正" in text and "balldontlie" in text
+    assert not [w for w in site.FORBIDDEN_COPY if w in text]
