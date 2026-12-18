@@ -246,6 +246,9 @@ def _regular(g: Game) -> bool:
     return g.season_type == "regular" and not g.is_cup_final
 
 
+_MIN_SEASON_GAMES = 500          # a past season counts only with a full-size regular season (2019-20 had 971)
+
+
 def sigma_parts(finals: List[Game], skip_season: Optional[str] = None, reps: int = _SIM_REPS,
                 seed: int = 0) -> SigmaParts:
     """Per complete past season (one that has playoff games) and checkpoint p: how much the site Elo of each
@@ -262,7 +265,7 @@ def sigma_parts(finals: List[Game], skip_season: Optional[str] = None, reps: int
             complete.add(g.season)
     want = {}                                    # season -> {game count after which to snapshot: label}
     for s, ids in regs.items():
-        if s in complete and s != skip_season:
+        if s in complete and s != skip_season and len(ids) >= _MIN_SEASON_GAMES:
             want[s] = {max(1, round(p * len(ids))): p for p in SIGMA_CHECKPOINTS}
             want[s][len(ids)] = 1.0
     elo = Elo()

@@ -244,3 +244,10 @@ def test_estimate_sigma_full_needs_two_past_seasons():
     assert playoffs.estimate_sigma_full(f[:-1], "2099-00") > 0.0      # (2017-18 lacks its playoff game: not complete)
     assert playoffs.estimate_sigma_full(_synthetic_finals(50.0, seasons=2), "2016-17") == 0.0   # one season left
     assert playoffs.estimate_sigma_full([], "2099-00") == 0.0
+
+
+def test_estimate_sigma_full_ignores_tiny_past_seasons():
+    # a past season with a playoff game but only 3 regular-season games used to raise KeyError and break the build
+    tiny = [mk("BOS", "NYK", -300 + d, season="2024-25") for d in range(3)]
+    tiny.append(mk("BOS", "NYK", -290, season="2024-25", st="playoffs"))
+    assert playoffs.estimate_sigma_full(tiny, SEASON) == 0.0
