@@ -52,7 +52,7 @@ PROB_COIN = [
 MARGIN_T = [
     "模型預估分差為{mt}。",
     "預估比賽結果為{mt}。",
-    "以模型估計，{mt}。",
+    "依模型估計，{mt}。",
     "賽前預估的分差：{mt}。",
 ]
 
@@ -81,32 +81,32 @@ def _margin_note(lg: LiveGame) -> Optional[Note]:
 
 # ---------------------------------------------------------------- background facts
 ELO_T = [
-    "兩隊賽前 Elo 差 {n} 分，{hi}較高。",
-    "以 Elo 計算，{hi}領先 {n} 分。",
-    "{hi}的 Elo 比對手高 {n} 分。",
-    "Elo 評分方面，{hi}高出 {n} 分。",
+    "兩隊賽前 Elo 評分差 {n} 分，{hi}的評分較高。",
+    "{hi}的 Elo 評分比對手高出 {n} 分。",
+    "賽前 Elo 評分方面，{hi}高出 {n} 分。",
+    "比較兩隊的 Elo 評分，{hi}高出 {n} 分。",
 ]
 FORM_T = [
     "近 {k} 場，{an}戰績 {ra}，{hn}戰績 {rh}。",
     "{an}近 {k} 場 {ra}，{hn}近 {k} 場 {rh}。",
     "最近 {k} 場比賽，{an}打出 {ra}，{hn}為 {rh}。",
-    "近況方面，{an}近 {k} 場 {ra}、{hn} {rh}。",
+    "近況方面，{an}近 {k} 場 {ra}，{hn}近 {k} 場 {rh}。",
 ]
 B2B_T = [
-    "{names}連兩天出賽。",
-    "{names}這場是連兩天出賽。",
-    "賽程方面，{names}連兩天出賽。",
+    "{names}連續兩天出賽。",
+    "{names}這場是連續兩天出賽。",
+    "賽程方面，{names}連續兩天出賽。",
 ]
 SEASON_T = [
     "本季戰績：{an} {ra}，{hn} {rh}。",
     "{an}本季 {ra}，{hn}本季 {rh}。",
-    "到賽前為止，{an}本季戰績 {ra}，{hn}為 {rh}。",
+    "賽前統計，{an}本季戰績 {ra}，{hn}為 {rh}。",
     "本季累計，{an} {ra}、{hn} {rh}。",
 ]
 H2H_T = [
     "本季兩隊已交手 {n} 次，{x} {a} 勝、{y} {b} 勝。",
-    "兩隊本季交手 {n} 次，{x}取得 {a} 勝，{y}取得 {b} 勝。",
-    "本季對戰紀錄（共 {n} 場）：{x} {a} 勝，{y} {b} 勝。",
+    "兩隊本季交手 {n} 次，{x}拿下 {a} 勝，{y}拿下 {b} 勝。",
+    "本季對戰紀錄共 {n} 場，{x} {a} 勝，{y} {b} 勝。",
 ]
 
 
@@ -117,7 +117,7 @@ def _elo_note(lg: LiveGame, ctx, ph, pa) -> Optional[Note]:
         return None
     n = int(round(abs(gap)))
     if n == 0:
-        return Note("0", "兩隊賽前 Elo 幾乎相同。")
+        return Note("0", "兩隊賽前的 Elo 評分幾乎相同。")
     hi = team_name(g.home if gap > 0 else g.away)
     return Note(str(n), _pick(ELO_T, lg, F_ELO).format(hi=hi, n=n))
 
@@ -198,16 +198,16 @@ def pregame_notes(lg: LiveGame, ctx, h2h_games: List[Game]) -> List[Note]:
     if len(facts) > 1:       # keep a back-to-back first, rotate the rest so games differ
         head = facts[:1] if background[0] else []
         rest = facts[len(head):]
-        r = g.bdl_id % len(rest) if rest else 0
+        r = (g.bdl_id // len(rest)) % len(rest) if rest else 0   # not id % n: that is the template pick
         facts = head + rest[r:] + rest[:r]
     out.extend(facts[:max(0, MAX_NOTES - len(out))])
     return out
 
 
 RESULT_T = [
-    "{win}以 {d} 分擊敗{lose}",
-    "{win}贏下比賽，領先{lose} {d} 分",
-    "{lose}以 {d} 分差落敗給{win}",
+    "{win}以 {d} 分之差擊敗{lose}",
+    "{win}贏了{lose} {d} 分",
+    "{lose}以 {d} 分之差輸給{win}",
 ]
 
 
@@ -226,3 +226,10 @@ def result_note(lg: LiveGame) -> Optional[Note]:
         if v is not None:
             s += "，勝負方向猜中" if v else "，勝負方向猜錯"
     return Note(f"{g.away_score}{WJ}–{WJ}{g.home_score}", s + "。")
+
+
+# every template list by family key; tests use it to check that games read differently
+TEMPLATES: Dict[str, List[str]] = {
+    "prob_fav": PROB_FAV, "prob_coin": PROB_COIN, "margin": MARGIN_T, "elo": ELO_T, "form": FORM_T,
+    "b2b": B2B_T, "season": SEASON_T, "h2h": H2H_T, "result": RESULT_T,
+}

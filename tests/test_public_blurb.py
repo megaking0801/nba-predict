@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 from dataclasses import replace
 
 from jobs.teams import CANONICAL_ABBRS
@@ -93,11 +94,56 @@ def test_notes_shape_and_short_figures():
             assert "<" not in n.text and "<" not in n.figure
 
 
+def _template_regex(t):
+    return re.compile("^" + re.sub(r"\\\{\w+\\\}", ".+?", re.escape(t.rstrip("。"))) + "$")
+
+
+def _template_key(text):
+    """(family, index) of the template that produced this sentence, or None."""
+    hits = [(len(re.sub(r"\{\w+\}", "", t)), fam, i) for fam, tl in blurb.TEMPLATES.items()
+            for i, t in enumerate(tl) if _template_regex(t).match(text.rstrip("。"))]
+    return max(hits)[1:] if hits else None      # the most specific (longest literal) template wins
+
+
 def test_template_variety_across_games():
-    lgs = _targets(30)
-    ctx = _ctx([x.game for x in lgs])
-    firsts = {blurb.pregame_notes(lg, ctx, [])[0].text[:6] for lg in lgs}
-    assert len(firsts) >= 3
+    """30 games: every family that shows up uses at least 3 distinct templates."""
+    lgs = []
+    for i in range(30):
+        h, a = TEAMS[i % 30], TEAMS[(i * 7 + 1) % 30]
+        if h == a:
+            a = TEAMS[(i + 2) % 30]
+        p = 0.5 + 0.01 * (i % 3 - 1) if i % 3 == 0 else 0.5 + ((i * 37) % 41 - 20) / 50.0
+        lgs.append(_live(_game(5000 + i, h, a, DAY), p=p, m=((i * 13) % 31 - 15) / 2.0 or 1.0))
+    extra, n = [], 900
+    for lg in lgs:                       # both teams played the day before (back-to-back)
+        for ab, ob in ((lg.game.home, lg.game.away), (lg.game.away, lg.game.home)):
+            n += 1
+            extra.append(_game(n, ab, ob, DAY - dt.timedelta(days=1), "final", 100, 99))
+    ctx = Context(FINALS + extra, [x.game for x in lgs])
+    used = {}
+    for lg in lgs:
+        h2h_games = [_game(8000 + lg.game.bdl_id, lg.game.home, lg.game.away, DAY - dt.timedelta(days=20),
+                           "final", 105, 99)]
+        texts = [x.text for x in blurb.pregame_notes(lg, ctx, h2h_games)]
+        fin = replace(lg, game=replace(lg.game, status="final", home_score=110, away_score=97, margin=13))
+        texts.append(blurb.result_note(fin).text)
+        for t in texts:
+            key = _template_key(t)
+            if key is None:
+                assert "Elo 評分幾乎相同" in t, t
+                continue
+            used.setdefault(key[0], set()).add(key[1])
+    assert used, used
+    for fam, idx in used.items():
+        assert len(idx) >= 3, (fam, idx)
+    assert {"prob_fav", "prob_coin", "elo", "result"} <= set(used)
+
+
+def test_elo_and_result_wording_has_no_in_game_lead():
+    for t in blurb.TEMPLATES["elo"] + blurb.TEMPLATES["result"]:
+        assert "領先" not in t, t
+    lg = _live(_game(7012, "BOS", "LAL", DAY, "final", 120, 107), correct=True)
+    assert "領先" not in blurb.result_note(lg).text
 
 
 def test_deterministic_per_game():

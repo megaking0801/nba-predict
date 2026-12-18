@@ -374,7 +374,7 @@ def test_final_game_page_result_and_suspect(tmp_path):
     s = make(F.scenario("sc"), tmp_path)
     ok = s.page("/game/9001-lal-bos/")
     assert "112" in ok and "104" in ok and "猜中" in ok and "猜錯" not in ok
-    assert "賽前預估：" in ok
+    assert "賽前模型預估" in ok                  # the 賽前預估 line was replaced by the result note
     bad = s.page("/game/9002-mia-den/")
     assert "猜錯" in bad
     sus = s.page("/game/9007-ind-mil/")

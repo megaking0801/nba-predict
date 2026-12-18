@@ -7,11 +7,11 @@ from typing import Dict, List, Optional
 
 from jobs.teams import TEAM_NAME_CH, require_abbr
 
-from webui.public import seo, site, usmap
+from webui.public import blurb, seo, site, usmap
 from webui.public.context import Context
 from webui.public.elo import elo_series
 from webui.public.model import BtRow, Game, LiveGame, View
-from webui.public.render import (BAND_END, badge_html, breadcrumb, coin_flip, esc, fmt_day, fmt_pct, fmt_taipei_stamp, fmt_tipoff, game_row, margin_text,
+from webui.public.render import (BAND_END, badge_html, breadcrumb, coin_flip, esc, fmt_day, fmt_pct, fmt_taipei_stamp, fmt_tipoff, game_row, margin_text, note_list,
                                  sparkline, split_pct, table, team_link, team_name)
 from webui.public.stats import (always_home_hit, et_date, h2h, last_n, metrics, record, taipei,
                                 team_record, verdict as _verdict)
@@ -379,6 +379,18 @@ def _json_ld(g: Game, desc: str) -> Optional[dict]:
             "awayTeam": {"@type": "SportsTeam", "name": team_name(g.away), "url": site.SITE_URL + team_path(g.away)}}
 
 
+def _note_desc(notes, limit: int = 80) -> str:
+    """First note without a percent sign as the meta description (descriptions carry no percentages): whole
+    when <= limit, else cut after the last comma or semicolon that fits (closed with 。); "" if none."""
+    t = next((n.text for n in notes if "%" not in n.text), "")
+    if not t:
+        return ""
+    if len(t) <= limit:
+        return t
+    cut = max(t.rfind(c, 0, limit) for c in "，；、")
+    return t[:cut] + "。" if cut >= 10 else t[:limit - 1] + "…"
+
+
 def game_page(lg: LiveGame, v: View, page_ids: set, ctx: Optional[Context] = None,
               daily_days: frozenset = frozenset()) -> seo.Page:
     g, p = lg.game, lg.pred
@@ -388,29 +400,40 @@ def game_page(lg: LiveGame, v: View, page_ids: set, ctx: Optional[Context] = Non
     when = "尚未公布開賽時間" if g.tipoff_utc is None else f"{fmt_tipoff(g.tipoff_utc)}（台北）"
     day = _day(g)
     crumbs = [("首頁", "/")]
-    if day in daily_days:
+    if day in daily_days and g.tipoff_utc is not None:
         crumbs.append((f"{day.month}/{day.day}", f"/daily/{day.isoformat()}/"))
     crumbs.append(("比賽", None))
     parts = [breadcrumb(*crumbs), f"<h1>{esc(a)} vs {esc(h)}</h1>",
              f'<p class="meta">{esc(when)}，{esc(STATUS_ZH.get(g.status, ""))}</p>']
     score = _score_cell(g) if g.status in ("live", "final") else None
-    parts.append("<h2>賽前預測</h2>")
+    other = [x for x in h2h(v.all_final, g.season, g.home, g.away) if x.bdl_id != g.bdl_id]
+    pre = blurb.pregame_notes(lg, ctx, other)
+    res = blurb.result_note(lg)
+    left = ["<h2>賽前預測</h2>"]
     if p.eligible:
-        parts.append(game_row(g.home, g.away, p_home=p.p_home_win, pred_margin=p.pred_margin, score=score,
-                              verdict=_verdict(lg), state=STATUS_ZH.get(g.status, ""), big=True))
-        if score is not None:  # the row shows the score in the margin slot; keep the pre-game margin visible
-            parts.append(f'<p class="meta">賽前預估：{esc(margin_text(p.pred_margin, g.home, g.away))}。</p>')
+        left.append(game_row(g.home, g.away, p_home=p.p_home_win, pred_margin=p.pred_margin, score=score,
+                             verdict=_verdict(lg), state=STATUS_ZH.get(g.status, ""), big=True))
+        if score is not None and not (res or pre):  # the notes already state the pre-game margin
+            left.append(f'<p class="meta">賽前預估：{esc(margin_text(p.pred_margin, g.home, g.away))}。</p>')
         if g.status == "final" and g.score_suspect:
-            parts.append('<p class="muted">比分待確認，暫不判斷對錯。</p>')
+            left.append('<p class="muted">比分待確認，暫不判斷對錯。</p>')
     else:
-        parts.append(game_row(g.home, g.away, score=score, note=NO_PRED_NOTE, big=True))
+        left.append(game_row(g.home, g.away, score=score, note=NO_PRED_NOTE, big=True))
+    right = ""
+    if res:
+        right += "<h2>賽後結果</h2>" + note_list([(res.figure, res.text)], "res")
+    if pre:
+        right += "<h2>賽前短評</h2>" + note_list([(n.figure, n.text) for n in pre])
+    if right:
+        parts.append(f'<div class="cols"><section>{"".join(left)}</section><section>{right}</section></div>')
+    else:
+        parts.extend(left)
     parts.append('<p class="meta">預測於開賽前公布，方法說明見<a href="/methodology/">預測方法</a>。</p>')
     facts = ctx.facts(g)
     if facts:
         items = "".join(f"<li>{esc(f)}</li>" for f in facts)
         parts.append(f'<h2>賽前背景</h2><ul class="facts">{items}</ul>'
                      '<p class="meta">開賽前的兩隊近況數據。</p>')
-    other = [x for x in h2h(v.all_final, g.season, g.home, g.away) if x.bdl_id != g.bdl_id]
     parts.append("<h2>本季交手</h2>")
     if other:
         rows = [[esc(fmt_day(_day(x))), esc(team_name(x.away)), esc(_score_cell(x)), esc(team_name(x.home))]
@@ -421,7 +444,7 @@ def game_page(lg: LiveGame, v: View, page_ids: set, ctx: Optional[Context] = Non
     parts.append("<h2>兩隊近 10 場</h2>")
     for ab in (g.away, g.home):
         parts.append(f"<h3>{team_link(ab)}</h3>" + _recent_table(v.all_final, ab, page_ids))
-    desc = f"{a} 對 {h} 的賽前預測、比賽結果與兩隊近期戰績。"
+    desc = _note_desc(pre) or f"{a} 對 {h} 的賽前預測、比賽結果與兩隊近期戰績。"
     return seo.Page(game_path(g), f"{a} vs {h} 勝率預測｜{site.SITE_NAME}", desc, "".join(parts),
                     lastmod=g.game_date_et, jsonld=_json_ld(g, desc), crumbs=crumbs)
 
