@@ -451,12 +451,26 @@ def game_page(lg: LiveGame, v: View, page_ids: set, ctx: Optional[Context] = Non
     parts.append("<h2>兩隊近 10 場</h2>")
     for ab in (g.away, g.home):
         parts.append(f"<h3>{team_link(ab)}</h3>" + _recent_table(v.all_final, ab, page_ids))
-    desc = _note_desc(pre) or f"{a} 對 {h} 的賽前預測、比賽結果與兩隊近期戰績。"
-    return seo.Page(game_path(g), f"{a} vs {h} 勝率預測｜{site.SITE_NAME}", desc, "".join(parts),
+    note = _note_desc(([res] if res else []) + pre) or "賽前預測、比賽結果與兩隊近期戰績。"
+    desc = f"{fmt_day(day) if res or g.tipoff_utc is None else fmt_tipoff(g.tipoff_utc)} {a} 對 {h}。{note}"
+    topic = "比分與賽前預測" if res else "勝率預測"
+    # the date keeps titles apart when the same two teams meet again
+    return seo.Page(game_path(g), f"{a} vs {h} {day.month}/{day.day} {topic}｜{site.SITE_NAME}", desc, "".join(parts),
                     lastmod=g.game_date_et, jsonld=_json_ld(g, desc), crumbs=crumbs)
 
 
 # ---------------------------------------------------------------- team pages
+def _last_result(finals: List[Game], abbr: str) -> str:
+    """最近一場 12/21 以 118 比 115 擊敗活塞。 "" when the latest final has no confirmed score."""
+    g = next(iter(last_n(finals, abbr, 1)), None)
+    if g is None or g.score_suspect or not g.margin or g.home_score is None or g.away_score is None:
+        return ""
+    at_home, day = g.home == abbr, _day(g)
+    own, opp = (g.home_score, g.away_score) if at_home else (g.away_score, g.home_score)
+    return (f"最近一場 {day.month}/{day.day} 以 {own} 比 {opp} {'擊敗' if own > opp else '不敵'}"
+            f"{team_name(g.away if at_home else g.home)}。")
+
+
 def team_page(abbr: str, v: View, series, page_ids: set) -> seo.Page:
     name = team_name(abbr)
     w, l = team_record(v.all_final, abbr, v.current_season)
@@ -471,8 +485,9 @@ def team_page(abbr: str, v: View, series, page_ids: set) -> seo.Page:
         parts.append(sparkline([pt[2] for pt in pts], f"{name} 本季 Elo 走勢"))
         parts.append(f'<p class="meta">目前 Elo 評分 {pts[-1][2]:.0f}，數值越高代表近期實力越強。</p>')
     parts.append("<h2>近期比分</h2>" + _recent_table(v.all_final, abbr, page_ids))
-    return seo.Page(team_path(abbr), f"{name} 戰績與近期比分｜{site.SITE_NAME}",
-                    f"{name} 本季例行賽戰績、近 10 場比分與 Elo 走勢。", "".join(parts), crumbs=crumbs)
+    return seo.Page(team_path(abbr), f"{name} {v.current_season} 戰績與近期比分｜{site.SITE_NAME}",
+                    f"{name} {v.current_season} 例行賽戰績 {w} 勝 {l} 敗。{_last_result(v.all_final, abbr)}"
+                    "近 10 場比分與 Elo 走勢。", "".join(parts), crumbs=crumbs)
 
 
 # ---------------------------------------------------------------- methodology
@@ -565,8 +580,7 @@ def static_pages(has_record: bool = False) -> List[seo.Page]:
              "頁面上的比分、日期與球隊資訊都以該資料為準。</p>"
              "<h2>預測怎麼產生</h2>"
              "<p>簡單說，是先用每場比賽的結果和賽程，替每支球隊累積一個 Elo 評分，贏球評分上升、輸球下降。"
-             "再加上休息天數、是否連續兩天出賽等資訊，共 6 項指標，推算出主隊與客隊的預估分差，"
-             "最後換算成勝率。細節與回測數字寫在"
+             "再依兩隊的評分推算出主隊與客隊的預估分差，最後換算成勝率。目前的模型用到哪些指標，以及回測數字，寫在"
              '<a href="/methodology/">預測方法</a>頁。</p>'
              "<h2>紀錄原則</h2>"
              "<p>每一場預測都會在開賽前公布，公布之後不會修改。猜錯的場次也照樣公開，不會事後刪除或換成別的版本，"

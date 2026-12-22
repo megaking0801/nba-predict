@@ -55,15 +55,16 @@ def test_ineligible_game_has_no_percent_in_notes():
         assert "%" not in blk and "勝率" not in blk
 
 
-def test_meta_description_is_first_note():
+def test_meta_description_is_date_teams_and_first_note():
     n = 0
     for k, p in _pages().items():
         if not k.startswith("/game/") or "賽前短評" not in p.body:
             continue
-        texts = [html.unescape(t) for t in re.findall(r"<p>(.*?)</p>", _blocks(p.body)[-1])]
+        texts = [html.unescape(t) for t in re.findall(r"<p>(.*?)</p>", "".join(_blocks(p.body)))]
         first = next(t for t in texts if "%" not in t)      # descriptions never carry a percent sign
-        assert p.description == _note_desc([blurb.Note("1", first)]) and "%" not in p.description
-        assert len(p.description) <= 80
+        head, _, note = p.description.partition("。")
+        assert re.match(r"\d\d/\d\d（.）(\d\d:\d\d)? .+ 對 .+", head)
+        assert note == _note_desc([blurb.Note("1", first)]) and "%" not in p.description
         n += 1
     assert n >= 3
 

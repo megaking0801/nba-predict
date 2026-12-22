@@ -167,9 +167,19 @@ def test_titles_and_descriptions_carry_no_percent_or_recommendation(tmp_path):
         assert "%" not in title + desc and "看好" not in title + desc, name
         assert len(desc) <= 110, (name, len(desc))
     assert re.search(r"<title>NBA 每日勝率預測｜NBA勝負預報</title>", s.page("/"))
-    assert "<title>芝加哥公牛 vs 紐約尼克 勝率預測｜NBA勝負預報</title>".replace("芝加哥公牛", TEAM_NAME_CH["CHI"]) \
-        .replace("紐約尼克", TEAM_NAME_CH["NYK"]) in s.page("/game/9003-chi-nyk/")
-    assert f"<title>{TEAM_NAME_CH['BOS']} 戰績與近期比分｜NBA勝負預報</title>" in s.page("/team/bos/")
+    chi, nyk = TEAM_NAME_CH["CHI"], TEAM_NAME_CH["NYK"]
+    assert re.search(rf"<title>{chi} vs {nyk} \d+/\d+ 勝率預測｜NBA勝負預報</title>", s.page("/game/9003-chi-nyk/"))
+    assert re.search(r"<title>[^<]* \d+/\d+ 比分與賽前預測｜NBA勝負預報</title>", s.page("/game/9001-lal-bos/"))
+    bos = s.page("/team/bos/")
+    assert f"<title>{TEAM_NAME_CH['BOS']} {F.SEASON} 戰績與近期比分｜NBA勝負預報</title>" in bos
+    assert re.search(r'name="description" content="[^"]*例行賽戰績 \d+ 勝 \d+ 敗。最近一場 \d+/\d+ 以 \d+ 比 \d+ (擊敗|不敵)', bos)
+    titles = [re.search(r"<title>([^<]*)</title>", t).group(1) for t in s.htmls.values()]
+    assert len(titles) == len(set(titles))
+
+
+def test_about_page_does_not_list_features_the_active_model_may_not_use():
+    about = next(p for p in pages.static_pages() if p.path == "/about/").body
+    assert "6 項指標" not in about and 'href="/methodology/"' in about
 
 
 def test_site_name_is_single_constant(tmp_path, monkeypatch):
