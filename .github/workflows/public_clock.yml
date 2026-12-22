@@ -1,0 +1,71 @@
+name: public_clock
+
+# On-time trigger for public_daily. GitHub starts cron runs 3-25 h late on this repo, so the cron is
+# hourly and whichever run starts between 01:00 and 06:35 UTC waits (sleeping) for the TARGETS below.
+# Uses only the built-in GITHUB_TOKEN: a workflow_dispatch sent with it does start a run, but the
+# workflow_run event after it may not, so site_public is dispatched here explicitly.
+# Runs that arrive outside the window end in seconds. public_daily keeps its own crons as the fallback.
+
+on:
+  schedule:
+    - cron: "17 * * * *"     # start time is unpredictable; hourly makes one landing in the window likely
+  workflow_dispatch:
+
+permissions:
+  actions: write             # dispatch and read runs; nothing else
+
+concurrency:
+  group: public-clock        # not public-pipeline: a sleeping clock must not block the pipeline
+  cancel-in-progress: false
+  queue: max                 # later arrivals wait and take over if the active clock dies
+
+jobs:
+  clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - name: Refresh at the target times
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OPENS: "01:00"
+          TARGETS: "03:40 04:50 06:35"   # UTC = Taipei 11:40 12:50 14:35
+        run: |
+          set -u
+          at() { date -u -d "$(date -u +%F) $1" +%s; }
+          newest() {
+            gh api "repos/$REPO/actions/workflows/$1/runs?event=workflow_dispatch&per_page=1" \
+              --jq '.workflow_runs[0].id // 0'
+          }
+          run_and_wait() {           # $1 = workflow file, the rest = gh workflow run arguments
+            local wf=$1 before id st i; shift
+            before=$(newest "$wf") || return 1
+            gh workflow run "$wf" -R "$REPO" --ref main "$@" || return 1
+            for i in $(seq 1 60); do  # at most 15 minutes
+              sleep 15
+              id=$(newest "$wf") || continue
+              if [ "$id" = "$before" ]; then continue; fi
+              st=$(gh api "repos/$REPO/actions/runs/$id" --jq '.status + " " + (.conclusion // "")') || continue
+              case "$st" in completed*) echo "$wf $id: $st"; return 0 ;; esac
+            done
+            echo "::warning title=public_clock::$wf not finished after 15 minutes"
+            return 1
+          }
+          refresh() {
+            echo "refresh at $(date -u +%T)"
+            run_and_wait public_daily.yml || echo "::warning title=public_clock::public_daily problem"
+            run_and_wait site_public.yml -f target=main -f deploy=true || echo "::warning title=public_clock::site_public problem"
+            echo "done at $(date -u +%T)"
+          }
+          first=${TARGETS%% *}; last=${TARGETS##* }
+          start=$(date -u +%s)
+          if [ "$start" -lt "$(at "$OPENS")" ] || [ "$start" -gt "$(at "$last")" ]; then
+            echo "outside the window, nothing to do"; exit 0
+          fi
+          if [ "$start" -gt "$(at "$first")" ]; then refresh; fi    # late arrival or takeover: catch up now
+          for t in $TARGETS; do
+            left=$(( $(at "$t") - $(date -u +%s) ))
+            if [ "$left" -le 0 ]; then continue; fi
+            sleep "$left"
+            refresh
+          done
