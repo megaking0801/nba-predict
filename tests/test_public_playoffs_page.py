@@ -42,6 +42,7 @@ def test_page_copy_and_seed_source():
     assert f"賽程資料更新：{d.month}/{d.day}" in t
     assert d == dt.date(2026, 12, 16)                    # ET date of the data (fetched 14:30Z)
     assert "隨機浮動" in t and "隨機" in t and "破同分" in t
+    assert "球季前段" in t and "實際約 88% 進季後賽" in t   # known early-season limit, stated on the page
     assert "每場比賽頁面" in t                             # separate from the per-game predictions
     assert p.crumbs == [("首頁", "/"), ("季後賽", None)] and p.lastmod == d
     assert "%" not in p.description and p.indexable

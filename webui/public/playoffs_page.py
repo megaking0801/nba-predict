@@ -111,6 +111,8 @@ def playoffs_page(v: View, odds: Dict[str, TeamOdds], schedule_updated: dt.date)
             + _notes(odds) + _tiles(odds)
             + _conf_table(EAST, odds) + _conf_table(WEST, odds)
             + '<p class="fn">模擬時每隊評分會隨機浮動，幅度依過去球季的評分變化估計；浮動以最近一場完賽後的 Elo 評分為中心，不隨模擬中的比賽結果調整，也未逐項計入傷兵與交易。</p>'
+            # measured in docs/handoff/2026-12-23-playoff-calibration-result.md §2
+            '<p class="fn">球季前段，強隊進季後賽的機率容易偏高：過去 9 季在打完 20% 與 35% 賽程時，預測 80% 以上的球隊平均為 95%，實際約 88% 進季後賽。</p>'
             '<p class="fn">例行賽結束時同勝率的名次以隨機順序排列，未套用官方破同分規則，邊緣球隊的進季後賽機率可能有些落差。</p>'
             '<p class="fn">這裡的機率依 Elo 評分模擬，與每場比賽頁面上目前啟用模型的勝率預測是分開的兩套算法，數字不一定一致。</p>'
             '<p class="fn">機率低於 1% 顯示為 &lt;1%，高於 99% 顯示為 &gt;99%；表中機率四捨五入至整數，各欄加總可能不等於 100%。</p>')
