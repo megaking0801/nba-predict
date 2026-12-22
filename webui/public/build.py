@@ -110,6 +110,7 @@ def write_site(pages: List[seo.Page], out: Path) -> None:
     _write(out, "sitemap.xml", seo.sitemap_xml(pages))
     _write(out, "robots.txt", seo.robots_txt())
     _write(out, "_headers", seo.headers_txt())
+    _write(out, f"{site.INDEXNOW_KEY}.txt", site.INDEXNOW_KEY)
     for rel in STATIC_FILES:
         dst = out / "static" / rel
         dst.parent.mkdir(parents=True, exist_ok=True)

@@ -77,6 +77,20 @@ jobs:
           print("data_age_hours=%s" % ("9999" if age is None else age))
           PY
 
+      # Compares page hashes with the live site, so it must run before the deploy. IndexNow is optional:
+      # none of its steps may stop a deploy.
+      - name: List changed URLs for IndexNow
+        continue-on-error: true
+        run: python scripts/indexnow_payload.py --site site_public --out indexnow/indexnow.json
+
+      - name: Upload IndexNow payload
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: indexnow
+          path: indexnow
+          retention-days: 1
+
       - name: Upload site artifact
         uses: actions/upload-artifact@v4
         with:
@@ -125,6 +139,28 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.174.0"
           command: pages deploy site_public --project-name=allcorrectlearn-predict --branch=${{ env.TARGET_BRANCH }} --commit-dirty=true
+
+      - name: Download IndexNow payload
+        if: ${{ env.TARGET_BRANCH == 'main' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: indexnow
+          path: indexnow
+
+      # Tells Bing and other IndexNow engines which pages changed. The site is already live: only warn on failure.
+      - name: Notify IndexNow
+        if: ${{ env.TARGET_BRANCH == 'main' }}
+        continue-on-error: true
+        run: |
+          n=$(jq '.urlList | length' indexnow/indexnow.json)
+          echo "changed URLs: $n"
+          if [ "$n" -eq 0 ]; then exit 0; fi
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 -X POST \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            --data-binary @indexnow/indexnow.json https://api.indexnow.org/indexnow) || code=000
+          echo "IndexNow HTTP $code"
+          case "$code" in 200|202) ;; *) echo "::warning title=IndexNow::submission returned HTTP $code" ;; esac
 
   # Alarm only; does not block the deploy. A stale site is already live, so failing the build
   # would only stop fixes from shipping.
