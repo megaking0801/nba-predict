@@ -30,7 +30,9 @@ RECORD_DAYS = 30
 
 PRIVACY_UPDATED = "2026-12-17"
 # lastmod for the static pages (about / privacy / contact): their text changes by hand, not per build
-STATIC_PAGES_UPDATED = dt.date(2026, 12, 18)
+STATIC_PAGES_UPDATED = dt.date(2026, 12, 23)
+# shown on /contact/; the owner chose to publish this address (2026-12-23)
+CONTACT_EMAIL = "king9008010302@gmail.com"
 
 # Third-party snippets. Empty string = nothing is emitted anywhere (head, privacy page).
 # GA_MEASUREMENT_ID: GA4 id such as "G-XXXXXXXXXX" (public information). Filled in only after the

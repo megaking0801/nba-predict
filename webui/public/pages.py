@@ -608,7 +608,9 @@ def static_pages(has_record: bool = False) -> List[seo.Page]:
                    "<p>日後若加入網站流量分析或廣告，會先更新本頁，說明蒐集的內容、cookie、第三方與停用方式。</p>"
                    '<p>有問題請見<a href="/contact/">聯絡頁</a>。</p>')
         privacy_desc = f"{n}的隱私權說明：目前不使用追蹤碼與廣告。"
-    contact = ("<h1>聯絡</h1><p>聯絡方式（聯絡表單或專用信箱）準備中，開放後會公布在這一頁。</p>")
+    mail = esc(site.CONTACT_EMAIL)
+    contact = (f'<h1>聯絡</h1><p>有問題或建議，請寄信到<a href="mailto:{mail}">{mail}</a>。</p>'
+               "<p>回報資料錯誤時，請附上頁面網址，並說明哪裡不對，方便我們查證。</p>")
     nf = ('<h1>找不到這個頁面</h1><p>網址可能已變更。請回到<a href="/">首頁</a>，'
           '或前往<a href="/methodology/">預測方法</a>。</p>')
     return [

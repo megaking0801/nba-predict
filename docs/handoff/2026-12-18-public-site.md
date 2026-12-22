@@ -54,7 +54,7 @@
 - 2026-12-18 上線後奪冠機率：馬刺 34%、塞爾提克 25%、火箭 8%、尼克 7%、灰狼 7%。
 
 ## 7. 待辦
-- **需要使用者提供**：聯絡用 email（聯絡頁）。
+- 聯絡頁信箱：`site.CONTACT_EMAIL`（2026-12-23 使用者指定公開）。
 - AdSense（2026-12-23）：帳號已建立，發布商 ID 在 `site.ADSENSE_PUBLISHER_ID`，網站登記為主網域 `allcorrectlearn.com`（申請不收子網域）。2026-12-23 擁有權驗證通過並已送審，狀態「正在接受審查」。
   - 擁有權驗證用 `https://allcorrectlearn.com/ads.txt`（主站是另一個 private repo，已上線，不要移除），主站不放廣告碼。
   - 廣告碼與隱私權頁的廣告段落已寫好，由 `site.ADS_LIVE` 一起開關，目前是 False。核准、且使用者選好廣告版位（先做 3 個候選）後才打開，同一個 commit 更新 `PRIVACY_UPDATED`。
