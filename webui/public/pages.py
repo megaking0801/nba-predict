@@ -578,18 +578,29 @@ def static_pages(has_record: bool = False) -> List[seo.Page]:
              "<h2>聲明</h2>"
              f"<p>{esc(site.FOOTER_DISCLAIMER)}</p>"
              "<p>這裡的內容是資料預測，只供參考，並非金錢建議。</p>")
+    if site.ADS_LIVE and not site.GA_MEASUREMENT_ID:
+        raise ValueError("ADS_LIVE needs the Google Analytics privacy text; there is no ads-only version")
+    ads_intro, ads_section = "不放廣告", ""
+    if site.ADS_LIVE:
+        ads_intro = "並顯示 Google AdSense 廣告"
+        ads_section = (
+            "<h2>廣告</h2><p>本站使用 Google AdSense 顯示廣告。Google 與其他第三方廠商會使用 cookie，"
+            "依你先前造訪本站或其他網站的紀錄放送廣告。</p>"
+            '<p>可到 Google 的<a href="https://myadcenter.google.com/">我的廣告中心</a>關閉個人化廣告，'
+            '或到<a href="https://www.aboutads.info/choices/">aboutads.info</a>停用部分第三方廠商的個人化廣告 cookie。</p>')
     if site.GA_MEASUREMENT_ID:
         privacy = (f"<h1>隱私權說明</h1><p>更新日期：{esc(site.PRIVACY_UPDATED)}。</p>"
-                   f"<p>{esc(n)}使用 Google Analytics 4 統計網站流量，不放廣告；網站本身不要求註冊。</p>"
+                   f"<p>{esc(n)}使用 Google Analytics 4 統計網站流量，{ads_intro}；網站本身不要求註冊。</p>"
                    "<h2>蒐集的項目</h2><p>瀏覽的頁面、造訪時間、裝置與瀏覽器類型、大致地區，以及用來區分不同訪客的識別碼；"
                    "不蒐集姓名、電子郵件等能直接辨識個人的資料。</p>"
                    "<h2>cookie</h2><p>Google Analytics 會在瀏覽器設定 cookie（_ga 與 _ga_ 開頭的 cookie），"
                    "用來辨識回訪的瀏覽器。</p>"
+                   + ads_section +
                    "<h2>第三方</h2><p>資料由 Google 處理，處理方式依 Google 的隱私權政策。</p>"
                    "<h2>停用方式</h2><p>可在瀏覽器關閉或清除 cookie，或安裝 Google 提供的 Analytics 停用外掛程式。</p>"
                    "<h2>保留期限</h2><p>流量資料依 Google Analytics 後台設定的保留期限自動刪除。</p>"
                    '<h2>聯絡</h2><p>有問題請見<a href="/contact/">聯絡頁</a>。</p>')
-        privacy_desc = f"{n}的隱私權說明：使用 Google Analytics 4 統計流量，說明 cookie、第三方與停用方式。"
+        privacy_desc = f"{n}的隱私權說明：使用 Google Analytics 4 統計流量{'與 Google AdSense 廣告' if site.ADS_LIVE else ''}，說明 cookie、第三方與停用方式。"
     else:
         privacy = (f"<h1>隱私權說明</h1><p>更新日期：{esc(site.PRIVACY_UPDATED)}。</p>"
                    f"<p>{esc(n)}目前不使用追蹤碼，也不放廣告；網站本身不要求註冊，也不主動蒐集個人資料。"

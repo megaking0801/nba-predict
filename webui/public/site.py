@@ -36,5 +36,10 @@ STATIC_PAGES_UPDATED = dt.date(2026, 12, 18)
 # GA_MEASUREMENT_ID: GA4 id such as "G-XXXXXXXXXX" (public information). Filled in only after the
 #   user supplies it and the privacy text has been confirmed (plan stage E, section 6).
 # GSC_VERIFICATION_TOKEN: the `content` of Search Console's HTML-tag verification meta.
+# ADSENSE_PUBLISHER_ID: public information, served in /ads.txt.
+# ADS_LIVE: False = no ad script anywhere and the privacy page says so. Set to True only after AdSense has approved
+#   the site and the owner has chosen the ad layout; set PRIVACY_UPDATED to that day in the same commit.
 GA_MEASUREMENT_ID = "G-L0D695DMGC"
+ADSENSE_PUBLISHER_ID = "pub-7894988609961216"
+ADS_LIVE = False
 GSC_VERIFICATION_TOKEN = "n8qJ7ZPKeo4g77TgjrHC9frSC2AC0A-GJ1ARCj1rSws"

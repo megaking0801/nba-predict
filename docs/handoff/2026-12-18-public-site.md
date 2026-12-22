@@ -54,7 +54,10 @@
 - 2026-12-18 上線後奪冠機率：馬刺 34%、塞爾提克 25%、火箭 8%、尼克 7%、灰狼 7%。
 
 ## 7. 待辦
-- **需要使用者提供**：聯絡用 email（聯絡頁）；AdSense 發布商 ID（之後加廣告碼、`ads.txt`、更新隱私權頁）。
+- **需要使用者提供**：聯絡用 email（聯絡頁）。
+- AdSense（2026-12-23）：帳號已建立，發布商 ID 在 `site.ADSENSE_PUBLISHER_ID`，網站登記為主網域 `allcorrectlearn.com`（申請不收子網域），狀態「需要審查」。
+  - 擁有權驗證選 `ads.txt`：要放在 `https://allcorrectlearn.com/ads.txt`（主站是另一個 private repo），主站不放廣告碼。
+  - 廣告碼與隱私權頁的廣告段落已寫好，由 `site.ADS_LIVE` 一起開關，目前是 False。核准、且使用者選好廣告版位（先做 3 個候選）後才打開，同一個 commit 更新 `PRIVACY_UPDATED`。
 - IndexNow 已於 2026-12-23 實作（`scripts/indexnow_payload.py`、`site_public.yml`），push 到 main 後第一次部署才會生效。季後賽不確定性結構已於 2026-12-23 測過，不改（見 §6）。
 - 每天台北 8:00 有一個只存在該 session 的 cron（job a7dbc92d）戳 session，換電腦不會跟著走，也不需要。
 

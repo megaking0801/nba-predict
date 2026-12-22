@@ -110,6 +110,8 @@ def write_site(pages: List[seo.Page], out: Path) -> None:
     _write(out, "sitemap.xml", seo.sitemap_xml(pages))
     _write(out, "robots.txt", seo.robots_txt())
     _write(out, "_headers", seo.headers_txt())
+    if site.ADSENSE_PUBLISHER_ID:
+        _write(out, "ads.txt", seo.ads_txt())
     _write(out, f"{site.INDEXNOW_KEY}.txt", site.INDEXNOW_KEY)
     for rel in STATIC_FILES:
         dst = out / "static" / rel

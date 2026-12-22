@@ -67,6 +67,7 @@ def site_ld() -> List[dict]:
 
 
 _GA_ID = re.compile(r"^G-[A-Z0-9]{6,12}$")
+_ADSENSE_ID = re.compile(r"^pub-[0-9]{16}$")
 _GSC_TOKEN = re.compile(r"^[A-Za-z0-9_-]{20,100}$")
 
 
@@ -88,6 +89,24 @@ def ga_snippet() -> str:
     return (f'<script async src="https://www.googletagmanager.com/gtag/js?id={gid}"></script>\n'
             "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
             f"gtag('js',new Date());gtag('config', '{gid}');</script>")
+
+
+def _adsense_id() -> str:
+    if not _ADSENSE_ID.match(site.ADSENSE_PUBLISHER_ID):
+        raise ValueError("ADSENSE_PUBLISHER_ID must look like pub- and 16 digits")
+    return site.ADSENSE_PUBLISHER_ID
+
+
+def ads_txt() -> str:
+    """The line AdSense asks for (f08c47fec0942fa0 is Google's own fixed id)."""
+    return f"google.com, {_adsense_id()}, DIRECT, f08c47fec0942fa0\n"
+
+
+def adsense_snippet() -> str:
+    if not site.ADS_LIVE:
+        return ""
+    return ('<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'
+            f'?client=ca-{_adsense_id()}" crossorigin="anonymous"></script>')
 
 
 def headers_txt() -> str:
@@ -127,7 +146,7 @@ def head(page: Page) -> str:
     if bc:
         lds = lds + [bc]
     parts += [jsonld_script(x) for x in lds]
-    parts += [x for x in (gsc_meta(), ga_snippet()) if x]
+    parts += [x for x in (gsc_meta(), ga_snippet(), adsense_snippet()) if x]
     return "\n".join(parts)
 
 
