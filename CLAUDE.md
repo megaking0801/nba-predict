@@ -1,6 +1,8 @@
 # NBA 勝負預測
 
-球迷向的 NBA 預測網站（Streamlit + Supabase Postgres）。模型預測主客場分差，再換算成勝率、讓分過盤機率與大小分估計。
+球迷向的 NBA 預測網站，資料放 Supabase Postgres。目前有兩套互相隔離的流程：
+- **公開站**「NBA勝負預報」https://predict.allcorrectlearn.com ：主要產品。只用 balldontlie 免費方案，只預測勝負，不碰盤口與傷兵。
+- **研究站**（Streamlit＋舊靜態站）：ESPN 資料，模型預測主客場分差，再換算成勝率、讓分過盤機率與大小分估計。
 定位是數據預測與娛樂，**不是投注建議**。高命中率不等於能獲利，介面與文案要維持這個誠實立場。
 
 <!-- 維護筆記：本檔目標 200 行內，只放「讀程式碼猜不到」的內容。改完用 /doctor prompt-audit 檢查矛盾與過期內容。 -->
@@ -15,6 +17,8 @@ python -m jobs.config                # 印出全部參數與 CONFIG_HASH
 python -m jobs.evaluate              # walk-forward 評估 + ATS 回測（只讀，但需要 DB 連線）
 python -m jobs.diagnose              # DB 狀態體檢（只讀，需要 DB 連線）
 python -m webui.build_site --out site  # 從 DB 產生靜態網站到 site/（只讀連線，需要 DB 連線；site/ 不提交）
+python -m webui.public.build --out site_public  # 從 DB 產生公開站（只讀連線，需要 DB 連線；site_public/ 不提交）
+python scripts/preview_public_site.py  # 不用 DB，用假資料產生公開站預覽到 data_local/site-public-preview/
 python scripts/preview_site.py         # 不用 DB，用 tests/fakes 的假資料產生靜態站預覽（淺色、強制深色）到 data_local/site-preview/
 python -m jobs.feature_ablation --experiment data_scope|context|four_factor  # 特徵／資料範圍的配對 walk-forward 比較（只讀連線，需要 DB 連線）
 python -m jobs.market_layer --report baseline|clv|residual  # P5.0：盤口本身的基準與預測當下線對收盤線的差（只讀連線，需要 DB 連線）
@@ -24,10 +28,18 @@ python -m jobs.market_bias --out docs/handoff/market-bias-c1.json  # C1：盤口
 python -m jobs.family_search --out docs/handoff/family-search.json  # 事前登記的特徵族群搜尋（目標＝對盤口殘差；BH 篩選、Bonferroni 驗證、雜訊族群作廢規則；只讀連線）
 python -m jobs.quality --all           # 資料品質檢查（只讀連線，需要 DB 連線）；--since 7d 只看基準線之後的新資料；--verify-flags 驗證旗標 SQL
 ```
-會寫入 DB 的 job（`schema`、`ingest_*`、`backfill`、`settle`、`snapshot_*`、`predict_daily`、`predict_history`、`train`、`calibrate`、`run_daily`）
+公開站會寫入 DB 的 job（`run_public`、`ingest_bdl`、`predict_bdl`、`settle_bdl`、`train_sc`、`g1b_check`）由 `public_daily.yml`、`public_weekly.yml` 執行，同樣不在本機跑；`backtest_bdl`（重建回測表）與 `sc_confirm --confirm`（不可逆）也會寫入，只在使用者同意時手動跑；`train_sc --dry-run` 與 `g1b_check --dry-run` 不寫入。
+研究站會寫入 DB 的 job（`schema`、`ingest_*`、`backfill`、`settle`、`snapshot_*`、`predict_daily`、`predict_history`、`train`、`calibrate`、`run_daily`）
 平常由 GitHub Actions `daily_nba.yml` 排程執行，不在本機跑。
 
-## 架構
+## 架構：公開站
+細節、排程、設計規則見 `docs/handoff/2026-12-18-public-site.md`。
+- `jobs/run_public.py`：`ingest_bdl` → `settle_bdl` → `predict_bdl`。模型由 `train_sc` 訓練，特徵在 `score_features.py`，DDL 在 `bdl_schema.py`（刻意不放進 `jobs/schema.py`）。只碰 `public.bdl_*`。
+- `webui/public/`：`queries.py`（唯一的 SQL）→ `pages.py` 等頁面模組 → `build.py`。不准 import 研究站的程式，由 `tests/test_public_isolation.py` 檢查。
+- `site_public.yml`：建置並部署到 Cloudflare Pages；部署到 main 後用 IndexNow 通知 Bing 有變動的網址（`scripts/indexnow_payload.py` 比對線上 `/indexnow-state.json` 的頁面雜湊；失敗只警告，不擋部署）。`site.INDEXNOW_KEY` 本來就是公開的，不是密鑰。
+- Cloudflare 會擋 Python `urllib` 預設的 User-Agent（403），程式抓自己的網站要自訂。
+
+## 架構：研究站
 - `auto_nba_predict.py`：Streamlit 前端外殼，只讀 DB（`v_app_board` 等），不在前端跑模型。渲染與 SQL 已抽到 `webui/`。
 - `webui/`：`render.py`（純 HTML 渲染，不 import streamlit、不查 DB）、`queries.py`（只含 SELECT）、`build_site.py`（產生靜態站）。
   靜態站由 `.github/workflows/site.yml` 部署到 GitHub Pages（`daily_nba` 完成後、手動、或 `webui/**` 等路徑變動時觸發）。
@@ -46,6 +58,7 @@ python -m jobs.quality --all           # 資料品質檢查（只讀連線，需
 - workflow 設 `PAPER_MODE=1`：模型證明贏得了市場（P5）之前，預測一律記為 paper。
 - `track_record()` 每場只算一次（`DISTINCT ON`，優先取開賽前最後一筆；是偏好不是過濾，回填的歷史預測才不會歸零）。
 - 模型通過 `evaluate.py` 的 gates 才會啟用；訓練列數低於 `MIN_TRAIN_ROWS` 時不訓練。
+  品質 gates 沒過時 `jobs.train` 以代碼 3 結束，`daily_nba.yml` 只顯示警告並跳過 `calibrate`（它一執行就會啟用新校準器，不看警示）；缺隊伍資料或程式出錯是代碼 1，會亮紅燈。
 
 ## 不能違反的規則
 **特徵與模型**
@@ -67,7 +80,7 @@ python -m jobs.quality --all           # 資料品質檢查（只讀連線，需
 - Streamlit 頁面輸出由 `tests/test_streamlit_golden.py` 的整頁 golden 鎖住；改渲染時 golden 不可因搬動而變，要改就是刻意的行為變更並說明。
 - 抓取成本高（要連網路或花時間）的衍生資料，存成 `.gz` 放 `data/`，在**資料 repo**（`data/` 本身是 nba-predict-data 的 clone）commit 並 push，不放 `data_local/`、不進程式 repo（程式 repo 是 public）。
   換電腦 `setup.sh` 會自動帶下來，不用重抓。`jobs/playbook.py` 看副檔名讀寫 gzip，可續跑。單檔壓縮後超過約 10 MB 先問使用者。`data_local/` 只放暫存或含密鑰的東西。
-- 新的資料來源用 ESPN。stats.nba.com 會擋 GitHub runner 與非美國 IP。
+- 研究站的新資料來源用 ESPN；公開站只用 balldontlie 免費方案，不加要付費的來源。stats.nba.com 會擋 GitHub runner 與非美國 IP。
 
 **安全與營運**
 - 不讀、不印、不 commit `.streamlit/secrets.toml`（已在 `.gitignore` 與 `settings.json` 的 deny）。
