@@ -1,0 +1,2 @@
+# Check out LF everywhere: tests hash source files, and bash scripts need LF on Windows too.
+* text=auto eol=lf

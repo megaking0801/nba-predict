@@ -27,36 +27,48 @@ else
   exit 1
 fi
 
+# Run each candidate instead of only looking it up: on Windows `python3` is often a
+# Microsoft Store stub that exists but does not run, and `python` has no version in its name.
 find_python() {
-  for p in python3.13 python3.12 python3.11 python3.10; do
-    if command -v "$p" >/dev/null 2>&1; then command -v "$p"; return 0; fi
+  for p in python3.13 python3.12 python3.11 python3.10 python3 python; do
+    if "$p" -c 'import sys; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1; then
+      command -v "$p"; return 0
+    fi
   done
   return 1
 }
 
+# Windows venvs keep their executables in Scripts/, every other platform in bin/.
+venv_bin() {
+  if [ -d "$1/Scripts" ]; then echo "$1/Scripts"; else echo "$1/bin"; fi
+}
+
 # --- 1. venv ---------------------------------------------------------------
-if [ ! -x "$VENV/bin/python" ]; then
+if [ ! -x "$(venv_bin "$VENV")/python" ]; then
   if PY=$(find_python); then
     echo "[setup] using $PY"
     "$PY" -m venv "$VENV"
   else
     echo "[setup] no Python >= 3.10 found; installing 3.11 with uv (in .venv-uv/)"
     python3 -m venv "$ROOT/.venv-uv"
-    "$ROOT/.venv-uv/bin/pip" install -q uv
-    "$ROOT/.venv-uv/bin/uv" python install 3.11
-    "$ROOT/.venv-uv/bin/uv" venv --python 3.11 "$VENV"
+    UV_BIN=$(venv_bin "$ROOT/.venv-uv")
+    "$UV_BIN/python" -m pip install -q uv
+    "$UV_BIN/uv" python install 3.11
+    "$UV_BIN/uv" venv --python 3.11 "$VENV"
   fi
 fi
-if [ -x "$ROOT/.venv-uv/bin/uv" ]; then
-  "$ROOT/.venv-uv/bin/uv" pip install --python "$VENV/bin/python" -q -r requirements.txt pytest
+PYTHON="$(venv_bin "$VENV")/python"
+UV="$(venv_bin "$ROOT/.venv-uv")/uv"
+if [ -x "$UV" ]; then
+  "$UV" pip install --python "$PYTHON" -q -r requirements.txt pytest
 else
-  "$VENV/bin/python" -m pip install -q -r requirements.txt pytest
+  "$PYTHON" -m pip install -q -r requirements.txt pytest
 fi
-echo "[setup] environment ready: $("$VENV/bin/python" --version)"
+echo "[setup] environment ready: $("$PYTHON" --version)"
 
 # --- 2. DATABASE_URL -------------------------------------------------------
 check_db() {
-  "$VENV/bin/python" - <<'EOF'
+  "$PYTHON" - <<'EOF'
 import sys, tomllib
 import psycopg2
 try:
@@ -83,7 +95,8 @@ else
   echo
   mkdir -p "$ROOT/.streamlit"
   # URL-encode the password and write the file without echoing either value.
-  URI="$URI" PW="$PW" "$VENV/bin/python" - <<'EOF'
+  # MSYS2_ENV_CONV_EXCL stops Git Bash from rewriting values that look like paths (e.g. "/abc").
+  MSYS2_ENV_CONV_EXCL="URI;PW" URI="$URI" PW="$PW" "$PYTHON" - <<'EOF'
 import os, sys
 from urllib.parse import quote
 uri, pw = os.environ["URI"].strip(), os.environ["PW"]
@@ -102,7 +115,7 @@ fi
 
 # --- 3. tests (optional) ---------------------------------------------------
 if [ "${1:-}" = "--with-tests" ]; then
-  "$VENV/bin/python" -m pytest tests -q -p no:cacheprovider
+  "$PYTHON" -m pytest tests -q -p no:cacheprovider
 fi
 
 echo "[setup] done. Run read-only jobs with: scripts/run.sh jobs.playbook totals"

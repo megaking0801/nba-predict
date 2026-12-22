@@ -252,8 +252,9 @@ def test_internal_links_and_canonicals(tmp_path):
 
 def test_check_site_detects_broken_link(tmp_path):
     s = make(F.scenario("sc"), tmp_path)
-    (s.out / "about" / "index.html").write_text(
-        (s.out / "about" / "index.html").read_text().replace("</main>", '<a href="/nope/">x</a></main>'))
+    about = s.out / "about" / "index.html"
+    about.write_text(about.read_text(encoding="utf-8").replace("</main>", '<a href="/nope/">x</a></main>'),
+                     encoding="utf-8")
     assert any("/nope/" in e for e in build.check_site(s.out))
 
 

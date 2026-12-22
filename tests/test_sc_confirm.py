@@ -251,11 +251,11 @@ def test_print_criteria_hash_needs_no_db(capsys):
 
 def test_confirm_through_is_literal_2026_12_15():
     assert config.SC_CONFIRM_THROUGH == dt.date(2026, 12, 15)
-    tree = ast.parse((ROOT / "jobs" / "config.py").read_text())
+    tree = ast.parse((ROOT / "jobs" / "config.py").read_text(encoding="utf-8"))
     node = next(n for n in tree.body if isinstance(n, ast.Assign)
                 and getattr(n.targets[0], "id", "") == "SC_CONFIRM_THROUGH")
     assert [a.value for a in node.value.args] == [2026, 12, 15]                # literal, not computed
-    src = (ROOT / "jobs" / "sc_confirm.py").read_text()
+    src = (ROOT / "jobs" / "sc_confirm.py").read_text(encoding="utf-8")
     assert "--through" not in src and "--date" not in src and "--seasons" not in src
 
 
