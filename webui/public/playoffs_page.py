@@ -105,7 +105,7 @@ def _conf_table(conf: str, odds: Dict[str, TeamOdds]) -> str:
 
 def playoffs_page(v: View, odds: Dict[str, TeamOdds], schedule_updated: dt.date) -> seo.Page:
     crumbs = [("首頁", "/"), ("季後賽", None)]
-    body = (breadcrumb(*crumbs) + "<h1>季後賽與奪冠機率</h1>"
+    body = (breadcrumb(*crumbs) + f"<h1>NBA 季後賽與奪冠機率 {esc(v.current_season)}</h1>"
             f'<p class="meta">依 Elo 模擬 {N_SIMS:,} 次剩餘賽程。賽程資料更新：'
             f'<span class="n">{schedule_updated.month}/{schedule_updated.day}</span>（美東）</p>'
             + _notes(odds) + _tiles(odds)
@@ -116,6 +116,6 @@ def playoffs_page(v: View, odds: Dict[str, TeamOdds], schedule_updated: dt.date)
             '<p class="fn">例行賽結束時同勝率的名次以隨機順序排列，未套用官方破同分規則，邊緣球隊的進季後賽機率可能有些落差。</p>'
             '<p class="fn">這裡的機率依 Elo 評分模擬，與每場比賽頁面上目前啟用模型的勝率預測是分開的兩套算法，數字不一定一致。</p>'
             '<p class="fn">機率低於 1% 顯示為 &lt;1%，高於 99% 顯示為 &gt;99%；表中機率四捨五入至整數，各欄加總可能不等於 100%。</p>')
-    return seo.Page(PLAYOFFS_PATH, f"季後賽與奪冠機率｜{site.SITE_NAME}",
+    return seo.Page(PLAYOFFS_PATH, f"NBA 季後賽機率與奪冠機率 {v.current_season}｜{site.SITE_NAME}",
                     f"依 Elo 評分模擬 {N_SIMS:,} 次剩餘例行賽程，列出 NBA 30 隊的預期勝場、進季後賽、晉級各輪與奪冠機率。",
                     body, lastmod=schedule_updated, crumbs=crumbs)
