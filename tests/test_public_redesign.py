@@ -57,11 +57,11 @@ def test_badge_text_contrast_all_30_teams():
         badge_colors("XXX")                                  # unknown abbreviation is an error
 
 
-def test_home_hero_has_feature_tile_and_record_card_inside_wrap(tmp_path):
+def test_home_band_has_the_watch_tile_and_record_card_inside_wrap(tmp_path):
     h = make(F.scenario("sc"), tmp_path).page("/")
     assert re.search(r'<main id="main"><section class="band"><div class="wrap">', h)
     band = re.search(r'<section class="band">.*?</section>', h, re.S).group(0)
-    assert "<h1>" in band and 'class="track top"' in band and '<div class="hero">' in band
+    assert "<h1>" in band and 'class="track top"' in band and '<article class="duel' in band
     assert 'class="rec"' in band and "近 30 天賽前預測" in band and "每一場都公開記錄" in band
     # small sample (2 scored games): no rate in the card, like the record section
     assert "猜中勝隊率" not in band
@@ -152,7 +152,8 @@ def test_coin_flip_row_is_neutral_and_says_so():
     row = render.game_row("BOS", "WAS", p_home=0.51, pred_margin=0.3, time_txt="08:00")
     assert "勢均力敵" in row and 'class="dog"' in row and 'class="fav"' not in row
     assert row.count("team a eq") == 1 and row.count("team h eq") == 1 and "dim" not in row
-    assert 'class="track top"' not in render.game_row("BOS", "WAS", p_home=0.51, top=True)
+    assert 'class="track top"' in render.track_html(0.6, "a", "h", True)
+    assert 'class="track top"' not in render.track_html(0.51, "a", "h", True)
 
 
 def test_track_favours_the_higher_side_and_has_tick_and_label():
@@ -188,7 +189,7 @@ def test_no_highlight_when_every_game_has_started(tmp_path):
         if r["bdl_id"] == F.G_TODAY:
             r["game_status"] = "live"
     h = make(db, tmp_path).page("/")
-    assert 'class="track top"' not in h and "勝率差距最大" not in h and "row top" not in h
+    assert 'class="track top"' not in h and 'class="duel' not in h
 
 
 def test_stale_scheduled_game_past_tipoff_is_not_top(tmp_path):
@@ -201,7 +202,8 @@ def test_stale_scheduled_game_past_tipoff_is_not_top(tmp_path):
 # ---------------------------------------------------------------- F1 one date basis
 def test_headline_count_matches_the_group_it_names(tmp_path):
     h = make(F.scenario("sc"), tmp_path).page("/")
-    n = int(re.search(r"明天 (\d+) 場", re.sub(r"<[^>]+>", "", re.search(r"<h1>(.*?)</h1>", h, re.S).group(1))).group(1))
+    m = re.search(r"明天共 (\d+) 場", re.sub(r"<[^>]+>", "", re.search(r'<p class="when">.*?</p>', h, re.S).group(0)))
+    n = int(m.group(1)) if m else 1                       # a single game says so in the headline instead
     day_block = h.split('<h3 class="day">12/17（四）</h3>')[1].split('<h3 class="day">')[0]
     assert day_block.count('<article class="row') == n
     assert "時間皆為台北時間" in h

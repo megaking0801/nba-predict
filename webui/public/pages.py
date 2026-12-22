@@ -11,7 +11,7 @@ from webui.public import blurb, seo, site, usmap
 from webui.public.context import Context
 from webui.public.elo import elo_series
 from webui.public.model import BtRow, Game, LiveGame, View
-from webui.public.render import (BAND_END, badge_html, breadcrumb, coin_flip, esc, fmt_day, fmt_pct, fmt_taipei_stamp, fmt_tipoff, game_row, margin_text, note_list,
+from webui.public.render import (BAND_END, badge_html, breadcrumb, esc, fmt_day, fmt_pct, fmt_taipei_stamp, fmt_tipoff, game_row, margin_text, note_list,
                                  sparkline, split_pct, table, team_link, team_name)
 from webui.public.playoffs import has_remaining
 from webui.public.stats import (always_home_hit, et_date, h2h, last_n, metrics, record, taipei,
@@ -44,25 +44,22 @@ def _score_cell(g: Game) -> str:
 # ---------------------------------------------------------------- home
 NO_PRED_NOTE = "賽季初期資料累積中，暫不提供預測"
 HOME_FACTS = 2
-TOP_TAG = "勝率差距最大"
 
 
 def _clock(g: Game) -> Optional[str]:
     return fmt_tipoff(g.tipoff_utc).split("）")[-1] if g.tipoff_utc else None
 
 
-def _game_row(g: Game, lg: Optional[LiveGame], linked: bool, mode: str, ctx: Optional[Context],
-              top: bool = False, time_txt: Optional[str] = "", tag: str = "") -> str:
-    if time_txt == "":
-        time_txt = _clock(g)
+def _game_row(g: Game, lg: Optional[LiveGame], linked: bool, mode: str, ctx: Optional[Context]) -> str:
+    time_txt = _clock(g)
     state = STATUS_ZH.get(g.status, "")
     score = _score_cell(g) if g.status in ("live", "final") else None
     link = game_path(g) if linked else None
     facts = ctx.facts(g)[:HOME_FACTS] if ctx else []
     if lg is not None and mode != "none" and lg.pred.eligible:
         return game_row(g.home, g.away, p_home=lg.pred.p_home_win, pred_margin=lg.pred.pred_margin,
-                        time_txt=time_txt, link=link, top=top, score=score, verdict=_verdict(lg), state=state,
-                        facts=facts, tag=tag)
+                        time_txt=time_txt, link=link, score=score, verdict=_verdict(lg), state=state,
+                        facts=facts)
     note = NO_PRED_NOTE if (lg is not None and mode != "none") else ""
     return game_row(g.home, g.away, time_txt=time_txt, link=link, score=score, state=state, note=note,
                     facts=facts)
@@ -86,24 +83,6 @@ def _focus_day(games: List[Game], v: View) -> Optional[dt.date]:
     return today if today in days else min(days)
 
 
-def _top_game(games: List[Game], live_by_id: Dict[int, LiveGame], v: View, day: Optional[dt.date]):
-    """Among games of `day` that have not started, the eligible prediction furthest from 50%; a coin flip
-    (under 3 points from 50%) is never the finding. Ties go to the earlier tip-off."""
-    if v.mode == "none" or day is None:
-        return None
-    best, best_dev = None, 0
-    for g in sorted(games, key=lambda x: (x.tipoff_utc is None, x.tipoff_utc, x.bdl_id)):
-        lg = live_by_id.get(g.bdl_id)
-        if lg is None or not lg.pred.eligible or not _unstarted(g, v.now_utc) or _day(g) != day:
-            continue
-        if coin_flip(lg.pred.p_home_win):
-            continue
-        dev = abs(split_pct(lg.pred.p_home_win)[0] - 50)
-        if dev > best_dev:
-            best, best_dev = lg, dev
-    return best
-
-
 def _day_word(day: dt.date, v: View) -> str:
     today = taipei(v.now_utc).date()
     if day == today:
@@ -113,21 +92,15 @@ def _day_word(day: dt.date, v: View) -> str:
     return fmt_day(day)
 
 
-def _finding(v: View, games: List[Game], day: Optional[dt.date], top: Optional[LiveGame]) -> str:
-    """The headline count is the number of games in the group it names (same Taipei-day basis as the list)."""
+def _plain_headline(v: View, games: List[Game], day: Optional[dt.date]) -> str:
+    """The headline when no game can be singled out. The count is the number of games in the group it names
+    (same Taipei-day basis as the list)."""
     if day is None:
         tbd = sum(1 for g in games if g.tipoff_utc is None)
         return (f'<span class="n">{tbd}</span> 場比賽的開賽時間未定' if tbd
                 else "今明兩個比賽日沒有已排定的比賽")
     n = sum(1 for g in games if g.tipoff_utc and _day(g) == day)
-    word = esc(_day_word(day, v))
-    if top is None:
-        return f'{word} <span class="n">{n}</span> 場比賽'
-    ph, pa = split_pct(top.pred.p_home_win)
-    home_fav = ph > 50
-    name = team_name(top.game.home if home_fav else top.game.away)
-    return (f'{word} <span class="n">{n}</span> 場，勝率差距最大的是{esc(name)}{"主場" if home_fav else "客場"}，'
-            f'<span class="n">{max(ph, pa)}%</span>')
+    return f'{esc(_day_word(day, v))} <span class="n">{n}</span> 場比賽'
 
 
 def _record_of(v: View):
@@ -287,14 +260,16 @@ def _daily_links(v: View, days: frozenset) -> str:
     return '<p class="small">' + "　".join(links) + "</p>"
 
 
-def home_page(v: View, page_ids: set, ctx: Optional[Context] = None, daily_days: frozenset = frozenset()) -> seo.Page:
+def home_page(v: View, page_ids: set, ctx: Optional[Context] = None, daily_days: frozenset = frozenset(),
+              outlook=None) -> seo.Page:
+    from webui.public import home_watch             # imports this module: import it here to avoid a cycle
     days = {v.today_et, v.today_et + dt.timedelta(days=1)}
     live_by_id = {lg.game.bdl_id: lg for lg in v.window_live}
     games = [g for g in v.window_games if g.game_date_et in days]
     if ctx is None:
         ctx = Context(v.all_final, games + [g for g in v.window_games if g.status == "final"])
     focus = _focus_day(games, v)
-    top = _top_game(games, live_by_id, v, focus)
+    watch = home_watch.pick(v, games, live_by_id, focus, outlook)
     groups: Dict[object, List[Game]] = defaultdict(list)
     for g in games:
         groups[_day(g) if g.tipoff_utc else None].append(g)
@@ -312,21 +287,17 @@ def home_page(v: View, page_ids: set, ctx: Optional[Context] = None, daily_days:
     lede = ("以每場比賽結果與賽程累積的球隊評分推算勝率。每場預測都在開賽前公布，賽後照實對答案。"
             if v.mode != "none" else "目前只提供賽程與比分。")
     r = _record_of(v)
-    top_row = ""
-    if top is not None:
-        tg = top.game
-        top_row = _game_row(tg, top, tg.bdl_id in page_ids, v.mode, ctx, top=True, time_txt=None,
-                            tag=f"{TOP_TAG}，台北 {_clock(tg)} 開賽")
     card = _record_card(r)
-    if top is not None:
-        default_team = top.game.home if split_pct(top.pred.p_home_win)[0] > 50 else top.game.away
+    if watch is not None:
+        g = watch.lg.game
+        default_team = g.home if split_pct(watch.lg.pred.p_home_win)[0] > 50 else g.away
+        hero = home_watch.block(watch, outlook, g.bdl_id in page_ids)
     else:
         default_team = sorted(TEAM_NAME_CH)[0]
-    hero = (f'<div class="hero{"" if (top_row and card) else " one"}">{top_row}{card}</div>'
-            if (top_row or card) else "")
-    band = (
-        f'<section class="band"><div class="wrap"><p class="date">{esc(date_line)}</p>'
-        f'<h1>{_finding(v, games, focus, top)}</h1><p class="lede">{lede}</p>{hero}</div></section>{BAND_END}')
+        hero = f'<h1>{_plain_headline(v, games, focus)}</h1><p class="lede">{lede}</p>'
+    strip = f'<div class="strip">{card}</div>' if card else ""
+    band = (f'<section class="band"><div class="wrap"><p class="date">{esc(date_line)}</p>'
+            f'{hero}{strip}</div></section>{BAND_END}')
     body = (
         band
         + '<section><h2 class="vh">今明賽程與預測</h2>'
@@ -471,12 +442,14 @@ def _last_result(finals: List[Game], abbr: str) -> str:
             f"{team_name(g.away if at_home else g.home)}。")
 
 
-def team_page(abbr: str, v: View, series, page_ids: set) -> seo.Page:
+def team_page(abbr: str, v: View, series, page_ids: set, outlook=None) -> seo.Page:
+    from webui.public import team_outlook           # imports this module: import it here to avoid a cycle
     name = team_name(abbr)
     w, l = team_record(v.all_final, abbr, v.current_season)
     crumbs = [("首頁", "/"), ("球隊", "/#teams")]
     parts = [breadcrumb(*crumbs),
-             f"<h1>{esc(name)} <span class=\"ab\">{esc(abbr)}</span></h1>",
+             team_outlook.block(abbr, v, outlook, page_ids) if outlook is not None
+             else f"<h1>{esc(name)} <span class=\"ab\">{esc(abbr)}</span></h1>",
              f"<h2>本季例行賽戰績</h2><p class=\"fact n\">{w} 勝 {l} 敗</p>",
              '<p class="meta">例行賽戰績。</p>']
     pts = [pt for pt in series.get(abbr, []) if pt[3] == v.current_season]
@@ -485,7 +458,7 @@ def team_page(abbr: str, v: View, series, page_ids: set) -> seo.Page:
         parts.append(sparkline([pt[2] for pt in pts], f"{name} 本季 Elo 走勢"))
         parts.append(f'<p class="meta">目前 Elo 評分 {pts[-1][2]:.0f}，數值越高代表近期實力越強。</p>')
     parts.append("<h2>近期比分</h2>" + _recent_table(v.all_final, abbr, page_ids))
-    return seo.Page(team_path(abbr), f"{name} {v.current_season} 戰績與近期比分｜{site.SITE_NAME}",
+    return seo.Page(team_path(abbr), f"{name} {v.current_season} 戰績、近期比分{'與季後賽機率' if outlook is not None else ''}｜{site.SITE_NAME}",
                     f"{name} {v.current_season} 例行賽戰績 {w} 勝 {l} 敗。{_last_result(v.all_final, abbr)}"
                     "近 10 場比分與 Elo 走勢。", "".join(parts), crumbs=crumbs)
 
@@ -653,8 +626,8 @@ def build_pages(v: View) -> List[seo.Page]:
     from webui.public.outlook import compute_outlook      # same reason
     outlook = compute_outlook(v)        # the slow part of a build: run once, shared by the pages that need it
     dd = frozenset(daily.daily_days(v))
-    pages: List[seo.Page] = [home_page(v, page_ids, ctx, dd), methodology_page(v)] + static_pages(record_page.has_record(v))
-    pages += [team_page(a, v, series, page_ids) for a in sorted(TEAM_NAME_CH)]
+    pages: List[seo.Page] = [home_page(v, page_ids, ctx, dd, outlook), methodology_page(v)] + static_pages(record_page.has_record(v))
+    pages += [team_page(a, v, series, page_ids, outlook) for a in sorted(TEAM_NAME_CH)]
     pages += [game_page(lg, v, page_ids, ctx, dd) for lg in uniq]
     pages += daily.daily_pages(v, page_ids, ctx)
     from webui.public import standings      # same reason as daily

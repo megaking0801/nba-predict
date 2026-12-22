@@ -171,7 +171,7 @@ def test_titles_and_descriptions_carry_no_percent_or_recommendation(tmp_path):
     assert re.search(rf"<title>{chi} vs {nyk} \d+/\d+ 勝率預測｜NBA勝負預報</title>", s.page("/game/9003-chi-nyk/"))
     assert re.search(r"<title>[^<]* \d+/\d+ 比分與賽前預測｜NBA勝負預報</title>", s.page("/game/9001-lal-bos/"))
     bos = s.page("/team/bos/")
-    assert f"<title>{TEAM_NAME_CH['BOS']} {F.SEASON} 戰績與近期比分｜NBA勝負預報</title>" in bos
+    assert f"<title>{TEAM_NAME_CH['BOS']} {F.SEASON} 戰績、近期比分與季後賽機率｜NBA勝負預報</title>" in bos
     assert re.search(r'name="description" content="[^"]*例行賽戰績 \d+ 勝 \d+ 敗。最近一場 \d+/\d+ 以 \d+ 比 \d+ (擊敗|不敵)', bos)
     titles = [re.search(r"<title>([^<]*)</title>", t).group(1) for t in s.htmls.values()]
     assert len(titles) == len(set(titles))
@@ -574,32 +574,18 @@ def _h1(text):
     return re.sub(r"<[^>]+>", "", re.search(r"<h1>(.*?)</h1>", text, re.S).group(1))
 
 
-def test_h1_states_max_confidence_game_among_unstarted_and_highlights_it_once(tmp_path):
-    db = F.scenario("sc")
-    h = make(db, tmp_path).page("/")
-    # the live game (70% for the away side) has started, so it can never be the finding (F6)
-    assert f"勝率差距最大的是{TEAM_NAME_CH['NYK']}主場，62%" in _h1(h)
-    assert h.count("勝率差距最大，台北") == 1 and h.count("row top") == 1
-    top_row = re.search(r'<article class="row top[^"]*">.*?</article>', h, re.S).group(0)
-    assert "62%" in top_row and "/game/9003-chi-nyk/" in top_row
-
-
-def test_h1_picks_other_game_when_more_confident(tmp_path):
-    db = F.scenario("sc")
-    for r in db.live:
-        if r["bdl_id"] == F.G_TODAY:
-            r["p_home_win"] = 0.93
-    h = make(db, tmp_path).page("/")
-    assert f"勝率差距最大的是{TEAM_NAME_CH['NYK']}主場，93%" in _h1(h)
-    assert h.count("勝率差距最大，台北") == 1
-    top_row = re.search(r'<article class="row top[^"]*">.*?</article>', h, re.S).group(0)
-    assert "/game/9003-chi-nyk/" in top_row
+def test_h1_names_an_unstarted_game_with_a_prediction_and_shows_it_once(tmp_path):
+    h = make(F.scenario("sc"), tmp_path).page("/")
+    # the live game has started and the other one has no eligible prediction: neither can be picked
+    assert f"{TEAM_NAME_CH['CHI']}對{TEAM_NAME_CH['NYK']}" in _h1(h)
+    tile = re.findall(r'<article class="duel.*?</article>', h, re.S)
+    assert len(tile) == 1 and ">62%</b>" in tile[0] and "/game/9003-chi-nyk/" in tile[0]
 
 
 def test_h1_without_predictions_is_plain_sentence(tmp_path):
     h = make(F.scenario("none", with_live=False), tmp_path).page("/")
     assert re.fullmatch(r"(今天|明天) \d+ 場比賽|今明兩個比賽日沒有已排定的比賽|\d+ 場比賽的開賽時間未定", _h1(h))
-    assert "勝率差距最大" not in h and "row top" not in h
+    assert 'class="duel' not in h and "最值得看" not in h
 
 
 def test_verdict_text_for_final_games_and_margin_wording(tmp_path):

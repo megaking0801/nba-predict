@@ -183,6 +183,11 @@ def whole_pct(p: float) -> int:
     return int(p * 100 + 0.5)
 
 
+def has_effect(s: Swing) -> bool:
+    """Whether winning or losing makes a visible difference, in displayed whole points."""
+    return whole_pct(s.win) - whole_pct(s.lose) >= MIN_MOVE_POINTS
+
+
 def movers(outlook: Outlook, min_points: int = MIN_MOVE_POINTS, limit: int = MAX_MOVERS) -> List[Mover]:
     """Teams whose playoff chance moved by at least `min_points` whole points over `last_day`, biggest first."""
     if outlook.prev is None:

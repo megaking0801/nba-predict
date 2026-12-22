@@ -82,8 +82,6 @@ p,ul,ol,dl{margin:0 0 12px;max-width:42em}
 .fact{font-size:48px;font-weight:700;line-height:1.2}
 .crumb{font-size:15px;color:var(--muted);margin:0 0 24px}
 .crumb a{color:var(--muted)}
-.hero{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;margin-top:28px}
-.hero.one{grid-template-columns:minmax(0,1fr)}
 .games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 8px}
 .day{margin:48px 0 16px;font-size:20px;line-height:1.4;color:var(--ink);font-weight:600}
 .row{position:relative;display:flex;flex-direction:column;background:var(--tile);border:1px solid var(--line);border-radius:20px;padding:20px 22px}
@@ -115,19 +113,19 @@ p,ul,ol,dl{margin:0 0 12px;max-width:42em}
 .score{font-size:20px;font-weight:600;margin-right:12px}
 .verdict{display:inline-block;font-size:15px;font-weight:600;line-height:24px;padding:2px 12px;border-radius:8px;background:var(--raised);color:var(--ink)}
 .ctx{font-size:15px;color:var(--muted);margin:10px 0 0;max-width:none;line-height:1.6}
-.row.top,.row.big{padding:28px 32px}
+.row.big{padding:28px 32px}
 .row.big{max-width:880px;margin:0 0 16px}
-.row.top .pair,.row.big .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
-.row.top .team,.row.big .team{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"b w" "p p";gap:12px;align-content:start}
-.row.top .badge,.row.big .badge{width:56px;height:56px;font-size:17px;grid-area:b}
-.row.top .who,.row.big .who{grid-area:w;font-size:20px;flex-direction:column;gap:0}
-.row.top .pc,.row.big .pc{grid-area:p;font-size:132px;line-height:.95;text-align:left;margin-top:8px}
-.row.top .team.h,.row.big .team.h{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"w b" "p p";text-align:right}
-.row.top .team.h .who,.row.big .team.h .who{align-items:flex-end}
-.row.top .team.h .pc,.row.big .team.h .pc{text-align:right}
-.row.top .track,.row.big .track{height:8px;gap:4px;margin:24px 0 20px}
-.row.top .track s,.row.big .track s{top:-6px;bottom:-6px}
-.row.top .m,.row.big .m{font-size:24px}
+.row.big .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.row.big .team{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"b w" "p p";gap:12px;align-content:start}
+.row.big .badge{width:56px;height:56px;font-size:17px;grid-area:b}
+.row.big .who{grid-area:w;font-size:20px;flex-direction:column;gap:0}
+.row.big .pc{grid-area:p;font-size:132px;line-height:.95;text-align:left;margin-top:8px}
+.row.big .team.h{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"w b" "p p";text-align:right}
+.row.big .team.h .who{align-items:flex-end}
+.row.big .team.h .pc{text-align:right}
+.row.big .track{height:8px;gap:4px;margin:24px 0 20px}
+.row.big .track s{top:-6px;bottom:-6px}
+.row.big .m{font-size:24px}
 .rec{background:var(--tile);border:1px solid var(--line);border-radius:20px;padding:28px 28px 24px;display:flex;flex-direction:column}
 .rec .lab{color:var(--ink2);margin:0}
 .rec-n{display:flex;align-items:baseline;gap:20px;flex-wrap:wrap;margin-top:12px}
@@ -157,7 +155,6 @@ main .teams a{display:block;padding:8px 0}
 @media (min-width:960px){.teams{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media (max-width:1040px){
 .games{grid-template-columns:repeat(2,minmax(0,1fr))}
-.hero{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:700px){
 header.top .wrap{padding-top:4px;padding-bottom:4px}
@@ -165,12 +162,12 @@ main>.wrap,.band .wrap{padding-top:28px}
 h2{margin-top:48px}
 .games{grid-template-columns:minmax(0,1fr);gap:12px}
 .row{padding:16px 18px}
-.row.top,.row.big{padding:22px 20px}
-.row.top .pair,.row.big .pair{gap:12px}
-.row.top .pc,.row.big .pc{font-size:84px}
-.row.top .who,.row.big .who{font-size:17px}
-.row.top .badge,.row.big .badge{width:44px;height:44px;font-size:14px}
-.row.top .m,.row.big .m{font-size:20px}
+.row.big{padding:22px 20px}
+.row.big .pair{gap:12px}
+.row.big .pc{font-size:84px}
+.row.big .who{font-size:17px}
+.row.big .badge{width:44px;height:44px;font-size:14px}
+.row.big .m{font-size:20px}
 .pc{font-size:46px}
 .rec{padding:22px 20px}
 .rec-n .big{font-size:60px}
@@ -199,7 +196,7 @@ dl{grid-template-columns:minmax(0,1fr)}
 .mo{margin-top:40px}
 @media (max-width:1040px){.cols{grid-template-columns:minmax(0,1fr)}.cols section+section h2:first-child{margin-top:24px}.notes.h{grid-template-columns:minmax(0,1fr)}.notes.h li{grid-template-columns:7em minmax(0,1fr);gap:16px}}
 @media (max-width:700px){.fig{font-size:26px}.notes li,.notes.h li{grid-template-columns:6.4em minmax(0,1fr);gap:12px}.dgrid .row{padding:16px 18px}}
-@media (max-width:420px){.row.top .pc,.row.big .pc{font-size:72px}header nav ul{gap:0 2px}header nav a{padding:4px 10px}}
+@media (max-width:420px){.row.big .pc{font-size:72px}header nav ul{gap:0 2px}header nav a{padding:4px 10px}}
 .ysum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px;background:var(--tile);border:1px solid var(--line);border-radius:20px;padding:22px 28px;margin:0 0 16px}
 .ys-t{margin:0;font-size:22px;font-weight:600;line-height:1.4;max-width:none}
 .ys-t .n{font-family:var(--num);font-stretch:75%;font-weight:700}
@@ -473,6 +470,107 @@ main .ou a.sl{height:56px}
 }
 """
 
+# home page: the game most worth watching, both teams face to face, with the record card as a strip below
+CSS += """
+.nb{white-space:nowrap}
+.when{font-size:18px;color:var(--ink2);margin:0}
+.strip{margin-top:16px}
+.strip .rec .meta{margin:0;padding:0}
+@media (min-width:701px){
+.strip .rec{display:grid;grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"l n t" "m n r";column-gap:48px;row-gap:2px;padding:22px 32px}
+.strip .lab{grid-area:l;align-self:end;font-size:17px;font-weight:600}.strip .rec .meta{grid-area:m;align-self:start}
+.strip .rec-n{grid-area:n;margin:0;align-self:center;flex-wrap:nowrap}.strip .rec-n .big{font-size:60px}
+.strip .rec .track{grid-area:t;margin:0 0 8px;align-self:end}.strip .rate{grid-area:r;align-self:start}
+}
+@media (max-width:900px) and (min-width:701px){.strip .rec{column-gap:28px;padding:20px 24px}}
+@media (max-width:700px){.strip .rec .meta{padding-top:8px}.when{font-size:17px}}
+.duel{display:grid;gap:0 32px;background:var(--tile);border:1px solid var(--line);border-radius:20px;padding:36px 40px 22px;margin-top:28px}
+.duel{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-areas:"a a a a c c c c h h h h" "x x x x x x y y y y y y" "f f f f f f f f f f f f"}
+.d-t{display:flex;align-items:center;gap:20px}.d-t.a{grid-area:a}.d-t.h{grid-area:h;flex-direction:row-reverse;text-align:right}
+.duel .badge{width:88px;height:88px;font-size:26px}
+.d-n{margin:0;font-size:clamp(26px,3vw,40px);font-weight:700;line-height:1.2}.d-n .sd{display:block;margin-top:4px}
+.d-c{grid-area:c}
+.d-k{margin:0;text-align:center;color:var(--muted);font-size:15px}
+.d-p{display:flex;justify-content:space-between;margin:0;max-width:none}
+.d-p b{font-stretch:75%;font-size:clamp(56px,6.4vw,88px);line-height:1;font-weight:700;letter-spacing:-.01em}
+.d-p .lo{color:var(--muted)}
+.duel .track{height:8px;gap:4px;margin:16px 0 0}
+.d-e{padding-top:22px;margin-top:32px;border-top:1px solid var(--line)}
+.d-e.a{grid-area:x;padding-right:32px}.d-e.h{grid-area:y;padding-left:32px;border-left:1px solid var(--line)}
+.d-now{margin:0 0 14px;font-size:17px;color:var(--ink2);max-width:none}
+.d-wl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;margin:0;max-width:none}
+.d-wl dt{font-size:17px;font-weight:600;color:var(--ink);line-height:1.4}
+.d-wl dd{font-stretch:75%;font-size:64px;font-weight:700;line-height:1.05}
+.d-wl .lo dt,.d-wl .lo dd{color:var(--muted)}
+.d-flat{margin:0;font-size:22px;font-weight:600}
+.duel.flat{grid-template-areas:"a a a a c c c c h h h h" "f f f f f f f f f f f f"}
+.d-f{grid-area:f;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 24px;margin:26px 0 0;padding-top:14px;border-top:1px solid var(--line);max-width:none;color:var(--muted);font-size:15px}
+.d-f a{color:var(--ink2)}
+@media (max-width:900px){
+.duel.flat{grid-template-areas:"a h" "c c" "f f"}
+.duel{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"a h" "c c" "x y" "f f";gap:0;padding:22px 20px 16px;margin-top:20px}
+.d-t,.d-t.h{flex-direction:column;align-items:flex-start;gap:10px}.d-t.h{align-items:flex-end}
+.duel .badge{width:56px;height:56px;font-size:17px}
+.d-c{margin-top:14px}.d-k{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.d-p b{font-size:64px}
+.d-e{margin-top:22px;padding-top:16px}.d-e.a{padding-right:14px}.d-e.h{padding-left:14px}
+.d-now{font-size:15px;line-height:1.55;min-height:3.1em}
+.d-wl{gap:0 10px}.d-wl dt{font-size:15px}.d-wl dd{font-size:34px}
+.d-flat{font-size:17px}
+}
+"""
+
+# team page: the answer, the conference ladder with the cut line (this team is the inverted rung), the facts
+CSS += """
+.to-h{display:flex;align-items:center;gap:16px;margin:0 0 28px}
+.to-h .badge{width:52px;height:52px;font-size:16px}
+.to-h h1{margin:0;font-size:clamp(24px,3vw,32px)}
+.ans{font-size:clamp(32px,4vw,48px);line-height:1.25;font-weight:700;margin:0;text-wrap:balance}
+.hg{font-stretch:75%;font-weight:700;line-height:.95;font-variant-numeric:proportional-nums lining-nums;margin:0}
+.cap{font-size:17px;line-height:1.6;color:var(--ink2);margin:0}
+.fs{display:grid;gap:0 32px;margin:0}
+.fs>div{border-top:1px solid var(--line2);padding:16px 0 18px}
+.fs p{margin:0;max-width:none}
+.fs .k{font-size:15px;color:var(--muted)}
+.fs .v{font-size:21px;line-height:1.45;font-weight:600}
+.fs .s{font-size:16px;line-height:1.6;color:var(--ink2)}
+.tlim{font-size:15px;color:var(--muted);margin:16px 0 0;max-width:none}
+.to{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-areas:"a l" "f l";grid-template-rows:auto 1fr;gap:32px 72px;align-items:start}
+.to-a{grid-area:a}.to-f{grid-area:f}.to-l{grid-area:l}
+.to-a .hg{font-size:168px;margin:12px 0 14px}
+.to-l h2{margin:0 0 2px;font-size:22px}
+.to-l .cap{font-size:16px;color:var(--muted);margin:0 0 14px}
+.lad-r{font-size:15px;line-height:1.6;color:var(--muted);margin:0;padding:8px 14px}
+.lad{list-style:none;margin:0;padding:0;max-width:none}
+.lad li{position:relative;display:grid;grid-template-columns:1.6em auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:50px;padding:0 14px;border:solid var(--line2);border-width:0 3px 1px}
+.lad li.in{border-left-color:var(--ink2);border-right-color:var(--ink2)}
+.lad .r{font-size:18px;color:var(--muted);text-align:right}
+.lad .w{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;font-size:18px;font-weight:600;line-height:1.35}
+.lad .w a{text-decoration:none}
+.lad li:hover a{text-decoration:underline}
+.lad .rl::after{border-radius:8px}
+.lad .tg{font-size:15px;font-weight:400;color:var(--ink2)}
+.lad .p{font-size:22px;font-weight:600;color:var(--ink2)}
+.lad li.me{margin:0 -10px;min-height:72px;padding:0 21px;border:0;border-radius:14px;background:var(--ink);color:var(--bg)}
+.lad .me .r,.lad .me .p{color:var(--bg)}
+.lad .me .w{font-size:26px;font-weight:700}
+.lad .me .p{font-size:42px;font-weight:700}
+.lad .me .badge{width:40px;height:40px;font-size:13px}
+.lad li.ct{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;margin:0 -10px;min-height:44px;padding:8px 21px;border:0;border-top:4px solid var(--ink);font-size:16px;line-height:1.5}
+.lad .ct b{font-weight:700}
+@media (max-width:1040px){
+.to{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "l" "f"}
+}
+@media (max-width:700px){
+.to-h{gap:12px;margin-bottom:20px}.to-h .badge{width:44px;height:44px;font-size:14px}
+.to-a .hg{font-size:128px;margin:8px 0 12px}
+.lad li{min-height:44px;gap:10px;padding:0 10px}
+.lad li.me{margin:0 -8px;padding:0 15px;min-height:64px}
+.lad li.ct{margin:0 -8px;padding:8px 15px}
+.lad .me .w{font-size:23px}.lad .me .p{font-size:36px}
+}
+"""
+
 HEADER_NAV = [("/", "首頁"), ("/daily/", "每日紀錄"), ("/standings/", "排行"), ("/record/", "戰績"),
               ("/playoffs/", "季後賽"), ("/#teams", "球隊"), ("/methodology/", "預測方法")]
 OPTIONAL_NAV = ("/daily/", "/standings/", "/record/", "/playoffs/")     # shown only when the page exists
@@ -646,12 +744,11 @@ def _team(abbr: str, name: str, pct: Optional[int], home: bool, cls: str, link: 
 
 
 def game_row(home: str, away: str, *, p_home: Optional[float] = None, pred_margin: float = 0.0,
-             time_txt: Optional[str] = None, link: Optional[str] = None, top: bool = False,
+             time_txt: Optional[str] = None, link: Optional[str] = None,
              score: Optional[str] = None, verdict: Optional[bool] = None, state: str = "",
-             note: str = "", facts: Sequence[str] = (), tag: str = "", big: bool = False) -> str:
-    """One game as a tile: [time / tag] / away row, home row (badge, name, win %) / split bar / margin or
-    score + verdict / facts. top = the day's feature tile (amber bar); big = the same large tile without the
-    amber bar (game page). p_home None = no prediction shown (the bar is replaced by `note`)."""
+             note: str = "", facts: Sequence[str] = (), big: bool = False) -> str:
+    """One game as a tile: time / away row, home row (badge, name, win %) / split bar / margin or
+    score + verdict / facts. big = the large tile of a game page. p_home None = no prediction shown (the bar is replaced by `note`)."""
     ha, aa = require_abbr(home), require_abbr(away)
     hn, an = team_name(ha), team_name(aa)
     label = f"{an} 對 {hn}：賽前預測與結果"
@@ -660,11 +757,10 @@ def game_row(home: str, away: str, *, p_home: Optional[float] = None, pred_margi
     even = has_p and coin_flip(p_home)
     a_cls = "eq" if even else ("dim" if has_p and ph > 50 else "")
     h_cls = "eq" if even else ("dim" if has_p and ph < 50 else "")
-    cls = "row" + (" top" if top else "") + (" big" if big else "") + (" link" if link else "")
+    cls = "row" + (" big" if big else "") + (" link" if link else "")
     parts = [f'<article class="{cls}">']
     pre = '<span class="pre">賽前勝率</span>' if has_p and score is not None else ""
-    left_top = (f'<span class="t">{esc(time_txt)}</span>' if time_txt is not None else "") + \
-        (f'<span class="tag">{esc(tag)}</span>' if tag else "")
+    left_top = f'<span class="t">{esc(time_txt)}</span>' if time_txt is not None else ""
     if left_top or pre:
         parts.append(f'<div class="g-top"><span>{left_top}</span>{pre}</div>')
     parts.append('<div class="body"><div class="pair">')
@@ -672,7 +768,7 @@ def game_row(home: str, away: str, *, p_home: Optional[float] = None, pred_margi
     parts.append(_team(ha, hn, ph, True, h_cls))
     parts.append("</div>")
     if has_p:
-        parts.append(track_html(p_home, an, hn, top))
+        parts.append(track_html(p_home, an, hn))
     else:
         parts.append(f'<div class="na">{esc(note)}</div>')
     left = ""

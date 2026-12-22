@@ -48,7 +48,8 @@ def test_first_run_submits_all_then_only_pages_a_result_changed(tmp_path):
     assert _run(_build(tmp_path, "site_b"), tmp_path, lambda: state)[0]["urlList"] == []       # same data, no change
     urls = _run(_build(tmp_path, "site_c", final=True), tmp_path, lambda: state)[0]["urlList"]
     assert U + "/game/9003-chi-nyk/" in urls and U + "/team/chi/" in urls                      # lastmod is unchanged here
-    assert U + "/about/" not in urls and U + "/team/bos/" not in urls
+    assert U + "/team/bos/" in urls                 # a result moves the playoff odds, which every team page shows
+    assert U + "/about/" not in urls and U + "/game/9001-lal-bos/" not in urls
 
 
 def test_unreadable_live_state_submits_nothing_and_does_not_fail(tmp_path, capsys):
