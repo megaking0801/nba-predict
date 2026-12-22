@@ -2,6 +2,8 @@
 acceptance gates → fit on all eligible rows → registry write + promotion.
 
 Run: python -m jobs.train
+Exit code: 0 = promoted (or nothing to train), EXIT_NOT_PROMOTED = trained, but a quality gate or the promotion
+guard kept a model inactive; 1 = a real error: broken input data (a team missing, nothing to score) or an exception.
 """
 from __future__ import annotations
 
@@ -22,6 +24,9 @@ from jobs.model import (MODEL_NAME, TOTAL_MODEL_NAME, build_payload,
                         estimate_sigma, fit_candidate, load_active, next_version,
                         save_model)
 from jobs.schema import ensure_schema
+
+
+EXIT_NOT_PROMOTED = 3       # daily_nba.yml turns this into a warning; must differ from Python's error code 1
 
 
 def tune_hyperparams(df, lines, kind: str):
@@ -248,7 +253,8 @@ def main() -> None:
         totals_ok = train_totals(conn, df)
 
         if not promote or not totals_ok:
-            sys.exit(1)
+            data_ok = team_coverage(df) and bool(winner["report_margin"])
+            sys.exit(EXIT_NOT_PROMOTED if data_ok else 1)
     finally:
         conn.close()
 

@@ -215,8 +215,16 @@ jobs:
 
       - name: v2 train + calibrate
         if: ${{ github.event.schedule == '0 12 * * 1' || (github.event_name == 'workflow_dispatch' && inputs.run == 'v2_train') }}
+        # Exit 3 = trained, but the margin and/or totals model was not promoted: expected, so it is a warning.
+        # calibrate is still skipped then, because it always activates what it fits. Any other failure is red.
         run: |
-          python -u -m jobs.train
+          rc=0
+          python -u -m jobs.train || rc=$?
+          if [ "$rc" -eq 3 ]; then
+            echo "::warning title=v2 train::margin and/or totals model not promoted (reasons in the log); calibrate skipped"
+            exit 0
+          fi
+          if [ "$rc" -ne 0 ]; then exit "$rc"; fi
           python -u -m jobs.calibrate
 
       - name: v2 diagnose (read-only DB state check)

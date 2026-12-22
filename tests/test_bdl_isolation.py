@@ -167,7 +167,7 @@ def test_registry_not_shared():
 
 FS1_SHA256 = {
     "features.py": "f462271e4b9747e092b3d14e80799c956252599a15cc80fc5ade51dca1e968f1",
-    "train.py": "e849079785dd754fb17ddb6d8c63b282135c4c6856a883f71e21ee05e542e5b9",
+    "train.py": "0d221efe0f8255c019e7fb8323f70c55d033775922b2233f1c16f90d503260f6",
     "predict_daily.py": "7009eaac938f50b9c9c07e796b8e8ff6def36c64a7710ea39873874c9db5466a",
     "evaluate.py": "5223d8d0fbc730c0bb5cda16ae450022319206875bc82fc7529ebffa9cc83cf7",
     "model.py": "c72554f43bdcb6514eba0ccfbb68fa7f3288e52189c62accd9b89d97ed1f0af7",
