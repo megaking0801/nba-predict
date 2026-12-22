@@ -90,7 +90,8 @@ def test_wordmark_lockup_and_mark(tmp_path):
 
 
 # ---------------------------------------------------------------- amber / colour discipline
-AMBER_RULES = {"a:focus-visible", ".rl:focus-visible::after", ".mark", ".amt", ".track.top .fav",
+# .cp: the title odds in the centre of the bracket, the one signal on /playoffs/ (owner-approved design)
+AMBER_RULES = {"a:focus-visible", ".cp", ".rl:focus-visible::after", ".mark", ".amt", ".track.top .fav",
                ".usmap .mb:focus-visible .ring"}      # the map badge reuses the focus-ring rule
 
 

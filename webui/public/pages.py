@@ -283,7 +283,7 @@ def _daily_links(v: View, days: frozenset) -> str:
         links.append('<a href="/record/">預測戰績</a>')
     links.append('<a href="/standings/">戰績排行</a>')
     if has_remaining(v.season_games, v.current_season):
-        links.append('<a href="/playoffs/">季後賽與奪冠機率</a>')
+        links.append('<a href="/playoffs/">季後賽對戰表與奪冠機率</a>')
     return '<p class="small">' + "　".join(links) + "</p>"
 
 
@@ -650,6 +650,8 @@ def build_pages(v: View) -> List[seo.Page]:
                + [lg.game for lg in uniq])
     ctx = Context(v.all_final, targets)
     from webui.public import daily, playoffs_page, record_page          # these import this module: import here to avoid a cycle
+    from webui.public.outlook import compute_outlook      # same reason
+    outlook = compute_outlook(v)        # the slow part of a build: run once, shared by the pages that need it
     dd = frozenset(daily.daily_days(v))
     pages: List[seo.Page] = [home_page(v, page_ids, ctx, dd), methodology_page(v)] + static_pages(record_page.has_record(v))
     pages += [team_page(a, v, series, page_ids) for a in sorted(TEAM_NAME_CH)]
@@ -657,9 +659,8 @@ def build_pages(v: View) -> List[seo.Page]:
     pages += daily.daily_pages(v, page_ids, ctx)
     from webui.public import standings      # same reason as daily
     pages.append(standings.standings_page(v))
-    odds = playoffs_page.run_simulation(v)
-    if odds is not None:
-        pages.append(playoffs_page.playoffs_page(v, odds, playoffs_page.schedule_date(v)))
+    if outlook is not None:
+        pages.append(playoffs_page.playoffs_page(v, outlook, playoffs_page.schedule_date(v)))
     rp = record_page.record_page(v)
     if rp is not None:
         pages.append(rp)

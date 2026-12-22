@@ -402,6 +402,77 @@ CSS += """
 }
 """
 
+# projected bracket (/playoffs/). Every slot is 48px tall with its line at the bottom, so the line that joins two
+# slots ends exactly on the line of the next round's slot. West reads left to right, east mirrors it from 760px up.
+CSS += """
+.bk-l{font-size:20px;line-height:1.5;font-weight:600;margin:0 0 4px;max-width:none}.bk-m{margin:0}
+.bkt{--g:14px;display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);grid-template-areas:"w c e";gap:14px;margin:20px 0 0}
+.bkt h3{font-size:20px;margin:0 0 8px}
+.bkt h4{font-size:15px;line-height:1.4;font-weight:600;margin:0}
+.bkt h4 span{font-weight:400;color:var(--muted)}
+.bkt ul{list-style:none;margin:0;padding:0;max-width:none}
+.side.w{grid-area:w}.side.e{grid-area:e}
+.rds{display:grid;grid-template-columns:minmax(164px,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:0 var(--g)}
+.rd{display:flex;flex-direction:column}
+.rd h4{min-height:48px}.rd h4 span{display:block}
+.rd ul{flex:1;display:flex;flex-direction:column}
+.rd li{position:relative;flex:1;display:flex;flex-direction:column;justify-content:space-around;min-height:108px}
+.rd:not(:last-child) li::after{content:"";position:absolute;right:calc(-1*var(--g));width:var(--g);top:calc(25% + 22px);bottom:calc(25% - 24px);border:2px solid var(--line2);border-left:0}
+main a.sl{display:flex;align-items:center;gap:5px;height:48px;padding:0 2px;border-bottom:2px solid var(--line2);font-size:15px;line-height:20px;text-decoration:none;white-space:nowrap}
+main a.sl:hover{background:var(--tile)}main a.sl:hover .nm{text-decoration:underline}
+.sl .nm{font-weight:600}
+.sl .badge{width:26px;height:26px;font-size:10px}
+.sl .sn{width:10px;color:var(--muted)}
+.sl b{margin-left:auto;font-stretch:75%;font-size:20px}
+main .rd+.rd a.sl{padding:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"b n" "b p";gap:0 8px;align-content:center}
+.rd+.rd .badge,.ou .badge{grid-area:b}.rd+.rd .nm,.ou .nm{grid-area:n}.rd+.rd b,.ou b{grid-area:p}
+.rd+.rd b{margin:0}
+.ou{margin-top:24px}.ou h4 span{margin-left:8px}
+.ou ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 var(--g)}
+main .ou a.sl{border-bottom:1px solid var(--line)}
+.champ{grid-area:c;align-self:center;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.champ h3,.champ p{font-size:15px;font-weight:400;line-height:1.5;color:var(--muted);margin:0}
+.champ .badge{width:88px;height:88px;font-size:25px}
+main .champ .cn{font-size:24px;line-height:32px;font-weight:700;text-decoration:none}main .champ .cn:hover{text-decoration:underline}
+.cp{color:var(--amber);font-stretch:75%;font-size:64px;line-height:1;font-variant-numeric:proportional-nums lining-nums}
+.lim{margin:24px 0 0;padding-top:16px;border-top:1px solid var(--line)}
+.lim p{margin:0 0 4px;color:var(--ink2)}
+.mv{list-style:none;padding:0;max-width:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 32px}
+.mv li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"b n p" "b n d";align-items:center;gap:0 12px;padding:12px 0;border-top:1px solid var(--line)}
+.mv .badge{grid-area:b}.mv .nm{grid-area:n;justify-self:start;font-size:17px;font-weight:600}
+.mv-p,.mv-d{text-align:right;white-space:nowrap}
+.mv-p{grid-area:p;font-size:18px}.mv-d{grid-area:d;color:var(--muted);font-size:15px;line-height:1.5}
+@media (min-width:760px){
+.e .rds{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(164px,1.5fr)}
+.e .rd{grid-row:1}.e .rd:nth-child(1){grid-column:3}.e .rd:nth-child(2){grid-column:2}.e .rd:nth-child(3){grid-column:1}
+.e .rd:not(:last-child) li::after{right:auto;left:calc(-1*var(--g));border:2px solid var(--line2);border-right:0}
+}
+@media (max-width:1180px){
+.bkt{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"c c" "w e";gap:28px}
+.champ{display:grid;grid-template-columns:auto auto auto;grid-template-areas:"b l p" "b n p" "b s p";justify-content:start;gap:0 16px;text-align:left}
+.champ .badge{grid-area:b;width:64px;height:64px;font-size:19px}.champ h3{grid-area:l}.champ .cn{grid-area:n}.champ p{grid-area:s}
+.cp{grid-area:p;font-size:52px}
+}
+@media (max-width:1000px){
+main .rd+.rd a.sl,main .ou a.sl{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"n n" "b p";gap:0 6px;align-content:center}
+.rd+.rd .badge,.ou .badge{width:22px;height:22px;font-size:9px}
+.ou b{margin:0}
+main .ou a.sl{height:56px}
+.mv{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:759px){
+.bkt{grid-template-columns:minmax(0,1fr);grid-template-areas:"c" "w" "e";gap:32px}
+.champ{grid-template-columns:auto minmax(0,1fr) auto;justify-content:stretch}
+.mv{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:400px){.bkt{--g:10px}.rd+.rd b{font-size:18px}}
+@media (max-width:350px){
+.rds{grid-template-columns:minmax(130px,1.5fr) minmax(0,1fr) minmax(0,1fr)}
+.rd:first-child .badge{display:none}.rd h4{min-height:88px}
+.champ{gap:0 10px}.champ .badge{width:44px;height:44px;font-size:14px}.cp{font-size:40px}
+}
+"""
+
 HEADER_NAV = [("/", "首頁"), ("/daily/", "每日紀錄"), ("/standings/", "排行"), ("/record/", "戰績"),
               ("/playoffs/", "季後賽"), ("/#teams", "球隊"), ("/methodology/", "預測方法")]
 OPTIONAL_NAV = ("/daily/", "/standings/", "/record/", "/playoffs/")     # shown only when the page exists

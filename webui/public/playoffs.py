@@ -96,7 +96,11 @@ def series_win_fast(ph: float, pa: float) -> float:
 
 
 def simulate(season_games: List[Game], finals: List[Game], season: str, ratings: Elo,
-             n: int = 10000, seed: int = 0, sigma_full: float = 0.0) -> Dict[str, TeamOdds]:
+             n: int = 10000, seed: int = 0, sigma_full: float = 0.0,
+             forced: Optional[Dict[int, bool]] = None) -> Dict[str, TeamOdds]:
+    """Odds per team. `forced` (optional) fixes remaining games by bdl_id: True = the home team wins. Runs that pass
+    it, {} included, use the same random numbers for the same season, so that the difference between two of them
+    carries far less noise than two independent runs."""
     teams = sorted(TEAM_META)
     idx = {t: i for i, t in enumerate(teams)}
     nt = len(teams)
@@ -111,12 +115,15 @@ def simulate(season_games: List[Game], finals: List[Game], season: str, ratings:
                 w0[a] += 1
                 l0[h] += 1
     rem: List[Tuple[int, int, float]] = []
+    fixed: List[Tuple[int, bool]] = []            # (index in rem, home team wins)
     for g in season_games:
         # Every regular-season game not already in the record is still to be played: scheduled, live
         # (ingest maps in-progress and postponed games to 'live') and score-suspect finals.
         if (g.season == season and g.season_type == "regular" and not g.is_cup_final
                 and not _counts_for_record(g, season)):
             h, a = idx[require_abbr(g.home)], idx[require_abbr(g.away)]
+            if forced and g.bdl_id in forced:
+                fixed.append((len(rem), forced[g.bdl_id]))
             rem.append((h, a, ratings.expected_home_win(teams[h], teams[a])))
 
     p_home = [[ratings.expected_home_win(teams[h], teams[a]) if h != a else 0.5 for a in range(nt)]
@@ -180,20 +187,16 @@ def simulate(season_games: List[Game], finals: List[Game], season: str, ratings:
             off = [rng.gauss(0.0, sig) for _ in range(nt)]
             qr = [c_hca * 10.0 ** ((base[i] + off[i] / 2.0) / 400.0) for i in range(nt)]
             qa = [10.0 ** ((base[i] + off[i] / 2.0) / 400.0) for i in range(nt)]
-            for h, a, _p in rem:
-                if rnd() < qr[h] / (qr[h] + qa[a]):
-                    wins[h] += 1
-                else:
-                    wins[a] += 1
+            won = [rnd() < qr[h] / (qr[h] + qa[a]) for h, a, _p in rem]
             qp[:] = [10.0 ** ((base[i] + off[i]) / 400.0) for i in range(nt)]
             cq[:] = [c_hca * x for x in qp]
             series_memo.clear()
         else:
-            for h, a, p in rem:
-                if rnd() < p:
-                    wins[h] += 1
-                else:
-                    wins[a] += 1
+            won = [rnd() < p for _h, _a, p in rem]
+        for k, home_won in fixed:
+            won[k] = home_won
+        for (h, a, _p), home_won in zip(rem, won):
+            wins[h if home_won else a] += 1
         for i in range(nt):
             sum_w[i] += wins[i] - w0[i]
         tie = [rnd() for _ in range(nt)]
@@ -222,7 +225,9 @@ def simulate(season_games: List[Game], finals: List[Game], season: str, ratings:
             c_fin[champ] += 1
             champs.append(champ)
         a, b = champs
-        if wins[a] < wins[b] or (wins[a] == wins[b] and rnd() < 0.5):   # fresh draw for an even record
+        # fresh draw for an even record; with `forced` it is always drawn, so that every season uses equally many
+        coin = rnd() if forced is not None or wins[a] == wins[b] else 1.0
+        if wins[a] < wins[b] or (wins[a] == wins[b] and coin < 0.5):
             a, b = b, a
         winner = a if rnd() < series_p(a, b) else b
         c_title[winner] += 1
