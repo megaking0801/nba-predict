@@ -50,9 +50,9 @@ class Outlook:
     now: Dict[str, TeamOdds]                          # the same numbers as the /playoffs/ table
     prev: Optional[Dict[str, TeamOdds]]               # before the games of `last_day`; None before the first final
     last_day: Optional[dt.date]                       # latest ET game day with a counted regular-season final
-    trend: Dict[str, List[Tuple[dt.date, float]]]     # playoff chance after the games of that ET day; last == now
+    trend: Dict[str, List[Tuple[dt.date, float]]]     # playoff chance after the games of that ET day; ends prev, now
     swings: Dict[int, Tuple[Swing, Swing]]            # bdl_id -> (home team, away team)
-    unfinished: int = 0                               # regular-season games of `last_day` without a counted final
+    unfinished: int = 0                               # regular-season games of `last_day` without a usable result
 
 
 @dataclass(frozen=True)
@@ -169,8 +169,11 @@ def compute_outlook(v: View) -> Optional[Outlook]:
         return seen[len(finals)]
 
     prev = odds_after(last_day - dt.timedelta(days=1), N_SIMS) if last_day is not None else None
-    end = max(data_date(v), last_day) if last_day is not None else data_date(v)
-    points = [(d, odds_after(d, TREND_SIMS)) for d in _trend_days(end, first_day)] + [(end, now)]
+    end = last_day if last_day is not None else data_date(v)       # no result after it, so the odds are of that day
+    points = [(d, odds_after(d, TREND_SIMS)) for d in _trend_days(end, first_day)]
+    if prev is not None:                                           # so that the trend covers the change pages report
+        points.append((last_day - dt.timedelta(days=1), prev))
+    points.append((end, now))
     trend = {t: [(d, o[t].playoff) for d, o in points] for t in sorted(TEAM_META)}
     left = sum(g.game_date_et == last_day and g.season == v.current_season and g.season_type == "regular"
                and not g.is_cup_final and not counts(g, v.current_season) for g in v.season_games)

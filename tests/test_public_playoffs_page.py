@@ -198,8 +198,8 @@ def test_movers_section():
     assert "沒有球隊的變動達到 3 個百分點" in _text(playoffs_page._movers(mk(prev, day)))
     assert playoffs_page._movers(mk(None, None)) == ""                 # nothing played yet
     part = outlook.Outlook(now=now, prev=prev, last_day=day, trend={}, swings={}, unfinished=2)
-    assert "這天還有 2 場沒打完" in _text(playoffs_page._movers(part))
-    assert "沒打完" not in _text(playoffs_page._movers(mk(prev, day)))
+    assert "這天還有 2 場沒有賽果" in _text(playoffs_page._movers(part))
+    assert "沒有賽果" not in _text(playoffs_page._movers(mk(prev, day)))
     a, b = sorted(t for t in TEAM_META if TEAM_META[t][0] == EAST)[5:7]    # 70% and 60% now
     prev[a] = TeamOdds(10, 10, 50.0, 0.5, 0, 0, 0, 0)
     prev[b] = TeamOdds(10, 10, 50.0, 0.68, 0, 0, 0, 0)
@@ -217,6 +217,19 @@ def test_title_and_description_lead_with_the_bracket():
     assert "這是預估對戰，不是目前排名" in p.body
     assert "<script" not in p.body and p.body.count('class="sl"') == 34
     assert ">季後賽對戰表與奪冠機率</a>" in ps["/"].body
+
+
+def test_site_builds_when_an_unresolved_game_outlives_the_regular_season(tmp_path):
+    """After the first play-in final the page is gone; nothing may still link to it (a dead link fails the build)."""
+    db = F.scenario("sc")
+    db.games.append(F.game_row(7777, "MIA", "ORL", F.NOW.date() - dt.timedelta(days=1),
+                               F.NOW - dt.timedelta(hours=16), "final", 99, 90, season_type="playin"))
+    v, ps = _pages(db)
+    assert playoffs.has_remaining(v.season_games, v.current_season) and "/playoffs/" not in ps
+    assert not [p for p, page in ps.items() if 'href="/playoffs/"' in page.body]
+    out = tmp_path / "site"
+    build.build(db.run, out, F.NOW)
+    assert build.check_site(out) == []
 
 
 def test_outlook_is_computed_once_per_build(monkeypatch):

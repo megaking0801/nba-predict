@@ -134,9 +134,11 @@ def test_trend_shape(games):
     o = O.compute_outlook(view(games))
     assert set(o.trend) == set(TEAMS)
     days = [d for d, _ in o.trend["BOS"]]
-    assert days == sorted(days) and days[-1] == TODAY
-    assert {(b - a).days for a, b in zip(days, days[1:])} == {O.TREND_STEP_DAYS}
-    assert OPEN - dt.timedelta(days=1) <= days[0] and (TODAY - days[0]).days <= O.TREND_DAYS
+    assert days == sorted(days) and days[-1] == o.last_day == TODAY - dt.timedelta(days=1)
+    assert days[-2] == o.last_day - dt.timedelta(days=1)                       # `prev`
+    steps = days[:-2] + days[-1:]
+    assert {(b - a).days for a, b in zip(steps, steps[1:])} == {O.TREND_STEP_DAYS}
+    assert OPEN - dt.timedelta(days=1) <= days[0] and (o.last_day - days[0]).days <= O.TREND_DAYS
     for t in TEAMS:
         assert [d for d, _ in o.trend[t]] == days
         assert o.trend[t][-1][1] == o.now[t].playoff
@@ -193,7 +195,7 @@ def test_after_opening_day_prev_uses_the_carried_over_ratings():
     _, fin = O.as_of(v, OPEN - dt.timedelta(days=1))
     assert {g.season for g in fin} == {PREV}
     assert playoffs.ratings_now(fin, season=SEASON).ratings != playoffs.ratings_now(fin).ratings      # regressed
-    assert [d for d, _ in o.trend["BOS"]] == [today]
+    assert [d for d, _ in o.trend["BOS"]] == [OPEN - dt.timedelta(days=1), OPEN]
 
 
 def test_no_finals_at_all():

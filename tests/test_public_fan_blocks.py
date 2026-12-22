@@ -88,6 +88,17 @@ def test_single_game_and_started_games():
     assert text(h).startswith("明天接下來最值得看：")
 
 
+def test_a_game_without_a_time_or_a_postponed_one_does_not_distort_the_day():
+    unknown = replace(mk(3, "MIA", "ORL", TODAY), tipoff_utc=None)
+    _, h = watch([live(A)], {1: (WIDE, WIDE)}, others=[unknown])
+    assert text(h).startswith("明天最值得看：") and "只有一場" not in text(h)      # the other game may be that day too
+    off = replace(mk(3, "MIA", "ORL", TODAY, status="live"), status_raw="Postponed")
+    _, h = watch([live(A), live(B)], {1: (WIDE, WIDE)}, others=[off])
+    assert text(h).startswith("明天最值得看：") and "明天共 2 場" in text(h)
+    _, h = watch([live(A)], {1: (WIDE, WIDE)}, others=[off])
+    assert text(h).startswith("明天只有一場：")
+
+
 def test_no_candidate_means_no_block():
     started = replace(A, tipoff_utc=NOW - dt.timedelta(minutes=1))
     unknown = replace(A, tipoff_utc=None)
@@ -171,7 +182,7 @@ def test_block_on_a_normal_day(games):
     assert "贏了約 60%，輸了約 40%，其他比賽也會影響。" in t and pages.game_path(g) in h
     assert "少 5 個百分點從 30% 降到 25%。" in t and "那天沒比賽" not in t      # every team plays every day here
     assert "整季預期40.0 勝目前 10 勝 10 敗" in t
-    assert "最近六週最高 74%，最低 17%最高在 10/14，最低在 11/4。" in t
+    assert "最近六週最高 74%，最低 17%最高在 10/14，最低在 11/4。每 3 天算一次。" in t
     assert "沒算傷兵" in t and h.count("<h1>") == 1
     ok_copy(h)
 
@@ -196,6 +207,22 @@ def test_change_on_a_day_off_and_next_game_far_away_or_without_time():
     assert "多 10 個百分點從 90% 升到 100%。" in t and "那天沒比賽，是別隊的結果造成的。" in t
     assert f"{(far + dt.timedelta(days=1)).month}/{(far + dt.timedelta(days=1)).day}，時間未定客場打" in t
     assert "贏了約" not in t and "看這場預測" not in t
+
+
+def test_unfinished_games_are_mentioned_beside_the_change(games):
+    v = view(games)
+    for prev in ({}, {EAST_TEAMS[5]: 0.5}):
+        o = replace(team_outlook(CH, prev=prev), unfinished=2)
+        assert "這天還有 2 場沒有賽果。" in text(T._change_fact(EAST_TEAMS[5], v, o))
+
+
+def test_last_weeks_cover_the_reported_change_and_end_on_the_last_game_day(games):
+    v = view(games, today=TODAY + dt.timedelta(days=3), now=NOW + dt.timedelta(days=3))
+    o = O.compute_outlook(v)
+    for a in TEAMS:
+        days, chances = zip(*o.trend[a])
+        assert days[-2:] == (o.last_day - dt.timedelta(days=1), o.last_day)
+        assert chances[-2:] == (o.prev[a].playoff, o.now[a].playoff)
 
 
 def test_small_effect_gives_the_win_chance_instead(games):

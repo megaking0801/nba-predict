@@ -173,7 +173,7 @@ def _movers(outlook: Outlook) -> str:
         f'<b>{esc(fmt_odds(outlook.now[m.team].playoff))}</b></span>'
         f'<span class="mv-d">{"升" if m.points > 0 else "降"} <span class="n">{abs(m.points)}</span> 個百分點</span></li>'
         for m in movers(outlook))
-    left = f"這天還有 {outlook.unfinished} 場沒打完，先算已完賽的。" if outlook.unfinished else ""
+    left = f"這天還有 {outlook.unfinished} 場沒有賽果，先算已完賽的。" if outlook.unfinished else ""
     rows = f'<ul class="mv">{items}</ul>' if items else f"<p>沒有球隊的變動達到 {MIN_MOVE_POINTS} 個百分點。</p>"
     return (f'<h2><span class="n">{day}</span> 的比賽讓誰變最多</h2><p class="meta">美東日期。把這天的賽果算進去之前與之後，'
             f'各隊進季後賽機率的差別。變動 {MIN_MOVE_POINTS} 個百分點以上才列，最多 {MAX_MOVERS} 隊。{left}</p>{rows}')

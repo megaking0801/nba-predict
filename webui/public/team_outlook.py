@@ -7,7 +7,7 @@ from typing import List, Optional
 
 from webui.public import pages
 from webui.public.model import Game, View
-from webui.public.outlook import MIN_MOVE_POINTS, N_SIMS, Outlook, TREND_DAYS, has_effect, whole_pct
+from webui.public.outlook import MIN_MOVE_POINTS, N_SIMS, Outlook, TREND_DAYS, TREND_STEP_DAYS, has_effect, whole_pct
 from webui.public.playoffs_page import SPOTS, fmt_odds
 from webui.public.render import badge_html, esc, fmt_tipoff, split_pct, team_name
 from webui.public.team_meta import TEAM_META
@@ -65,12 +65,13 @@ def _change_fact(abbr: str, v: View, o: Outlook) -> str:
         return ""
     was, now = whole_pct(o.prev[abbr].playoff), whole_pct(o.now[abbr].playoff)
     label = f"和 {_taipei(o.last_day)} 比賽前比"
+    left = f"這天還有 {o.unfinished} 場沒有賽果。" if o.unfinished else ""
     if abs(now - was) < MIN_MOVE_POINTS:
-        return _fact(label, "差不多", f"變動不到 {MIN_MOVE_POINTS} 個百分點。")
+        return _fact(label, "差不多", f"變動不到 {MIN_MOVE_POINTS} 個百分點。{left}")
     played = any(abbr in (g.home, g.away) and g.game_date_et == o.last_day for g in v.season_games)
     why = "" if played else f"{esc(team_name(abbr))}那天沒比賽，是別隊的結果造成的。"
     return _fact(label, f'{"多" if now > was else "少"} {abs(now - was)} 個百分點',
-                 f'從 {esc(fmt_odds(o.prev[abbr].playoff))} {"升到" if now > was else "降到"} {esc(fmt_odds(o.now[abbr].playoff))}。{why}')
+                 f'從 {esc(fmt_odds(o.prev[abbr].playoff))} {"升到" if now > was else "降到"} {esc(fmt_odds(o.now[abbr].playoff))}。{why}{left}')
 
 
 def _wins_fact(abbr: str, v: View, o: Outlook) -> str:
@@ -95,7 +96,7 @@ def _more_fact(abbr: str, o: Outlook) -> str:
     full = (trend[-1][0] - trend[0][0]).days >= TREND_DAYS
     return _fact("最近六週" if full else "開季以來",
                  f"最高 {esc(fmt_odds(hi[1]))}，最低 {esc(fmt_odds(lo[1]))}",
-                 f"最高在 {_taipei(hi[0])}，最低在 {_taipei(lo[0])}。")
+                 f"最高在 {_taipei(hi[0])}，最低在 {_taipei(lo[0])}。每 {TREND_STEP_DAYS} 天算一次。")
 
 
 def _ranked(abbr: str, o: Outlook) -> List[str]:

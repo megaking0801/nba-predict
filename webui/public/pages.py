@@ -13,7 +13,6 @@ from webui.public.elo import elo_series
 from webui.public.model import BtRow, Game, LiveGame, View
 from webui.public.render import (BAND_END, badge_html, breadcrumb, esc, fmt_day, fmt_pct, fmt_taipei_stamp, fmt_tipoff, game_row, margin_text, note_list,
                                  sparkline, split_pct, table, team_link, team_name)
-from webui.public.playoffs import has_remaining
 from webui.public.stats import (always_home_hit, et_date, h2h, last_n, metrics, record, taipei,
                                 team_record, verdict as _verdict)
 
@@ -244,7 +243,7 @@ def _team_infos(v: View, live_by_id: Dict[int, LiveGame]) -> Dict[str, usmap.Tea
     return out
 
 
-def _daily_links(v: View, days: frozenset) -> str:
+def _daily_links(v: View, days: frozenset, has_playoffs: bool) -> str:
     from webui.public import record_page            # imports this module: import it here to avoid a cycle
     today = taipei(v.now_utc).date()
     links = []
@@ -255,7 +254,7 @@ def _daily_links(v: View, days: frozenset) -> str:
     if record_page.has_record(v):
         links.append('<a href="/record/">預測戰績</a>')
     links.append('<a href="/standings/">戰績排行</a>')
-    if has_remaining(v.season_games, v.current_season):
+    if has_playoffs:
         links.append('<a href="/playoffs/">季後賽對戰表與奪冠機率</a>')
     return '<p class="small">' + "　".join(links) + "</p>"
 
@@ -307,7 +306,7 @@ def home_page(v: View, page_ids: set, ctx: Optional[Context] = None, daily_days:
         + _record_section(v, r)
         + usmap.teams_section(_team_infos(v, live_by_id), default_team)
         + '<p class="small"><a href="/methodology/">預測方法與回測數字</a></p>'
-        + _daily_links(v, daily_days))
+        + _daily_links(v, daily_days, outlook is not None))
     return seo.Page("/", f"NBA 每日勝率預測｜{site.SITE_NAME}",
                     "每日 NBA 比賽的主客場勝率與預估分差，附近 30 天賽前預測的對錯場數與方法說明。", body,
                     jsonld=seo.site_ld())

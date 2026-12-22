@@ -69,7 +69,7 @@ nav a:hover{color:var(--ink);text-decoration:underline}nav a[aria-current]{backg
 main{padding-bottom:24px}
 main>.wrap,.band .wrap{padding-top:40px}
 main a:not(.rl){display:inline-block;padding:2px 0;line-height:24px}
-h1{font-size:clamp(28px,4.2vw,40px);line-height:1.25;font-weight:700;margin:0 0 12px;text-wrap:balance;max-width:22em}
+h1{font-size:clamp(28px,4.2vw,40px);line-height:1.25;font-weight:700;margin:0 0 12px;text-wrap:balance;max-width:22em;word-break:keep-all;overflow-wrap:anywhere}
 h1 .n{font-size:1.18em}
 h2{font-size:clamp(22px,2.4vw,26px);line-height:1.35;font-weight:700;margin:64px 0 20px;text-wrap:balance}
 h1+h2,.meta+h2{margin-top:48px}
@@ -562,7 +562,7 @@ CSS += """
 .to{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "l" "f"}
 }
 @media (max-width:700px){
-.to-h{gap:12px;margin-bottom:20px}.to-h .badge{width:44px;height:44px;font-size:14px}
+.to-h{gap:10px;margin-bottom:20px}.to-h h1{font-size:22px}.to-h .badge{width:44px;height:44px;font-size:14px}
 .to-a .hg{font-size:128px;margin:8px 0 12px}
 .lad li{min-height:44px;gap:10px;padding:0 10px}
 .lad li.me{margin:0 -8px;padding:0 15px;min-height:64px}
