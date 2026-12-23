@@ -158,6 +158,8 @@ def conference_table(conf: str, rows: List[Row]) -> str:
 
 
 def standings_page(v: View) -> seo.Page:
+    from webui.public.overrated import has_overrated            # imports this module: import here to avoid a cycle
+    flattered = '<p><a href="/overrated/">看誰的戰績被高估</a></p>' if has_overrated(v) else ""
     season = v.current_season
     elo = ratings_now(v.all_final, season=season)
     table = standings(v.all_final, season, {t: elo.get(t) for t in TEAM_META})
@@ -168,7 +170,7 @@ def standings_page(v: View) -> seo.Page:
     secs = "".join(f'<section class="sec">{conference_lead(c, table[c])}{conference_table(c, table[c])}</section>'
                    for c in (EAST, WEST))
     body = (breadcrumb(*crumbs) + f'<h1>NBA 戰績排行</h1><p class="lede">{lede}</p>' + secs
-            + '<p><a href="/streaks/">看 30 隊連勝連敗榜</a></p>'
+            + '<p><a href="/streaks/">看 30 隊連勝連敗榜</a></p>' + flattered +
             '<p class="fn">同勝率的球隊依 NBA 官方規則排列：先比對戰成績、分組第一、分組與分區戰績，再比得失分差。</p>'
             '<p class="fn">Elo 為本站依比賽結果計算的球隊評分，數字越高代表近期整體表現越強。</p>')
     return seo.Page(STANDINGS_PATH, f"NBA 戰績排行｜{site.SITE_NAME}",

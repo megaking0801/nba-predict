@@ -244,7 +244,7 @@ def _team_infos(v: View, live_by_id: Dict[int, LiveGame]) -> Dict[str, usmap.Tea
 
 
 def _daily_links(v: View, days: frozenset, has_playoffs: bool) -> str:
-    from webui.public import guess_page, record_page, schedule_page            # import this module: import here to avoid a cycle
+    from webui.public import guess_page, overrated, record_page, schedule_page            # import this module: import here to avoid a cycle
     today = taipei(v.now_utc).date()
     links = []
     if guess_page.has_guess(v):
@@ -260,6 +260,8 @@ def _daily_links(v: View, days: frozenset, has_playoffs: bool) -> str:
     links.append('<a href="/standings/">戰績排行</a>')
     links.append('<a href="/play-in/">附加賽對戰</a>')
     links.append('<a href="/streaks/">連勝連敗榜</a>')
+    if overrated.has_overrated(v):
+        links.append('<a href="/overrated/">誰的戰績被高估</a>')
     if has_playoffs:
         links.append('<a href="/playoffs/">季後賽對戰表與奪冠機率</a>')
     return '<p class="small">' + "　".join(links) + "</p>"
@@ -642,12 +644,12 @@ def build_pages(v: View) -> List[seo.Page]:
     pages += [team_page(a, v, series, page_ids, outlook) for a in sorted(TEAM_NAME_CH)]
     pages += [game_page(lg, v, page_ids, ctx, dd) for lg in uniq]
     pages += daily.daily_pages(v, page_ids, ctx)
-    from webui.public import guess_page, play_in_page, schedule_page, standings, streaks_page      # same reason as daily
+    from webui.public import guess_page, overrated, play_in_page, schedule_page, standings, streaks_page      # same reason as daily
     pages.append(standings.standings_page(v))
     pages.append(play_in_page.play_in_page(v, over=outlook is None))
     pages += schedule_page.schedule_pages(v, page_ids)
     pages.append(streaks_page.streaks_page(v))
-    pages += [p for p in [guess_page.guess_page(v)] if p is not None]
+    pages += [p for p in [guess_page.guess_page(v), overrated.overrated_page(v)] if p is not None]
     if outlook is not None:
         pages.append(playoffs_page.playoffs_page(v, outlook, playoffs_page.schedule_date(v)))
     rp = record_page.record_page(v)

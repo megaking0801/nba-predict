@@ -554,6 +554,22 @@ main .stk .nm{display:flex;align-items:center;gap:10px;min-height:40px;font-size
 }
 """
 
+# overrated records (/overrated/): per team a hollow dot (expected wins) joined to a solid one (actual wins)
+CSS += """
+.ovr-k{display:flex;flex-wrap:wrap;gap:6px 24px;margin:26px 0 8px;font-size:15px;color:var(--ink2);max-width:none}.ovr-k span{display:flex;align-items:center;gap:8px}
+.ovr-k i,.ovr-t .ac,.ovr-t .ex{display:block;flex:none;width:14px;height:14px;border-radius:50%}
+.ovr-k .ac,.ovr-t .ac{background:var(--ink)}.ovr-k .ex,.ovr-t .ex{border:2px solid var(--muted);background:var(--bg)}
+.ovr{list-style:none;margin:0 0 20px;padding:0;max-width:none}
+.ovr li{display:grid;grid-template-columns:150px minmax(0,1fr) 56px;gap:14px;align-items:center;min-height:42px;border-top:1px solid var(--line)}
+main .ovr .nm{display:flex;align-items:center;gap:10px;min-height:42px;font-size:16px;white-space:nowrap;text-decoration:none}main .ovr .nm:hover{text-decoration:underline}
+.ovr .badge{width:28px;height:28px;font-size:10px}
+.ovr-t{position:relative;height:42px;margin:0 8px}.ovr-t i{position:absolute;top:50%}
+.ovr-t .ac,.ovr-t .ex{transform:translate(-50%,-50%)}
+.ovr-t .ln{height:2px;margin-top:-1px;background:var(--rest)}.ovr .big .ln{height:4px;margin-top:-2px;background:var(--ink)}
+.ovr .df{text-align:right;font-size:20px;font-stretch:75%;color:var(--muted)}.ovr .big .df{color:var(--ink)}
+@media (max-width:600px){.ovr li{grid-template-columns:106px minmax(0,1fr) 46px;gap:4px}main .ovr .nm{gap:6px;font-size:15px}}
+"""
+
 # guess the team (/guess/): clue list, team buttons, result panel
 CSS += """
 .gs{max-width:760px}.gs p{max-width:none}.gs [hidden]{display:none}
@@ -745,7 +761,8 @@ def footer_html(updated_at: Optional[dt.datetime], now_utc: Optional[dt.datetime
     year = f'<p class="ft-copy">© <span class="n">{taipei(now_utc).year}</span> {esc(site.SITE_NAME)}</p>' \
         if now_utc else ""
     site_li = "".join(f'<li><a href="{p}">{esc("今日預測" if p == "/" else t)}</a></li>'
-                      for p, t in _header_nav(has_daily, data_pages) + [("/play-in/", "附加賽"), ("/streaks/", "連勝連敗")])
+                      for p, t in _header_nav(has_daily, data_pages) + [("/play-in/", "附加賽"), ("/streaks/", "連勝連敗")]
+                      + ([("/overrated/", "戰績被高估")] if "/overrated/" in data_pages else []))
     warns = "".join(f"<li>{esc(w)}</li>" for w in site.WARNINGS)
     return (
         '<footer class="site-foot"><div class="wrap">'
