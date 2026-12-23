@@ -173,6 +173,6 @@ def standings_page(v: View) -> seo.Page:
             + '<p><a href="/streaks/">看 30 隊連勝連敗榜</a></p>' + flattered +
             '<p class="fn">同勝率的球隊依 NBA 官方規則排列：先比對戰成績、分組第一、分組與分區戰績，再比得失分差。</p>'
             '<p class="fn">Elo 為本站依比賽結果計算的球隊評分，數字越高代表近期整體表現越強。</p>')
-    return seo.Page(STANDINGS_PATH, f"NBA 戰績排行｜{site.SITE_NAME}",
+    return seo.Page(STANDINGS_PATH, f"NBA 戰績排行 {season}：東西區排名與勝差，每日更新｜{site.SITE_NAME}",
                     f"{season} 賽季 NBA 東西區戰績排行：勝敗、勝率、勝差、近 10 場、連勝連敗、主客場與球隊 Elo。",
                     body, lastmod=data_date(v), crumbs=crumbs)

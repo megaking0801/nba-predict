@@ -135,7 +135,7 @@ def _index_page(days: List[dt.date], counts: Dict[dt.date, int]) -> seo.Page:
             f'<span class="muted"> {counts[d]} 場</span></a></li>'
             for d in sorted(months[(y, m)], reverse=True))
         parts.append(f'<h2 class="mo">{y} 年 {m} 月</h2><ul class="teams">{items}</ul>')
-    return seo.Page("/daily/", f"每日紀錄｜{site.SITE_NAME}",
+    return seo.Page("/daily/", f"NBA 逐日預測與比賽結果：猜中猜錯全部公開｜{site.SITE_NAME}",
                     "每個比賽日的 NBA 賽前勝率預測、比賽結果與猜中猜錯場數紀錄。", "".join(parts),
                     lastmod=max(days), crumbs=crumbs)
 

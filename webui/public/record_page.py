@@ -179,6 +179,6 @@ def record_page(v: View) -> Optional[seo.Page]:
             f"{_calibration_table(bins)}"
             f'<p class="fn">累積滿 {site.MIN_SAMPLE_FOR_RATE} 場後才顯示比率；場數不足的格子只列場數。</p></section>'
             + _backtest(v))
-    return seo.Page(RECORD_PATH, f"預測戰績｜{site.SITE_NAME}",
+    return seo.Page(RECORD_PATH, f"NBA 預測準不準？{v.current_season} 每場對錯全部公開｜{site.SITE_NAME}",
                     f"{v.current_season} 賽季 NBA 賽前預測的猜中場數、各月成績，以及依勝率分組的實際猜中率與回測摘要。",
                     body, lastmod=d, crumbs=crumbs)

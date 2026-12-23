@@ -211,7 +211,7 @@ def test_movers_section():
 def test_title_and_description_lead_with_the_bracket():
     _v, ps = _pages(F.scenario("sc"))
     p = ps["/playoffs/"]
-    assert p.title.startswith("NBA 季後賽對戰表 2026-27") and "奪冠機率每日更新" in p.title
+    assert p.title.startswith("NBA 季後賽機率與對戰表 2026-27") and "奪冠機率每日更新" in p.title
     assert p.description.startswith("NBA 季後賽對戰表") and "奪冠機率" in p.description and "每日更新" in p.description
     assert re.search(r"<h1>(.*?)</h1>", p.body).group(1) == "NBA 季後賽對戰表 2026-27"
     assert "這是預估對戰，不是目前排名" in p.body

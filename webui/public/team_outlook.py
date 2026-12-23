@@ -135,6 +135,13 @@ def _ladder(abbr: str, o: Outlook, opponent: Optional[str]) -> str:
             f'{above}<ol class="lad">{"".join(rows)}</ol>{below}</section>')
 
 
+def summary(abbr: str, o: Outlook) -> str:
+    """First sentence of the meta description: the playoff chance as a count, since descriptions carry no percentage."""
+    n = round(o.now[abbr].playoff * N_SIMS)
+    how = "每一次都進季後賽" if n == N_SIMS else "沒有一次進季後賽" if n == 0 else f"有 {n:,} 次進季後賽"
+    return f"把剩下的賽程模擬 {N_SIMS:,} 次，{team_name(abbr)}{how}。"
+
+
 def block(abbr: str, v: View, o: Outlook, page_ids: set) -> str:
     name, x = esc(team_name(abbr)), o.now[abbr]
     n = round(x.playoff * N_SIMS)

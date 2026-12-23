@@ -224,6 +224,6 @@ def playoffs_page(v: View, outlook: Outlook, schedule_updated: dt.date) -> seo.P
             '<p class="fn">例行賽結束時同勝率的名次以隨機順序排列，未套用官方破同分規則，邊緣球隊的進季後賽機率可能有些落差。</p>'
             '<p class="fn">這裡的機率依 Elo 評分模擬，與每場比賽頁面上目前啟用模型的勝率預測是分開的兩套算法，數字不一定一致。</p>'
             '<p class="fn">機率低於 1% 顯示為 &lt;1%，高於 99% 顯示為 &gt;99%；機率四捨五入至整數，加總可能不等於 100%。</p>')
-    return seo.Page(PLAYOFFS_PATH, f"NBA 季後賽對戰表 {v.current_season}：奪冠機率每日更新｜{site.SITE_NAME}",
+    return seo.Page(PLAYOFFS_PATH, f"NBA 季後賽機率與對戰表 {v.current_season}：奪冠機率每日更新｜{site.SITE_NAME}",
                     "NBA 季後賽對戰表預測：從比分模擬剩餘賽程，列出東西區預估對戰、各隊進季後賽與晉級各輪的機率、奪冠機率，每日更新。",
                     body, lastmod=schedule_updated, crumbs=crumbs)

@@ -316,8 +316,9 @@ def home_page(v: View, page_ids: set, ctx: Optional[Context] = None, daily_days:
         + usmap.teams_section(_team_infos(v, live_by_id), default_team)
         + '<p class="small"><a href="/methodology/">預測方法與回測數字</a></p>'
         + _daily_links(v, daily_days, outlook is not None))
-    return seo.Page("/", f"NBA 每日勝率預測｜{site.SITE_NAME}",
-                    "每日 NBA 比賽的主客場勝率與預估分差，附近 30 天賽前預測的對錯場數與方法說明。", body,
+    score = f"近 30 天猜中 {r.right} 場、猜錯 {r.wrong} 場，每場都公開。" if r is not None and r.n_scored else ""
+    return seo.Page("/", f"NBA 每日預測：每場比賽的勝率與預估分差｜{site.SITE_NAME}",
+                    f"NBA 每場比賽的預估勝率與分差，開賽前公布，賽後對答案。{score}免費、不用註冊，每日更新。", body,
                     jsonld=seo.site_ld())
 
 
@@ -472,9 +473,11 @@ def team_page(abbr: str, v: View, series, page_ids: set, outlook=None) -> seo.Pa
     if schedule_page.has_schedule(v):
         parts.append(f'<h2>賽程</h2><p><a href="{schedule_page.team_schedule_path(abbr)}">{esc(name)}完整賽程表（台灣時間）</a></p>')
     parts.append("<h2>近期比分</h2>" + _recent_table(v.all_final, abbr, page_ids))
-    return seo.Page(team_path(abbr), f"{name} {v.current_season} 戰績、近期比分{'與季後賽機率' if outlook is not None else ''}｜{site.SITE_NAME}",
-                    f"{name} {v.current_season} 例行賽戰績 {w} 勝 {l} 敗{now}。{_last_result(v.all_final, abbr)}"
-                    "近 10 場比分與 Elo 走勢。", "".join(parts), crumbs=crumbs)
+    return seo.Page(team_path(abbr), (f"{name}戰績與比分：{w} 勝 {l} 敗，進得了季後賽嗎？" if outlook is not None
+                                          else f"{name} {v.current_season} 戰績與比分：{w} 勝 {l} 敗") + f"｜{site.SITE_NAME}",
+                    (team_outlook.summary(abbr, outlook) if outlook is not None else "")
+                    + f"{name} {v.current_season} 例行賽戰績 {w} 勝 {l} 敗{now}。{_last_result(v.all_final, abbr)}"
+                    + ("近 10 場比分與 Elo 走勢。" if outlook is None else ""), "".join(parts), crumbs=crumbs)
 
 
 # ---------------------------------------------------------------- methodology
