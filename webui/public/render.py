@@ -585,6 +585,14 @@ CSS += """
 .hrd-k{width:auto;margin:26px 54px 8px 142px}}
 """
 
+# English pages (/en/): practice button under the game, playoff odds table
+CSS += """
+main .gs-b{padding:10px 20px;border:1px solid var(--line2);border-radius:999px;background:var(--tile);color:var(--ink);font-family:inherit;font-size:16px;font-weight:600;line-height:1.4;cursor:pointer}.gs-b:hover{border-color:var(--ink)}
+.en-o{min-width:0;margin:22px 0 12px}.en-o th,.en-o td{padding:0 10px;height:44px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}.en-o thead th{height:auto;padding:8px 10px;border:0;color:var(--muted);font-size:15px;font-weight:600;white-space:normal}
+.en-o th:first-child{padding-left:0;text-align:left}.en-o td{font-size:18px;color:var(--ink2)}.en-o td b{color:var(--ink)}.en-o .nm{display:flex;align-items:center;gap:10px;font-size:16px}.en-o .badge{width:28px;height:28px;font-size:10px}
+@media (max-width:600px){.en-o .fi{display:none}.en-o th,.en-o td{padding:0 4px}.en-o thead th{padding:8px 4px}.en-o .nm{gap:6px;font-size:15px}.en-o td{font-size:17px}}
+"""
+
 # home page, before the games: today's question as one large card, up to two facts beside it
 CSS += """
 .hm{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px 36px;margin:8px 0 44px}.hm.one{grid-template-columns:minmax(0,1fr)}
@@ -790,7 +798,8 @@ def footer_html(updated_at: Optional[dt.datetime], now_utc: Optional[dt.datetime
     site_li = "".join(f'<li><a href="{p}">{esc("今日預測" if p == "/" else t)}</a></li>'
                       for p, t in _header_nav(has_daily, data_pages) + [("/play-in/", "附加賽"), ("/streaks/", "連勝連敗")]
                       + ([("/overrated/", "戰績被高估")] if "/overrated/" in data_pages else [])
-                      + ([("/hardest/", "賽程難度")] if "/hardest/" in data_pages else []))
+                      + ([("/hardest/", "賽程難度")] if "/hardest/" in data_pages else [])
+                      + ([("/en/", "English")] if "/en/" in data_pages else []))
     warns = "".join(f"<li>{esc(w)}</li>" for w in site.WARNINGS)
     return (
         '<footer class="site-foot"><div class="wrap">'

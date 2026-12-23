@@ -20,13 +20,13 @@ from jobs.config import BDL_CURRENT_SEASON
 from jobs.db_utils import db_connect
 
 from webui.public import pages as pages_mod
-from webui.public import queries, render, seo, site
+from webui.public import en_pages, queries, render, seo, site
 from webui.public.model import Run, View
 from webui.public.stats import et_date, season_label
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STATIC_DIR = Path(__file__).resolve().parent / "static"
-STATIC_FILES = ("fonts/archivo-latin.woff2", "fonts/OFL.txt", "og.png")     # emitted to <out>/static/<same path>
+STATIC_FILES = ("fonts/archivo-latin.woff2", "fonts/OFL.txt", "og.png", "og-en.png")     # emitted to <out>/static/<same path>
 
 
 class BuildError(Exception):
@@ -104,9 +104,13 @@ def _write(out: Path, rel: str, text: str) -> None:
 def write_site(pages: List[seo.Page], out: Path) -> None:
     has_daily = any(p.path == "/daily/" for p in pages)      # no daily index yet: no menu link to a missing page
     data_pages = frozenset(p.path for p in pages if p.path in ("/schedule/", "/guess/", "/standings/", "/record/", "/playoffs/",
-                                                          "/overrated/", "/hardest/"))
+                                                          "/overrated/", "/hardest/", "/en/"))
+    paths = frozenset(p.path for p in pages)
     for p in pages:
-        html = render.document(seo.head(p), p.body, p.path, p.updated_at, p.now_utc, has_daily, data_pages)
+        html = (en_pages.document(seo.head(p), p, paths) if p.lang == "en" else
+                render.document(seo.head(p), p.body, p.path, p.updated_at, p.now_utc, has_daily, data_pages))
+        for path, text in p.files.items():
+            _write(out, path.lstrip("/"), text)
         _write(out, p.file, html)
     _write(out, "sitemap.xml", seo.sitemap_xml(pages))
     _write(out, "robots.txt", seo.robots_txt())

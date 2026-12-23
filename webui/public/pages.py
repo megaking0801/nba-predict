@@ -663,6 +663,9 @@ def build_pages(v: View) -> List[seo.Page]:
     rp = record_page.record_page(v)
     if rp is not None:
         pages.append(rp)
+    from webui.public import en_pages                # same reason as daily
+    pages += en_pages.en_pages(v, outlook, rest)
+    en_pages.pair_up(pages)
     paths = [p.path for p in pages]
     if len(paths) != len(set(paths)):
         raise ValueError("duplicate page paths")

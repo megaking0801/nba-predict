@@ -7,6 +7,8 @@ SITE_NAME = "NBA勝負預報"
 SITE_URL = "https://predict.allcorrectlearn.com"
 LOCALE = "zh_TW"
 OG_IMAGE = "/static/og.png"
+EN_NAME = "Five Clues"              # the English pages (/en/)
+EN_OG_IMAGE = "/static/og-en.png"
 OG_W, OG_H = 1200, 630
 # IndexNow ownership key: public by design, served at /<key>.txt (not a secret). See scripts/indexnow_payload.py.
 INDEXNOW_KEY = "98a14c60bc8860f759969aa48349dd6e"

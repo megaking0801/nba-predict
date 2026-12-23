@@ -55,11 +55,12 @@ def _mix(key: str) -> str:
     return hashlib.sha256(key.encode()).hexdigest()
 
 
-def answer(number: int) -> str:
-    """Every team once in 30 days; the order changes each round and nobody returns within APART days."""
+def answer(number: int, salt: str = "guess") -> str:
+    """Every team once in 30 days; the order changes each round and nobody returns within APART days.
+    salt: another game gets another order."""
     order: List[str] = []
     for c in range((number - 1) // 30 + 1):
-        base = sorted(TEAMS, key=lambda t: _mix(f"guess {c} {t}"))
+        base = sorted(TEAMS, key=lambda t: _mix(f"{salt} {c} {t}"))
         late = set(order[-APART:])
         first = [t for t in base if t not in late][:APART]
         order = first + [t for t in base if t not in first]
@@ -72,6 +73,7 @@ class Facts:
 
     def __init__(self, v: View, day: dt.date, season: str):
         self.v, self.day, self.season = v, day, season
+        self.po: Optional[Dict[str, List[Game]]] = None          # filled by _playoffs
         cutoff = day - dt.timedelta(days=2)
         self.finals = [g for g in v.all_final if g.game_date_et <= cutoff]
         self.games: Dict[str, List[Game]] = {t: [] for t in TEAMS}
@@ -185,6 +187,12 @@ def _winner(g: Game) -> str:
 
 def _playoffs(f: Facts) -> Dict[str, List[Game]]:
     """Seasons whose playoffs are complete in the data (an East team against a West team, four wins), oldest game first."""
+    if f.po is None:
+        f.po = _complete_playoffs(f)
+    return f.po
+
+
+def _complete_playoffs(f: Facts) -> Dict[str, List[Game]]:
     by: Dict[str, List[Game]] = defaultdict(list)
     for g in f.finals:
         if g.season_type == "playoffs" and g.margin is not None:
@@ -329,11 +337,11 @@ LEVELS: List[List[Tuple[str, Callable[[Facts, str], Optional[str]]]]] = [
 ]
 
 
-def clues(f: Facts, t: str, number: int) -> Tuple[str, ...]:
+def clues(f: Facts, t: str, number: int, levels=None) -> Tuple[str, ...]:
     """Walk each level's list from a start that moves every day, so the kinds of clue change from day to day."""
     out: List[str] = []
     used = set()
-    for kinds in LEVELS:
+    for kinds in levels or LEVELS:
         turn = [kinds[(number + i) % len(kinds)] for i in range(len(kinds))]
         for topic, fn in turn:
             html = fn(f, t) if topic not in used else None

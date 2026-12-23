@@ -4,8 +4,8 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
-from dataclasses import dataclass
-from typing import List, Optional, Tuple, Union
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Tuple, Union
 
 from webui.public import site
 from webui.public.render import esc
@@ -23,6 +23,9 @@ class Page:
     updated_at: Optional[dt.datetime] = None   # data time shown in the footer (set by build_pages)
     now_utc: Optional[dt.datetime] = None      # build time; the footer's copyright year comes from it
     crumbs: Optional[List[Tuple[str, Optional[str]]]] = None   # visible breadcrumb (name, href); last has None
+    lang: str = "zh"                                            # "en": English shell, site name and sharing image
+    alternate: Optional[Tuple[str, str]] = None                 # (Chinese path, English path) of the same page
+    files: Dict[str, str] = field(default_factory=dict)         # extra files the page loads: path -> text
 
     @property
     def url(self) -> str:
@@ -129,14 +132,18 @@ def head(page: Page) -> str:
         parts.append('<meta name="robots" content="noindex,follow">')
     if page.has_canonical:
         parts.append(f'<link rel="canonical" href="{esc(page.url)}">')
+        if page.alternate:
+            parts += [f'<link rel="alternate" hreflang="{code}" href="{esc(site.SITE_URL + p)}">'
+                      for code, p in zip(("zh-Hant-TW", "en"), page.alternate)]
+        en = page.lang == "en"
         parts += [
             '<meta property="og:type" content="website">',
             f'<meta property="og:title" content="{t}">',
             f'<meta property="og:description" content="{d}">',
             f'<meta property="og:url" content="{esc(page.url)}">',
-            f'<meta property="og:site_name" content="{esc(site.SITE_NAME)}">',
-            f'<meta property="og:locale" content="{site.LOCALE}">',
-            f'<meta property="og:image" content="{esc(site.SITE_URL + site.OG_IMAGE)}">',
+            f'<meta property="og:site_name" content="{esc(site.EN_NAME if en else site.SITE_NAME)}">',
+            f'<meta property="og:locale" content="{"en_US" if en else site.LOCALE}">',
+            f'<meta property="og:image" content="{esc(site.SITE_URL + (site.EN_OG_IMAGE if en else site.OG_IMAGE))}">',
             f'<meta property="og:image:width" content="{site.OG_W}">',
             f'<meta property="og:image:height" content="{site.OG_H}">',
             '<meta name="twitter:card" content="summary_large_image">',
