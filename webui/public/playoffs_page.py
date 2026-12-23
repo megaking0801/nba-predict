@@ -213,7 +213,7 @@ def playoffs_page(v: View, outlook: Outlook, schedule_updated: dt.date) -> seo.P
     body = (breadcrumb(*crumbs) + f"<h1>NBA 季後賽對戰表 {esc(v.current_season)}</h1>"
             f'<p class="bk-l">{esc(lead)}</p>'
             '<p class="meta bk-m">這是預估對戰，不是目前排名。數字是走到那一輪的機率。'
-            '<a href="/play-in/">依目前排名的附加賽對戰</a></p>'
+            '<a href="/play-in/">附加賽對戰與規則</a></p>'
             + _tree(odds) + (f"<p>{esc(named)}</p>" if named else "")
             + f'<p class="meta">依 Elo 模擬 {N_SIMS:,} 次剩餘賽程。賽程資料更新：'
             f'<span class="n">{schedule_updated.month}/{schedule_updated.day}</span>（美東）</p>'

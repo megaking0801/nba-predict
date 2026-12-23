@@ -23,6 +23,13 @@ def played():
     return [g for g in season() if g.status == "final"]
 
 
+def test_the_day_after_a_season_starts_it_promises_only_the_rules(monkeypatch):
+    monkeypatch.setattr(P, "DATES", {})
+    p = page([])
+    assert p.title.startswith("NBA 附加賽 2026-27：規則｜")
+    assert "開打" not in p.description and "目前" not in p.description
+
+
 def page(games, over=False):
     p = P.play_in_page(view(games), over)
     assert not [w for w in site.FORBIDDEN_COPY if w in text(p.body)] and "%" not in p.description
@@ -91,6 +98,57 @@ def test_when_all_six_are_played_it_names_the_four_teams(played, home_wins):
     assert "附加賽打完了：西區由" in text(p.body)
 
 
+def _wrong_places(played):
+    """West as the league scheduled it, with places 8 and 10 swapped against the computed table."""
+    a, b, c, d = four(played, WEST)
+    return [a, d, c, b]
+
+
+def test_the_real_schedule_wins_over_the_computed_places(played):
+    a, b, c, d = _wrong_places(played)
+    rows = [mk(9000, c, d, TODAY, st="playin"), mk(9001, a, b, TODAY, 5, st="playin")]
+    west = P.sides(view(played + rows))[0]
+    assert west.four == [a, b, c, d] and west.four != four(played, WEST)
+    assert len(west.order) == len(set(west.order)) == 15 and west.ties == []
+
+
+def test_a_team_outside_the_computed_places_can_be_in_the_real_play_in(played):
+    a, b, c, _ = four(played, WEST)
+    out = seeding([g for g in played if g.season == "2026-27"]).order[WEST][10]
+    rows = [mk(9000, a, b, TODAY, 5, st="playin"), mk(9001, c, out, TODAY, -5, st="playin")]
+    west = P.sides(view(played + rows))[0]
+    assert west.four == [a, b, c, out] and west.chance[a] == 1.0 and west.chance[c] == 0.0
+
+
+def test_with_one_real_game_the_other_pair_is_what_remains(played):
+    a, b, c, d = four(played, WEST)
+    assert P.sides(view(played + [mk(9000, a, b, TODAY, st="playin")]))[0].four == [a, b, c, d]
+    assert P.sides(view(played + [mk(9000, c, d, TODAY, st="playin")]))[0].four == [a, b, c, d]
+    assert P.sides(view(played + [mk(9000, a, c, TODAY, 5, st="playin")]))[0].four == [a, c, b, d]
+
+
+def test_the_playoff_schedule_settles_a_play_in_game_with_a_suspect_score(played):
+    rows, ends = play_in(played)
+    rows[2] = mk(rows[2].bdl_id, rows[2].home, rows[2].away, rows[2].game_date_et, -3, st="playin", suspect=True)
+    assert "附加賽打完了" not in page(played + rows, over=True).body
+    top = [seeding([g for g in played if g.season == "2026-27"]).order[WEST][i] for i in (0, 1)]
+    po = [mk(9900 + i, t, o, TODAY + dt.timedelta(days=4), st="playoffs") for i, (t, o) in enumerate(zip(top, ends[WEST]))]
+    p = page(played + rows + po, over=True)
+    assert "附加賽打完了" in p.body and "百分比是" not in p.body
+
+
+@pytest.mark.parametrize("seventh,want", [((20, 10), "戰績相同"), ((11, 11), "勝率相同"), ((19, 11), None),
+                                          ((21, 12), "沒有勝差，獨行俠勝率較高")])
+def test_level_is_said_only_when_it_is_true(seventh, want):
+    order = [f"T{i}" for i in range(15)]
+    order[5], order[6], order[9], order[10] = "DAL", "POR", "GSW", "PHX"
+    rec = {t: (20, 10) for t in order}
+    rec["POR"] = seventh
+    rec["DAL"] = {(11, 11): (10, 10), (21, 12): (20, 11)}.get(seventh, (20, 10))      # .645 is better than .636
+    t = P.edge_text(P.Side(WEST, order, rec, {}, [])).split("。")[0]
+    assert t.endswith(want) if want else "多 1 場勝差" in t
+
+
 def test_edges_and_ties_are_worded_from_the_table():
     order = [f"T{i}" for i in range(15)]
     order[5], order[6], order[9], order[10] = "DAL", "POR", "GSW", "PHX"
@@ -98,7 +156,7 @@ def test_edges_and_ties_are_worded_from_the_table():
     rec["POR"], rec["GSW"], rec["PHX"] = (19, 10), (15, 14), (15, 14)
     s = P.Side(WEST, order, rec, {}, [Tie(("GSW", "PHX"), "對戰成績"), Tie(("T0", "T1"), "得失分差")])
     assert P.edge_text(s) == "直接晉級的線：第 6 名獨行俠比第 7 名拓荒者多 0.5 場勝差。附加賽的線：第 10 名勇士和第 11 名太陽戰績相同。"
-    assert P.tie_text(s) == "勇士、太陽勝率相同，先比對戰成績排出順序。"            # the tie at the top does not matter here
+    assert P.tie_text(s) == "勇士、太陽勝率相同，依對戰成績分出先後。"            # the tie at the top does not matter here
     s2 = P.Side(WEST, order, rec, {}, [Tie(("GSW", "PHX"), DRAW)])
     assert "官方規則也分不出" in P.tie_text(s2)
 

@@ -100,7 +100,9 @@ def conference_lead(conf: str, rows: List[Row]) -> str:
     if top.w == 0:
         return f'<p class="lead">{c}目前還沒有球隊取得本季勝場。</p>'
     gap = rows[6].gb - rows[5].gb
-    tail = (f"第 6 名與第 7 名差 {_fig(_gb(gap))} 場勝差。" if gap > 0 else "第 6 名與第 7 名戰績相同。")
+    a, b = rows[5], rows[6]
+    tail = (f"第 6 名與第 7 名差 {_fig(_gb(gap))} 場勝差。" if gap > 0
+            else "第 6 名與第 7 名戰績相同。" if (a.w, a.l) == (b.w, b.l) else "第 6 名與第 7 名沒有勝差。")
     tied = [r for r in rows if r.pct == top.pct]
     if len(tied) >= 2:
         head = f"{c}目前有 {_fig(len(tied))} 隊以 {_fig(top.w)} 勝 {_fig(top.l)} 敗並列第一，"
@@ -148,7 +150,7 @@ def conference_table(conf: str, rows: List[Row]) -> str:
         body.append(_row_html(i, r))
         if i == 6:
             body.append(f'<tr class="lbl"><td colspan="11">{esc(PLAY_IN_NOTE)}，'
-                        '<a href="/play-in/">看目前對戰</a></td></tr>')
+                        '<a href="/play-in/">看附加賽對戰與規則</a></td></tr>')
         elif i == 10:
             body.append(f'<tr class="lbl"><td colspan="11">{esc(OUT_NOTE)}</td></tr>')
     return (f'<div class="scroll"><table class="bt"><caption class="vh">{esc(conf)}戰績排行</caption>'

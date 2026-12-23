@@ -46,6 +46,26 @@ class Side:
         return ((w1 - w2) + (l2 - l1)) / 2
 
 
+def _real_four(v: View, order: List[str]) -> Optional[List[str]]:
+    """Places 7 to 10 as the league scheduled them, from the two opening play-in games of the conference; with only
+    one of them in the data, the other pair is what remains of the computed four. None without any. They win over the
+    computed places, which a missing score or a drawn lot can change."""
+    rows = sorted((g for g in v.season_games if g.season == v.current_season and g.season_type == "playin"
+                   and require_abbr(g.home) in order), key=lambda g: (g.game_date_et, g.bdl_id))
+    first: List[Tuple[str, str]] = []
+    for g in rows:
+        pair = (require_abbr(g.home), require_abbr(g.away))
+        if not any(t in p for p in first for t in pair):
+            first.append(pair)
+    left = [t for t in order[FIRST - 1:LAST] if not any(t in p for p in first)]
+    if len(first) == 1 and len(left) == 2:
+        first.append((left[0], left[1]))
+    if len(first) != 2:
+        return None
+    first.sort(key=lambda p: order.index(p[0]))            # places 7 and 9 are the hosts
+    return [*first[0], *first[1]]
+
+
 def sides(v: View) -> Optional[List[Side]]:
     """West and East; None while a team has played fewer than MIN_GAMES."""
     finals = [g for g in v.all_final if counts(g, v.current_season)]
@@ -61,15 +81,32 @@ def sides(v: View) -> Optional[List[Side]]:
     done = {frozenset((require_abbr(g.home), require_abbr(g.away))): require_abbr(g.home if g.margin > 0 else g.away)
             for g in v.all_final if g.season == v.current_season and g.season_type == "playin"
             and g.margin is not None and not g.score_suspect}
-    return [Side(c, seeds.order[c], {t: tuple(rec[t]) for t in seeds.order[c]},
-                 play_in_chances(seeds.order[c][FIRST - 1:LAST], elo, done), seeds.ties[c]) for c in (WEST, EAST)]
+    through = {require_abbr(t) for g in v.season_games if g.season == v.current_season and g.season_type == "playoffs"
+               for t in (g.home, g.away)}
+    out = []
+    for c in (WEST, EAST):
+        order, ties = seeds.order[c], seeds.ties[c]
+        real = _real_four(v, order)
+        if real is not None and real != order[FIRST - 1:LAST]:
+            rest = [t for t in order if t not in real]
+            order, ties = rest[:FIRST - 1] + real + rest[FIRST - 1:], []       # the ties explain the computed order only
+        four = order[FIRST - 1:LAST]
+        chance = play_in_chances(four, elo, done)
+        if len(through & set(four)) == 2:           # the playoff schedule settles it, whatever play-in score is missing
+            chance = {t: float(t in through) for t in four}
+        out.append(Side(c, order, {t: tuple(rec[t]) for t in order}, chance, ties))
+    return out
+
+
+def _all_played(ss: List[Side]) -> bool:
+    return all(p in (0.0, 1.0) for s in ss for p in s.chance.values())
 
 
 def headline(ss: List[Side], season_over: bool) -> str:
     def games(s: Side) -> str:
         a, b, c, d = (team_name(t) for t in s.four)
         return f"{s.conf}附加賽是{a}對{b}、{c}對{d}"
-    if all(p in (0.0, 1.0) for s in ss for p in s.chance.values()):
+    if _all_played(ss):
         return "附加賽打完了：" + "；".join(
             f"{s.conf}由{'和'.join(team_name(t) for t in s.four if s.chance[t] == 1.0)}晉級季後賽" for s in ss) + "。"
     return f"{'' if season_over else '如果例行賽今天結束，'}{games(ss[0])}；{games(ss[1])}。"
@@ -83,8 +120,11 @@ def edge_text(s: Side) -> str:
     """How far the two edges of the play-in are: 6th against 7th and 10th against 11th."""
     def one(up: int, low: int, what: str) -> str:
         g, a, b = s.gap(up, low), team_name(s.order[up - 1]), team_name(s.order[low - 1])
-        return (f"{what}：第 {up} 名{a}和第 {low} 名{b}戰績相同" if g <= 0
-                else f"{what}：第 {up} 名{a}比第 {low} 名{b}多 {_games(g)} 場勝差")
+        if g > 0:
+            return f"{what}：第 {up} 名{a}比第 {low} 名{b}多 {_games(g)} 場勝差"
+        (w1, l1), (w2, l2) = s.record[s.order[up - 1]], s.record[s.order[low - 1]]      # unequal games played
+        level = "戰績相同" if (w1, l1) == (w2, l2) else "勝率相同" if w1 * l2 == w2 * l1 else f"沒有勝差，{a}勝率較高"
+        return f"{what}：第 {up} 名{a}和第 {low} 名{b}{level}"
     return f"{one(6, 7, '直接晉級的線')}。{one(10, 11, '附加賽的線')}。"
 
 
@@ -95,7 +135,7 @@ def tie_text(s: Side) -> str:
         places = [s.order.index(x) + 1 for x in t.teams]
         if min(places) <= LAST + 1 and max(places) >= FIRST - 1:
             names = "、".join(team_name(x) for x in t.teams)
-            out.append(f"{names}勝率相同，" + ("官方規則也分不出，暫依英文縮寫排列" if t.by == DRAW else f"先比{t.by}排出順序"))
+            out.append(f"{names}勝率相同，" + ("官方規則也分不出，暫依英文縮寫排列" if t.by == DRAW else f"依{t.by}分出先後"))
     return "；".join(out) + "。" if out else ""
 
 
@@ -125,7 +165,8 @@ def board(ss: List[Side]) -> str:
                 '<i class="pi-d" aria-hidden="true"></i><p class="pi-k d">輸</p>'
                 '<div class="pi-o b"><b>第 8 種子</b><span>第一場輸的，主場對第二場贏的，贏的進季後賽</span></div>'
                 '</div></section>')
-    return f'<div class="pi-2">{"".join(map(side, ss))}</div><p class="meta">百分比是進季後賽的機率。</p>'
+    return (f'<div class="pi-2">{"".join(map(side, ss))}</div>'
+            + ('' if _all_played(ss) else '<p class="meta">百分比是進季後賽的機率。</p>'))
 
 
 def _md(d: dt.date) -> str:
@@ -172,6 +213,9 @@ def play_in_page(v: View, over: bool) -> seo.Page:
     else:
         parts.append(f'<p class="lead">各隊打滿 {MIN_GAMES} 場後，這裡會列出「如果今天結束」的附加賽對戰。</p>')
     parts.append(rules(v.current_season))
-    return seo.Page(PLAY_IN_PATH, f"NBA 附加賽 {v.current_season}：規則、時間與目前對戰｜{site.SITE_NAME}",
-                    "NBA 附加賽規則與賽制說明：第 7 到 10 名怎麼打、台灣時間什麼時候開打、勝率相同怎麼排，並依目前戰績列出東西區對戰，每日更新。",
+    dated = v.current_season in DATES                  # the title and description promise only what is on the page
+    title = "、".join(["規則"] + ["時間"] * dated) + ("與目前對戰" if ss is not None else "")
+    return seo.Page(PLAY_IN_PATH, f"NBA 附加賽 {v.current_season}：{title}｜{site.SITE_NAME}",
+                    "NBA 附加賽規則與賽制說明：第 7 到 10 名怎麼打、" + "台灣時間什麼時候開打、" * dated + "勝率相同怎麼排"
+                    + ("，並列出東西區目前的對戰，每日更新。" if ss is not None else "。"),
                     "".join(parts), lastmod=data_date(v), crumbs=crumbs)
