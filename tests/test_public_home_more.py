@@ -84,3 +84,10 @@ def test_small_data_home_page_has_no_question(tmp_path):
     out = tmp_path / "site"
     build.build(F.scenario("sc").run, out, F.NOW)
     assert 'id="hm-g"' not in (out / "index.html").read_text(encoding="utf-8") and build.check_site(out) == []
+
+
+def test_card_style_beats_the_general_link_style():
+    """main a:not(.rl) sets display and padding of every link; a selector without the element name loses to it."""
+    from webui.public import render
+    assert "main a:not(.rl){display:inline-block" in render.CSS
+    assert "main a.hm-g{display:flex" in render.CSS and "main .hm-g{" not in render.CSS

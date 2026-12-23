@@ -573,13 +573,13 @@ main .ovr .nm{display:flex;align-items:center;gap:10px;min-height:42px;font-size
 # home page, before the games: today's question as one large card, up to two facts beside it
 CSS += """
 .hm{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px 36px;margin:8px 0 44px}.hm.one{grid-template-columns:minmax(0,1fr)}
-main .hm-g{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:24px 28px;border-radius:20px;background:var(--ink);color:var(--bg);text-decoration:none}
+main a.hm-g{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:24px 28px;border-radius:20px;background:var(--ink);color:var(--bg);text-decoration:none}
 .hm-g>span{font-size:15px;color:var(--rest)}.hm-g>b{font-size:26px;line-height:1.35}
 .hm-g em{margin-top:auto;padding:9px 20px;border-radius:999px;background:var(--bg);color:var(--ink);font-style:normal;font-size:16px;font-weight:600}
-main .hm-g:hover em{text-decoration:underline}
+main a.hm-g:hover em{text-decoration:underline}
 .hm-f{display:grid}main .hm-f a{display:flex;align-items:center;gap:16px;padding:16px 0;border-top:1px solid var(--line2);color:var(--ink2);font-size:15px;text-decoration:none}main .hm-f a:last-child{border-bottom:1px solid var(--line2)}
 .hm-f .badge{width:44px;height:44px;font-size:14px}.hm-f b{display:block;color:var(--ink);font-size:19px;line-height:1.4}main .hm-f a:hover b{text-decoration:underline}
-@media (max-width:760px){.hm{grid-template-columns:minmax(0,1fr);gap:12px}main .hm-g{padding:20px}.hm-g>b{font-size:22px}}
+@media (max-width:760px){.hm{grid-template-columns:minmax(0,1fr);gap:12px}main a.hm-g{padding:20px}.hm-g>b{font-size:22px}}
 """
 
 # guess the team (/guess/): clue list, team buttons, result panel
