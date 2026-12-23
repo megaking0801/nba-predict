@@ -103,7 +103,7 @@ def _write(out: Path, rel: str, text: str) -> None:
 
 def write_site(pages: List[seo.Page], out: Path) -> None:
     has_daily = any(p.path == "/daily/" for p in pages)      # no daily index yet: no menu link to a missing page
-    data_pages = frozenset(p.path for p in pages if p.path in ("/standings/", "/record/", "/playoffs/"))
+    data_pages = frozenset(p.path for p in pages if p.path in ("/schedule/", "/standings/", "/record/", "/playoffs/"))
     for p in pages:
         html = render.document(seo.head(p), p.body, p.path, p.updated_at, p.now_utc, has_daily, data_pages)
         _write(out, p.file, html)

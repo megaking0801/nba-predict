@@ -129,7 +129,7 @@ def test_header_nav_has_daily_in_order_and_marks_section(tmp_path):
     s = make(F.scenario("sc"), tmp_path)
     for path in ("/", "/methodology/", "/daily/", "/daily/2026-12-16/", "/game/9003-chi-nyk/"):
         h = re.search(r"<header.*?</header>", s.page(path), re.S).group(0)
-        assert re.findall(r'<a href="([^"]+)"', h) == ["/", "/daily/", "/standings/", "/record/", "/playoffs/", "/#teams", "/methodology/"], path
+        assert re.findall(r'<a href="([^"]+)"', h) == ["/", "/daily/", "/schedule/", "/standings/", "/record/", "/playoffs/", "/#teams", "/methodology/"], path
         f = re.search(r"<footer.*?</footer>", s.page(path), re.S).group(0)
         assert 'href="/daily/"' in f
     for path in ("/daily/", "/daily/2026-12-16/"):

@@ -9,8 +9,8 @@ from tests import public_fakes as F
 from tests.test_public_render import make
 from webui.public import render, site
 
-ORDER = ["/", "/daily/", "/standings/", "/record/", "/playoffs/", "/#teams", "/methodology/"]
-LABELS = ["首頁", "每日紀錄", "排行", "戰績", "季後賽", "球隊", "預測方法"]
+ORDER = ["/", "/daily/", "/schedule/", "/standings/", "/record/", "/playoffs/", "/#teams", "/methodology/"]
+LABELS = ["首頁", "每日紀錄", "賽程", "排行", "戰績", "季後賽", "球隊", "預測方法"]
 
 
 @pytest.fixture(autouse=True)

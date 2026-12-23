@@ -150,7 +150,7 @@ def test_footer_on_every_page(tmp_path, monkeypatch):
         assert "比賽資料來自 balldontlie" in f and "資料更新" in f and "2026-12-16 22:30" in f
         for href in ("/", "/#teams", "/methodology/", "/about/", "/privacy/", "/contact/"):
             assert f'href="{href}"' in f
-        assert "<li>" in f and f.count("<li>") == 8 + 3 + 2
+        assert "<li>" in f and f.count("<li>") == 9 + 3 + 2
 
 
 def test_footer_year_comes_from_now_in_taipei():

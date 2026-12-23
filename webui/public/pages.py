@@ -244,13 +244,15 @@ def _team_infos(v: View, live_by_id: Dict[int, LiveGame]) -> Dict[str, usmap.Tea
 
 
 def _daily_links(v: View, days: frozenset, has_playoffs: bool) -> str:
-    from webui.public import record_page            # imports this module: import it here to avoid a cycle
+    from webui.public import record_page, schedule_page            # import this module: import here to avoid a cycle
     today = taipei(v.now_utc).date()
     links = []
     if days:
         if today in days:
             links.append(f'<a href="/daily/{today.isoformat()}/">今天的每日紀錄</a>')
         links.append('<a href="/daily/">每日紀錄</a>')
+    if schedule_page.has_schedule(v):
+        links.append('<a href="/schedule/">NBA 賽程（台灣時間）</a>')
     if record_page.has_record(v):
         links.append('<a href="/record/">預測戰績</a>')
     links.append('<a href="/standings/">戰績排行</a>')
@@ -457,6 +459,9 @@ def team_page(abbr: str, v: View, series, page_ids: set, outlook=None) -> seo.Pa
         parts.append("<h2>Elo 走勢</h2>")
         parts.append(sparkline([pt[2] for pt in pts], f"{name} 本季 Elo 走勢"))
         parts.append(f'<p class="meta">目前 Elo 評分 {pts[-1][2]:.0f}，數值越高代表近期實力越強。</p>')
+    from webui.public import schedule_page          # same reason
+    if schedule_page.has_schedule(v):
+        parts.append(f'<h2>賽程</h2><p><a href="{schedule_page.team_schedule_path(abbr)}">{esc(name)}完整賽程表（台灣時間）</a></p>')
     parts.append("<h2>近期比分</h2>" + _recent_table(v.all_final, abbr, page_ids))
     return seo.Page(team_path(abbr), f"{name} {v.current_season} 戰績、近期比分{'與季後賽機率' if outlook is not None else ''}｜{site.SITE_NAME}",
                     f"{name} {v.current_season} 例行賽戰績 {w} 勝 {l} 敗。{_last_result(v.all_final, abbr)}"
@@ -630,9 +635,10 @@ def build_pages(v: View) -> List[seo.Page]:
     pages += [team_page(a, v, series, page_ids, outlook) for a in sorted(TEAM_NAME_CH)]
     pages += [game_page(lg, v, page_ids, ctx, dd) for lg in uniq]
     pages += daily.daily_pages(v, page_ids, ctx)
-    from webui.public import play_in_page, standings      # same reason as daily
+    from webui.public import play_in_page, schedule_page, standings      # same reason as daily
     pages.append(standings.standings_page(v))
     pages.append(play_in_page.play_in_page(v, over=outlook is None))
+    pages += schedule_page.schedule_pages(v, page_ids)
     if outlook is not None:
         pages.append(playoffs_page.playoffs_page(v, outlook, playoffs_page.schedule_date(v)))
     rp = record_page.record_page(v)

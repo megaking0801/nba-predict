@@ -276,7 +276,7 @@ def test_breadcrumbs_and_nav(tmp_path):
     h = s.page("/")
     assert '<section id="teams">' in h
     header = re.search(r"<header.*?</header>", h, re.S).group(0)
-    assert [x for x in re.findall(r'<a href="([^"]+)"', header)] == ["/", "/daily/", "/standings/", "/record/", "/playoffs/", "/#teams", "/methodology/"]
+    assert [x for x in re.findall(r'<a href="([^"]+)"', header)] == ["/", "/daily/", "/schedule/", "/standings/", "/record/", "/playoffs/", "/#teams", "/methodology/"]
     footer = re.search(r"<footer.*?</footer>", h, re.S).group(0)
     for href in ("/about/", "/privacy/", "/contact/"):
         assert f'href="{href}"' in footer and f'href="{href}"' not in header

@@ -498,6 +498,45 @@ main .pi-w .nm{font-weight:600;font-size:17px;line-height:24px;text-decoration:n
 }
 """
 
+# schedules (/schedule/, /team/x/schedule/): month calendar on wide screens, list on phones; /schedule/ is a list only
+CSS += """
+.sch-g{display:flex;align-items:center;gap:8px;margin:20px 0 0;font-size:15px;color:var(--ink2)}.sch-g i{width:18px;height:18px;border-radius:5px;background:var(--line2)}
+.sch-m h2{margin:36px 0 8px}.sch-m .meta{margin:-6px 0 10px}
+.sch-wk,.sch-c{list-style:none;margin:0;padding:0;max-width:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.sch-wk{color:var(--muted);font-size:15px;text-align:center;margin-bottom:4px}
+.sch-c li{position:relative;min-height:128px;border-radius:12px;border:1px solid var(--line);display:flex;flex-direction:column}
+.sch-c li.o{border:0}
+.sch-c .cd{position:absolute;left:10px;top:8px;font-size:16px;line-height:24px;color:var(--muted)}
+.sch-c .g{flex:1;border-radius:11px;padding:34px 10px 8px;display:flex;flex-direction:column}
+.sch-c .ha{position:absolute;right:10px;top:8px;font-size:15px;line-height:24px;color:var(--muted)}
+.sch-c .h{background:var(--line2)}.sch-c .h .ha,.sch-c .h .sch-k{color:var(--ink)}
+.sch-w{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin-bottom:auto}
+.sch-w .badge{width:32px;height:32px;font-size:11px}.sch-w .nm{font-size:15px;font-weight:600;line-height:24px}
+main .sch-w a,main .sch-o a{text-decoration:none}main .sch-w a:hover,main .sch-o a:hover{text-decoration:underline}
+.sch-k{font-size:16px;line-height:1.35;color:var(--ink2)}
+.sch-c .g>b{font-size:24px;line-height:1.15;font-stretch:75%}.sch-c .g>b.wl{font-size:17px}
+.sch-c .lo>b,.sch-c .lo .sch-k{color:var(--muted)}.sch-c .h.lo>b,.sch-c .h.lo .sch-k{color:var(--ink2)}
+.sch-c .nx{outline:3px solid var(--ink)}
+.sch-l{list-style:none;margin:0;padding:0;max-width:none;display:none}.sch-l.all{display:block}
+.sch-l li{display:grid;grid-template-columns:54px 50px auto minmax(0,1fr) auto;align-items:center;gap:8px;min-height:60px;padding:0 8px;border-top:1px solid var(--line)}
+.sch-l.all li{grid-template-columns:60px auto minmax(0,1fr) auto;gap:14px}
+.sch-l li.sep{display:block;min-height:0;padding:20px 8px 6px;border:0;color:var(--muted);font-size:15px}
+.sch-l li.nx{background:var(--ink);color:var(--bg);border-radius:14px;min-height:72px}.sch-l li.nx .sch-d span,.sch-l li.nx .sch-o span{color:var(--bg)}
+.sch-d{display:flex;flex-direction:column;line-height:1.3}.sch-d b{font-size:19px;font-stretch:80%}.sch-d span,.sch-o span,.sch-s{color:var(--muted);font-size:15px}
+.sch-t{font-size:17px;font-stretch:85%}.sch-l.all .sch-t{font-size:20px}
+.sch-o{display:flex;flex-direction:column;line-height:1.4}.sch-o b{font-size:17px}.sch-o a{display:inline-block;line-height:24px}
+.sch-p{font-size:24px;font-stretch:75%}.sch-r{font-size:16px;white-space:nowrap}.sch-r.lo{color:var(--muted);font-weight:400}
+.sch-b{display:flex;gap:4px}
+.sch-x{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px}.sch-x h3{margin:0 0 4px;font-size:16px;color:var(--muted)}
+.sch-x ul{list-style:none;margin:0;padding:0}main .sch-x a{display:flex;align-items:center;gap:10px;min-height:44px;font-size:17px;text-decoration:none}main .sch-x a:hover{text-decoration:underline}
+.sch-x .badge{width:30px;height:30px;font-size:11px}
+@media (max-width:759px){
+.sch-wk,.sch-c,.sch-g{display:none}.sch-l{display:block}
+.sch-x{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
+.sch-l.all li{grid-template-columns:48px auto minmax(0,1fr) auto;gap:8px}.sch-l.all .sch-t{font-size:17px}.sch-b .badge{width:28px;height:28px;font-size:10px}
+}
+"""
+
 # home page: the game most worth watching, both teams face to face, with the record card as a strip below
 CSS += """
 .nb{white-space:nowrap}
@@ -599,9 +638,9 @@ CSS += """
 }
 """
 
-HEADER_NAV = [("/", "首頁"), ("/daily/", "每日紀錄"), ("/standings/", "排行"), ("/record/", "戰績"),
+HEADER_NAV = [("/", "首頁"), ("/daily/", "每日紀錄"), ("/schedule/", "賽程"), ("/standings/", "排行"), ("/record/", "戰績"),
               ("/playoffs/", "季後賽"), ("/#teams", "球隊"), ("/methodology/", "預測方法")]
-OPTIONAL_NAV = ("/daily/", "/standings/", "/record/", "/playoffs/")     # shown only when the page exists
+OPTIONAL_NAV = ("/daily/", "/schedule/", "/standings/", "/record/", "/playoffs/")     # shown only when the page exists
 BAND_END = "<!--band-end-->"
 
 
