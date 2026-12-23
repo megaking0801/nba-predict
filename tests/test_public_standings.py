@@ -66,7 +66,7 @@ def test_cup_final_other_season_suspect_and_playoffs_excluded():
     assert (bos.w, bos.l) == (1, 0)
 
 
-def test_sort_by_pct_then_abbr_and_conference_split():
+def test_equal_teams_without_a_deciding_game_stay_alphabetical():
     fin = [mk("ATL", "BOS", 0, margin=5), mk("CLE", "CHI", 0, margin=5)]
     east = _rows(fin)["東區"]
     assert len(east) == 15 and len(_rows(fin)["西區"]) == 15
@@ -99,7 +99,7 @@ def test_standings_page_in_build_with_meta():
     assert p.crumbs == [("首頁", "/"), ("戰績排行", None)]
     assert "%" not in p.description and p.indexable
     assert p.title.startswith("NBA 戰績排行") and p.lastmod is not None
-    assert "同勝率未套用官方破同分規則" in p.body
+    assert "同勝率的球隊依 NBA 官方規則排列" in p.body
     assert p.body.count("<table") == 2
     assert 'href="/team/bos/"' in p.body
     assert "以上 1–6 名直接晉級季後賽；以下 7–10 名打附加賽" in p.body

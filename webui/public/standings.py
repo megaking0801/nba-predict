@@ -1,5 +1,5 @@
 """Standings page (/standings/): regular season only, computed from the finals the build already holds.
-Pure: View -> Page. Sort is win percentage, then abbreviation (the official tie-break is not applied)."""
+Pure: View -> Page. Order: win percentage, then the official tie-break rules (seeding.py)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -12,6 +12,7 @@ from webui.public import seo, site
 from webui.public.model import Game, View
 from webui.public.playoffs import ratings_now
 from webui.public.render import badge_html, breadcrumb, esc, team_name
+from webui.public.seeding import seeding
 from webui.public.stats import et_date
 from webui.public.team_meta import EAST, TEAM_META, WEST
 
@@ -68,9 +69,9 @@ def standings(finals: List[Game], season: str, elo_now: Dict[str, float]) -> Dic
             home=(sum(1 for won, h in gs if h and won), sum(1 for won, h in gs if h and not won)),
             away=(sum(1 for won, h in gs if not h and won), sum(1 for won, h in gs if not h and not won)))
     out: Dict[str, List[Row]] = {}
+    orders = seeding(g for g in finals if counts(g, season)).order
     for conf in (EAST, WEST):
-        order = sorted((t for t in TEAM_META if TEAM_META[t][0] == conf),
-                       key=lambda t: (-tally[t]["pct"], t))
+        order = orders[conf]
         lead = tally[order[0]]
         out[conf] = [Row(t, tally[t]["w"], tally[t]["l"], tally[t]["pct"],
                          ((lead["w"] - tally[t]["w"]) + (tally[t]["l"] - lead["l"])) / 2,
@@ -164,7 +165,7 @@ def standings_page(v: View) -> seo.Page:
     secs = "".join(f'<section class="sec">{conference_lead(c, table[c])}{conference_table(c, table[c])}</section>'
                    for c in (EAST, WEST))
     body = (breadcrumb(*crumbs) + f'<h1>NBA 戰績排行</h1><p class="lede">{lede}</p>' + secs
-            + '<p class="fn">同勝率未套用官方破同分規則，同勝率的球隊依球隊英文縮寫排列。</p>'
+            + '<p class="fn">同勝率的球隊依 NBA 官方規則排列：先比對戰成績、分組第一、分組與分區戰績，再比得失分差。</p>'
             '<p class="fn">Elo 為本站依比賽結果計算的球隊評分，數字越高代表近期整體表現越強。</p>')
     return seo.Page(STANDINGS_PATH, f"NBA 戰績排行｜{site.SITE_NAME}",
                     f"{season} 賽季 NBA 東西區戰績排行：勝敗、勝率、勝差、近 10 場、連勝連敗、主客場與球隊 Elo。",
