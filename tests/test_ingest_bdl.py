@@ -87,7 +87,7 @@ def test_season_type_unknown_season_raises_with_hint():
 def test_season_type_after_regular_end_with_unknown_playoffs_raises():
     assert ingest_bdl.season_type_for("2026-27", dt.date(2027, 4, 11)) == "regular"
     with pytest.raises(ValueError, match="BDL_SEASON_PHASES"):
-        ingest_bdl.season_type_for("2026-27", dt.date(2027, 4, 14))
+        ingest_bdl.season_type_for("2026-27", dt.date(2027, 4, 14), {"2026-27": (dt.date(2027, 4, 11), None)})
 
 
 def test_sample_season_types_and_cup_final():

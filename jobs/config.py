@@ -140,7 +140,7 @@ BDL_SEASON_PHASES = {
     "2023-24": (_dt.date(2024, 4, 14), _dt.date(2024, 4, 20)),
     "2024-25": (_dt.date(2025, 4, 13), _dt.date(2025, 4, 19)),
     "2025-26": (_dt.date(2026, 4, 12), _dt.date(2026, 4, 18)),
-    "2026-27": (_dt.date(2027, 4, 11), None),
+    "2026-27": (_dt.date(2027, 4, 11), _dt.date(2027, 4, 17)),   # nba.com/news/key-dates, read 2026-12-23
 }
 
 # NBA Cup final (balldontlie game id): tagged regular season, not counted in the standings.
