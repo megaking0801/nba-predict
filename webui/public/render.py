@@ -470,6 +470,34 @@ main .ou a.sl{height:56px}
 }
 """
 
+# play-in (/play-in/): two opening games per conference, lines to the seed a win leads to, one line down for the loser
+CSS += """
+.pi-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 56px;margin:28px 0 8px}
+.pi-2 h2{margin:0 0 12px;font-size:22px}
+.pi-g{display:grid;grid-template-columns:minmax(0,1.5fr) 56px minmax(0,1fr);row-gap:28px}
+.pi-g>.a{grid-row:1}.pi-g>.b{grid-row:2}
+.pi-b{grid-column:1;border:1px solid var(--line2);border-radius:14px;background:var(--tile);padding:12px 16px 6px}
+.pi-b p{margin:0;color:var(--muted);font-size:15px}
+.pi-t{display:flex;align-items:center;gap:10px;min-height:56px}.pi-t+.pi-t{border-top:1px solid var(--line)}
+.pi-n{width:1.2em;color:var(--muted)}
+.pi-w{display:flex;flex-direction:column;line-height:1.3}.pi-w .n{color:var(--muted);font-size:15px}
+main .pi-w .nm{font-weight:600;font-size:17px;line-height:24px;text-decoration:none}main .pi-w .nm:hover{text-decoration:underline}
+.pi-t b{margin-left:auto;font-stretch:75%;font-size:28px;white-space:nowrap}.pi-t b.end{font-size:18px}
+.pi-o{grid-column:3;align-self:center;padding-left:14px}
+.pi-o b{display:block;font-size:22px}.pi-o span{display:block;color:var(--ink2);font-size:15px;line-height:1.5}
+.pi-l{grid-column:2;align-self:center;height:2px;background:var(--ink)}
+.pi-d{grid-column:2;grid-row:1/3;justify-self:center;width:2px;margin:80px 0;background:var(--line2)}
+.pi-k{grid-column:2;align-self:center;margin:-30px 0 0;padding-left:4px;font-size:15px;color:var(--ink2)}
+.pi-k.d{grid-row:1/3;justify-self:center;margin:0;padding:2px 0;background:var(--bg);color:var(--muted)}
+.pi-r{max-width:44em;padding-left:1.4em}.pi-r li{margin:0 0 8px}
+@media (max-width:1040px){.pi-2{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){
+.pi-g{grid-template-columns:minmax(0,1.9fr) 30px minmax(0,1fr)}
+.pi-b{padding:10px 10px 4px}.pi-t{gap:7px}.pi-t b{font-size:23px}.pi-t b.end{font-size:16px}
+.pi-n{width:1em}main .pi-w .nm{font-size:16px}.pi-o{padding-left:8px}.pi-o b{font-size:17px}
+}
+"""
+
 # home page: the game most worth watching, both teams face to face, with the record card as a strip below
 CSS += """
 .nb{white-space:nowrap}
@@ -634,7 +662,7 @@ def footer_html(updated_at: Optional[dt.datetime], now_utc: Optional[dt.datetime
     year = f'<p class="ft-copy">© <span class="n">{taipei(now_utc).year}</span> {esc(site.SITE_NAME)}</p>' \
         if now_utc else ""
     site_li = "".join(f'<li><a href="{p}">{esc("今日預測" if p == "/" else t)}</a></li>'
-                      for p, t in _header_nav(has_daily, data_pages))
+                      for p, t in _header_nav(has_daily, data_pages) + [("/play-in/", "附加賽")])
     warns = "".join(f"<li>{esc(w)}</li>" for w in site.WARNINGS)
     return (
         '<footer class="site-foot"><div class="wrap">'

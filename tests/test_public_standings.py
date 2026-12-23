@@ -8,7 +8,7 @@ import pytest
 
 from tests import public_fakes as F
 from tests.test_public_playoffs import SEASON, mk
-from webui.public import build, pages, site, standings
+from webui.public import build, pages, render, site, standings
 from webui.public.standings import Row
 
 
@@ -104,6 +104,11 @@ def test_standings_page_in_build_with_meta():
     assert 'href="/team/bos/"' in p.body
     assert "以上 1–6 名直接晉級季後賽；以下 7–10 名打附加賽" in p.body
     assert "以下 11–15 名未進附加賽" in p.body
+
+
+def test_row_classes_are_styled_only_as_table_rows():
+    """A bare .pi / .cut / .lbl rule of another page once turned the 10th row into a grid."""
+    assert not re.search(r"(?:^|[},\s])\.(?:pi|cut|lbl)[{\s,:>]", re.sub(r"tr\.(?:pi|cut|lbl)", "tr", render.CSS))
 
 
 def test_standings_headline_uses_real_rows_and_leads():

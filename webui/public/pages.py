@@ -254,6 +254,7 @@ def _daily_links(v: View, days: frozenset, has_playoffs: bool) -> str:
     if record_page.has_record(v):
         links.append('<a href="/record/">預測戰績</a>')
     links.append('<a href="/standings/">戰績排行</a>')
+    links.append('<a href="/play-in/">附加賽對戰</a>')
     if has_playoffs:
         links.append('<a href="/playoffs/">季後賽對戰表與奪冠機率</a>')
     return '<p class="small">' + "　".join(links) + "</p>"
@@ -629,8 +630,9 @@ def build_pages(v: View) -> List[seo.Page]:
     pages += [team_page(a, v, series, page_ids, outlook) for a in sorted(TEAM_NAME_CH)]
     pages += [game_page(lg, v, page_ids, ctx, dd) for lg in uniq]
     pages += daily.daily_pages(v, page_ids, ctx)
-    from webui.public import standings      # same reason as daily
+    from webui.public import play_in_page, standings      # same reason as daily
     pages.append(standings.standings_page(v))
+    pages.append(play_in_page.play_in_page(v, over=outlook is None))
     if outlook is not None:
         pages.append(playoffs_page.playoffs_page(v, outlook, playoffs_page.schedule_date(v)))
     rp = record_page.record_page(v)

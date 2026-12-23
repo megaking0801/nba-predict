@@ -118,11 +118,16 @@ def seeding(finals: Iterable[Game]) -> Seeding:
     return Seeding({c: o for c, (o, _) in done.items()}, {c: t for c, (_, t) in done.items()})
 
 
-def play_in_chances(four: List[str], elo: Elo) -> Dict[str, float]:
-    """Chance to reach the playoffs for the teams in places 7, 8, 9, 10 if the play-in were played now: 7 hosts 8
-    (winner in), 9 hosts 10 (loser out), then the loser of the first hosts the winner of the second."""
+def play_in_chances(four: List[str], elo: Elo, won: Optional[Dict[FrozenSet[str], str]] = None) -> Dict[str, float]:
+    """Chance to reach the playoffs for the teams in places 7, 8, 9, 10: 7 hosts 8 (winner in), 9 hosts 10 (loser
+    out), then the loser of the first hosts the winner of the second. `won`: pair -> winner of the games already
+    played; with all three played every chance is exactly 1 or 0."""
     s7, s8, s9, s10 = four
-    p = elo.expected_home_win
+
+    def p(home: str, away: str) -> float:
+        winner = (won or {}).get(frozenset((home, away)))
+        return elo.expected_home_win(home, away) if winner is None else float(winner == home)
+
     a, b = p(s7, s8), p(s9, s10)
     last7 = b * p(s7, s9) + (1 - b) * p(s7, s10)
     last8 = b * p(s8, s9) + (1 - b) * p(s8, s10)

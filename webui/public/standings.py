@@ -147,7 +147,8 @@ def conference_table(conf: str, rows: List[Row]) -> str:
     for i, r in enumerate(rows, 1):
         body.append(_row_html(i, r))
         if i == 6:
-            body.append(f'<tr class="lbl"><td colspan="11">{esc(PLAY_IN_NOTE)}</td></tr>')
+            body.append(f'<tr class="lbl"><td colspan="11">{esc(PLAY_IN_NOTE)}，'
+                        '<a href="/play-in/">看目前對戰</a></td></tr>')
         elif i == 10:
             body.append(f'<tr class="lbl"><td colspan="11">{esc(OUT_NOTE)}</td></tr>')
     return (f'<div class="scroll"><table class="bt"><caption class="vh">{esc(conf)}戰績排行</caption>'
