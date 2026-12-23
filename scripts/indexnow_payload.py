@@ -2,8 +2,9 @@
 
     python scripts/indexnow_payload.py --site site_public --out indexnow/indexnow.json
 
-Each build publishes /indexnow-state.json ({url: hash of its HTML} for every sitemap URL). A URL is submitted when its
-hash is new or differs from the live state file. <lastmod> is not used: a game page keeps its game date there, so the
+Each build publishes /indexnow-state.json ({url: hash of its content} for every sitemap URL). A URL is submitted when
+its hash is new or differs from the live state file. The hash covers title, description and <main> only: the footer
+carries the data time and the styles are inline, so hashing the whole file reported every page on every refresh. <lastmod> is not used: a game page keeps its game date there, so the
 arrival of the result would be missed. No live state file yet (404) = first run, submit everything; any other problem
 reading it = submit nothing. A submission that fails after the deploy is not retried (those pages are already live, so
 the next build sees no change); search engines still find them through the sitemap.
@@ -31,11 +32,22 @@ USER_AGENT = "allcorrectlearn-site-build/1.0"     # Cloudflare answers 403 to ur
 MAX_URLS = 10000                                  # IndexNow limit per request
 
 
+CONTENT = (r"<title>.*?</title>", r'<meta name="description"[^>]*>', r"<main\b.*?</main>")
+
+
+def content(html: str) -> str:
+    """The parts of a page a search engine should know about; ValueError when one is missing."""
+    found = [re.search(p, html, re.S) for p in CONTENT]
+    if not all(found):
+        raise ValueError("page without title, description or <main>")
+    return "\n".join(m.group(0) for m in found)
+
+
 def page_hashes(site_dir: Path) -> Dict[str, str]:
-    """{sitemap url: short hash of its index.html}"""
+    """{sitemap url: short hash of its content}"""
     urls = re.findall(r"<loc>([^<]+)</loc>", (site_dir / "sitemap.xml").read_text(encoding="utf-8"))
-    return {u: hashlib.sha256((site_dir / urlsplit(u).path.lstrip("/") / "index.html").read_bytes()).hexdigest()[:16]
-            for u in urls}
+    pages = {u: (site_dir / urlsplit(u).path.lstrip("/") / "index.html").read_text(encoding="utf-8") for u in urls}
+    return {u: hashlib.sha256(content(html).encode()).hexdigest()[:16] for u, html in pages.items()}
 
 
 def fetch_live() -> Dict[str, str]:

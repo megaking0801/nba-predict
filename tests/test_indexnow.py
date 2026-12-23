@@ -2,6 +2,7 @@
 Deliberately not named test_public_*: those files gate the deploy and the daily pipeline, and IndexNow must not."""
 from __future__ import annotations
 
+import datetime as dt
 import io
 import json
 import re
@@ -17,8 +18,10 @@ from webui.public import build, site
 U = site.SITE_URL
 
 
-def _build(tmp_path, name, final=False):
+def _build(tmp_path, name, final=False, fetched=None):
     db = F.scenario("sc")
+    for g in db.games if fetched else ():
+        g["fetched_at"] = fetched
     if final:
         for g in db.games:
             if g["bdl_id"] == F.G_TODAY:
@@ -50,6 +53,25 @@ def test_first_run_submits_all_then_only_pages_a_result_changed(tmp_path):
     assert U + "/game/9003-chi-nyk/" in urls and U + "/team/chi/" in urls                      # lastmod is unchanged here
     assert U + "/team/bos/" in urls                 # a result moves the playoff odds, which every team page shows
     assert U + "/about/" not in urls and U + "/game/9001-lal-bos/" not in urls
+
+
+def test_a_refresh_without_new_results_submits_nothing(tmp_path):
+    """Every page shows the data time in its footer; that alone is not a change (it once reported the whole site)."""
+    a = _build(tmp_path, "site_a")
+    b = _build(tmp_path, "site_b", fetched=F.NOW - dt.timedelta(minutes=2))
+    page = "about/index.html"
+    assert (a / page).read_text(encoding="utf-8") != (b / page).read_text(encoding="utf-8")
+    _, state = _run(a, tmp_path, lambda: {})
+    assert _run(b, tmp_path, lambda: state)[0]["urlList"] == []
+
+
+def test_title_description_and_main_text_count_as_changes():
+    page = '<title>T</title><meta name="description" content="D"><style>a{}</style><main id="main">M</main><footer>F</footer>'
+    base = I.content(page)
+    for old, new, changed in (("T<", "U<", True), ('"D"', '"E"', True), (">M<", ">N<", True), ("F<", "G<", False), ("a{}", "b{}", False)):
+        assert (I.content(page.replace(old, new)) != base) is changed, old
+    with pytest.raises(ValueError):
+        I.content("<html>no main</html>")
 
 
 def test_unreadable_live_state_submits_nothing_and_does_not_fail(tmp_path, capsys):

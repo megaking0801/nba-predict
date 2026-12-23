@@ -156,10 +156,11 @@ jobs:
           n=$(jq '.urlList | length' indexnow/indexnow.json)
           echo "changed URLs: $n"
           if [ "$n" -eq 0 ]; then exit 0; fi
-          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 -X POST \
+          code=$(curl -sS -o reply.txt -w '%{http_code}' --max-time 30 -X POST \
             -H 'Content-Type: application/json; charset=utf-8' \
             --data-binary @indexnow/indexnow.json https://api.indexnow.org/indexnow) || code=000
           echo "IndexNow HTTP $code"
+          head -c 300 reply.txt 2>/dev/null || true; echo
           case "$code" in 200|202) ;; *) echo "::warning title=IndexNow::submission returned HTTP $code" ;; esac
 
   # Alarm only; does not block the deploy. A stale site is already live, so failing the build

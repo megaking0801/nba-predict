@@ -20,7 +20,7 @@
 
 ## 2. 排程與部署（GitHub Actions）
 - `public_daily.yml`（UTC）：`50 2`、`20 4`、`50 5` 比分更新；`20 7` 主跑（結算昨天、預測 ET 今明兩天）；`20 12` 補跑；`40 12 * * 1` keepalive。
-- `public_clock.yml`（2026-12-23 新增，推上 main 後第一次執行前**未驗證**）：每小時排一次，落在 01:00～06:35 UTC 的那次會等到 03:40、04:50、06:35 UTC，依序觸發 `public_daily.yml` 與 `site_public.yml`，補排程常晚好幾小時的洞。2027-03-14 美國換日光節約時間後要把 TARGETS 提早 1 小時。
+- `public_clock.yml`（2026-12-23 新增；當天第一次執行準時觸發 3 次、全部成功）：每小時排一次，落在 01:00～06:35 UTC 的那次會等到 03:40、04:50、06:35 UTC，依序觸發 `public_daily.yml` 與 `site_public.yml`，補排程常晚好幾小時的洞。2027-03-14 美國換日光節約時間後要把 TARGETS 提早 1 小時。
 - `public_weekly.yml`：G1b 檢查與重新訓練公開站模型。
 - `site_public.yml`：上面兩個 workflow 完成後、或 push 到 main 時，跑公開站測試 → `python -m webui.public.build` → 部署到 Cloudflare Pages。建置失敗時線上維持舊版。
 - `old_site_redirect.yml`：舊 GitHub Pages 網址轉址。
@@ -61,7 +61,7 @@
 - AdSense（2026-12-23）：帳號已建立，發布商 ID 在 `site.ADSENSE_PUBLISHER_ID`，網站登記為主網域 `allcorrectlearn.com`（申請不收子網域）。2026-12-23 擁有權驗證通過並已送審，狀態「正在接受審查」。
   - 擁有權驗證用 `https://allcorrectlearn.com/ads.txt`（主站是另一個 private repo，已上線，不要移除），主站不放廣告碼。
   - 廣告碼與隱私權頁的廣告段落已寫好，由 `site.ADS_LIVE` 一起開關，目前是 False。核准、且使用者選好廣告版位（先做 3 個候選）後才打開，同一個 commit 更新 `PRIVACY_UPDATED`。
-- IndexNow 已於 2026-12-23 實作（`scripts/indexnow_payload.py`、`site_public.yml`），push 到 main 後第一次部署才會生效。季後賽不確定性結構已於 2026-12-23 測過，不改（見 §6）。
+- IndexNow 已於 2026-12-23 實作（`scripts/indexnow_payload.py`、`site_public.yml`），已上線。2026-12-22 19:25 UTC 起每次都回 403 `UserForbiddedToAccessSite`（前兩次是 202），驗證檔在線上可讀且內容正確，**原因未確認**。同時修掉一個錯誤：原本把頁尾的資料更新時間也算進雜湊，每次都通報全站 117 頁。若修正後仍 403，下一步是在 Bing Webmaster 改用 XML 檔驗證（目前是從 Search Console 匯入；有一個人回報這樣修好，https://learn.microsoft.com/en-ca/answers/questions/5825616/ ）。季後賽不確定性結構已於 2026-12-23 測過，不改（見 §6）。
 - 每天台北 8:00 有一個只存在該 session 的 cron（job a7dbc92d）戳 session，換電腦不會跟著走，也不需要。
 
 ## 8. 設計與計畫文件
