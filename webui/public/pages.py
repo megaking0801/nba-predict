@@ -244,9 +244,11 @@ def _team_infos(v: View, live_by_id: Dict[int, LiveGame]) -> Dict[str, usmap.Tea
 
 
 def _daily_links(v: View, days: frozenset, has_playoffs: bool) -> str:
-    from webui.public import record_page, schedule_page            # import this module: import here to avoid a cycle
+    from webui.public import guess_page, record_page, schedule_page            # import this module: import here to avoid a cycle
     today = taipei(v.now_utc).date()
     links = []
+    if guess_page.has_guess(v):
+        links.append('<a href="/guess/">今天的猜球隊</a>')
     if days:
         if today in days:
             links.append(f'<a href="/daily/{today.isoformat()}/">今天的每日紀錄</a>')
@@ -591,6 +593,7 @@ def static_pages(has_record: bool = False) -> List[seo.Page]:
                    "不蒐集姓名、電子郵件等能直接辨識個人的資料。</p>"
                    "<h2>cookie</h2><p>Google Analytics 會在瀏覽器設定 cookie（_ga 與 _ga_ 開頭的 cookie），"
                    "用來辨識回訪的瀏覽器。</p>"
+                   "<h2>猜球隊遊戲</h2><p>作答和連續紀錄存在你自己的瀏覽器（localStorage），不會傳給本站；清除瀏覽資料就會刪除。</p>"
                    + ads_section +
                    "<h2>第三方</h2><p>資料由 Google 處理，處理方式依 Google 的隱私權政策。</p>"
                    "<h2>停用方式</h2><p>可在瀏覽器關閉或清除 cookie，或安裝 Google 提供的 Analytics 停用外掛程式。</p>"
@@ -639,11 +642,12 @@ def build_pages(v: View) -> List[seo.Page]:
     pages += [team_page(a, v, series, page_ids, outlook) for a in sorted(TEAM_NAME_CH)]
     pages += [game_page(lg, v, page_ids, ctx, dd) for lg in uniq]
     pages += daily.daily_pages(v, page_ids, ctx)
-    from webui.public import play_in_page, schedule_page, standings, streaks_page      # same reason as daily
+    from webui.public import guess_page, play_in_page, schedule_page, standings, streaks_page      # same reason as daily
     pages.append(standings.standings_page(v))
     pages.append(play_in_page.play_in_page(v, over=outlook is None))
     pages += schedule_page.schedule_pages(v, page_ids)
     pages.append(streaks_page.streaks_page(v))
+    pages += [p for p in [guess_page.guess_page(v)] if p is not None]
     if outlook is not None:
         pages.append(playoffs_page.playoffs_page(v, outlook, playoffs_page.schedule_date(v)))
     rp = record_page.record_page(v)

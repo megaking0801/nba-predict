@@ -63,7 +63,7 @@ header.top .wrap{display:flex;justify-content:space-between;align-items:center;g
 .mark{width:28px;height:28px;border-radius:50%;border:6px solid var(--amber);flex:none}
 .brand .bn{font-weight:700;font-stretch:80%;font-size:24px;margin-right:2px}
 .brand .bz{font-weight:700}
-nav ul{display:flex;flex-wrap:wrap;gap:0 4px;list-style:none;margin:0;padding:0;font-size:15px}
+nav ul{display:flex;flex-wrap:wrap;gap:0 4px;list-style:none;margin:0;padding:0;max-width:none;font-size:15px}
 nav a{display:inline-block;padding:4px 14px;line-height:24px;border-radius:999px;color:var(--ink2);text-decoration:none}
 nav a:hover{color:var(--ink);text-decoration:underline}nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:600}
 main{padding-bottom:24px}
@@ -554,6 +554,33 @@ main .stk .nm{display:flex;align-items:center;gap:10px;min-height:40px;font-size
 }
 """
 
+# guess the team (/guess/): clue list, team buttons, result panel
+CSS += """
+.gs{max-width:760px}.gs p{max-width:none}.gs [hidden]{display:none}
+#gs-clues,#gs-fin{scroll-margin-top:16px}
+.gs-c{list-style:none;margin:20px 0 0;padding:0;max-width:none;display:grid;gap:8px}
+.gs-c li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;align-items:center;min-height:60px;padding:10px 18px;border:1px solid var(--line2);border-radius:12px;font-size:19px;line-height:1.5}
+.gs-c li>span{color:var(--muted);font-size:17px}
+.gs-c li.new{background:var(--ink);color:var(--bg);font-weight:600}.gs-c li.new>span{color:var(--rest)}
+.gs-c li.off{border-style:dashed;color:var(--muted);font-size:16px}
+.gs-o{padding-left:22px}
+.gs-w{display:inline-grid;grid-template-columns:repeat(10,16px);gap:4px;height:30px;margin-left:14px;vertical-align:middle}
+.gs-w i{height:13px;border-radius:3px;background:currentColor}.gs-w .l{align-self:end;opacity:.45}
+.gs-s{display:inline-block;width:64px;height:30px;margin-left:14px;border-radius:8px;border:1px solid var(--rest);vertical-align:middle}
+.gs-m{display:block;width:min(100%,340px);height:auto;margin:8px 0 2px}.gs-m path{fill:var(--rest)}.gs-m circle{fill:var(--ink);stroke:var(--bg);stroke-width:7}
+.gs-l{margin:14px 0 0;font-size:17px}
+#gs-pick h2{font-size:17px;margin:22px 0 8px;color:var(--ink2)}
+.gs-p{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.gs-p button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:76px;padding:8px 2px;border:1px solid var(--line2);border-radius:12px;background:var(--tile);color:var(--ink);font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;cursor:pointer}
+.gs-p button:hover{border-color:var(--ink)}.gs-p button:disabled{opacity:.3;cursor:default}
+.gs-p .badge{width:32px;height:32px;font-size:11px}
+.gs-f{margin:20px 0 0;padding:24px 28px;border-radius:20px;background:var(--ink);color:var(--bg)}
+.gs-f:focus{outline:none}.gs-f h2{margin:0 0 6px;font-size:28px}.gs-f p{margin:0 0 16px}
+main .gs-f button,main .gs-f a{display:inline-block;margin:0 10px 8px 0;padding:10px 18px;border:1px solid var(--bg);border-radius:999px;font-family:inherit;font-size:16px;font-weight:600;line-height:1.4;text-decoration:none;cursor:pointer}
+main .gs-f button{background:var(--bg);color:var(--ink)}main .gs-f a{color:var(--bg)}
+@media (max-width:600px){.gs-c li{padding:10px 14px;font-size:17px}.gs-w,.gs-s{display:grid;margin:8px 0 2px}.gs-p{gap:6px}.gs-f{padding:20px}}
+"""
+
 # home page: the game most worth watching, both teams face to face, with the record card as a strip below
 CSS += """
 .nb{white-space:nowrap}
@@ -655,9 +682,9 @@ CSS += """
 }
 """
 
-HEADER_NAV = [("/", "首頁"), ("/daily/", "每日紀錄"), ("/schedule/", "賽程"), ("/standings/", "排行"), ("/record/", "戰績"),
+HEADER_NAV = [("/", "首頁"), ("/daily/", "每日紀錄"), ("/schedule/", "賽程"), ("/guess/", "猜球隊"), ("/standings/", "排行"), ("/record/", "戰績"),
               ("/playoffs/", "季後賽"), ("/#teams", "球隊"), ("/methodology/", "預測方法")]
-OPTIONAL_NAV = ("/daily/", "/schedule/", "/standings/", "/record/", "/playoffs/")     # shown only when the page exists
+OPTIONAL_NAV = ("/daily/", "/schedule/", "/guess/", "/standings/", "/record/", "/playoffs/")     # shown only when the page exists
 BAND_END = "<!--band-end-->"
 
 
