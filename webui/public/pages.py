@@ -269,7 +269,7 @@ def _daily_links(v: View, days: frozenset, has_playoffs: bool) -> str:
 
 def home_page(v: View, page_ids: set, ctx: Optional[Context] = None, daily_days: frozenset = frozenset(),
               outlook=None) -> seo.Page:
-    from webui.public import home_watch             # imports this module: import it here to avoid a cycle
+    from webui.public import home_more, home_watch             # imports this module: import it here to avoid a cycle
     days = {v.today_et, v.today_et + dt.timedelta(days=1)}
     live_by_id = {lg.game.bdl_id: lg for lg in v.window_live}
     games = [g for g in v.window_games if g.game_date_et in days]
@@ -307,6 +307,7 @@ def home_page(v: View, page_ids: set, ctx: Optional[Context] = None, daily_days:
             f'{hero}{strip}</div></section>{BAND_END}')
     body = (
         band
+        + home_more.block(v)
         + '<section><h2 class="vh">今明賽程與預測</h2>'
         '<p class="meta">時間皆為台北時間。</p>'
         + "".join(sections) + "</section>"

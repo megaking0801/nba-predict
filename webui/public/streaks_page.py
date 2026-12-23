@@ -23,7 +23,7 @@ def word(n: int, won: bool) -> str:
     return f"{n} 連{kind}" if n > 1 else f"1 {kind}"
 
 
-def _names(ss: List[Streak]) -> str:
+def names(ss: List[Streak]) -> str:
     names = list(dict.fromkeys(team_name(s.abbr) for s in ss))
     if len(names) > 3:
         return f"{len(names)} 隊"
@@ -38,7 +38,7 @@ def headline(now: List[Streak], over: bool) -> str:
         if side:
             top = max(s.n for s in side)
             ss = [s for s in side if s.n == top]
-            out.append(f"{_names(ss)}{'都是' if len(ss) > 1 else '以' if over else '正在'} {word(top, won)}"
+            out.append(f"{names(ss)}{'都是' if len(ss) > 1 else '以' if over else '正在'} {word(top, won)}"
                        + ("作收" if over and len(ss) == 1 else ""))
     return ("例行賽結束時，" if over else "") + "；".join(out) + "。"
 
@@ -65,7 +65,7 @@ def _season_best(streaks: Dict[str, List[Streak]]) -> str:
         ss = longest(streaks, won)
         if ss and ss[0].n > 1:
             when = f"（{_span(ss[0])}，美東）" if len(ss) == 1 else ""
-            out.append(f"最長連{'勝' if won else '敗'}是{esc(_names(ss))}的 {ss[0].n} 場{when}")
+            out.append(f"最長連{'勝' if won else '敗'}是{esc(names(ss))}的 {ss[0].n} 場{when}")
     return f'<h2>本季最長</h2><p>{"；".join(out)}。</p>' if out else ""
 
 
@@ -81,7 +81,7 @@ def _history(v: View, this_season: Dict[str, List[Streak]]) -> Tuple[str, Dict[b
             ss = longest(st, won)
             if ss and ss[0].n > best[won][1]:
                 best[won] = (ss[0].abbr, ss[0].n, s)
-            cells.append(f'{esc(_names(ss))} <b class="n">{ss[0].n}</b>' if ss else "—")
+            cells.append(f'{esc(names(ss))} <b class="n">{ss[0].n}</b>' if ss else "—")
         if s != v.current_season:
             rows.append(f'<tr><td class="n">{esc(s)}</td><td>{cells[0]}</td><td>{cells[1]}</td></tr>')
     if not rows:
