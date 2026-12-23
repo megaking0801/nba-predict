@@ -12,6 +12,7 @@
 | `/daily/`、`/daily/YYYY-MM-DD/` | `daily.py` | 台北日期分組；沒有開賽時間的比賽不列入 |
 | `/standings/` | `standings.py` | 東西區戰績、勝差、近 10 場、連勝敗、主客場、Elo；同勝率依 NBA 官方破同分規則排（`seeding.py`） |
 | `/schedule/`、`/team/<abbr>/schedule/` | `schedule.py` + `schedule_page.py` | 全部台灣時間。總表列未來 7 天；球隊頁整季，寬螢幕月曆、手機清單（使用者選的）。有公開預測的場次用同一個數字，其他用目前 Elo 估（回測 61～130 天後猜對 63.4%，0～2 天 63.7%；說 70% 以上時略偏自信）。資料裡沒有 30 隊賽程時整組不產生 |
+| `/streaks/` | `streaks.py` + `streaks_page.py` | 30 隊目前幾連勝、本季與各季最長、史上單季紀錄（`ALL_TIME`，來源維基百科；自己的資料更長時自動取代） |
 | `/play-in/` | `play_in_page.py` + `seeding.py` | 「如果例行賽今天結束」的附加賽對戰、賽制、台灣日期、破同分規則。每隊打滿 10 場前只有規則；`outlook` 為 None（例行賽結束）後改為確定對戰，打完的場次標晉級／淘汰。選單沒有，入口在首頁、排行、季後賽頁與頁尾。**每季要在 `DATES` 加新日期**（nba.com/news/key-dates），沒加就不顯示日期 |
 | `/record/` | `record_page.py` | 本季猜中場數（與首頁同一規則 `stats.record`）、每月、勝率分組實際猜中率（<20 場只列場數）、回測摘要；沒有模型或沒有已計分預測時不產生 |
 | `/playoffs/` | `playoffs.py` + `playoffs_page.py` | 只看不點的預估對戰樹、最近一個比賽日變動最多的球隊、東西區表；例行賽打完或附加賽開打後不產生 |

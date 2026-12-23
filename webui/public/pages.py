@@ -257,6 +257,7 @@ def _daily_links(v: View, days: frozenset, has_playoffs: bool) -> str:
         links.append('<a href="/record/">預測戰績</a>')
     links.append('<a href="/standings/">戰績排行</a>')
     links.append('<a href="/play-in/">附加賽對戰</a>')
+    links.append('<a href="/streaks/">連勝連敗榜</a>')
     if has_playoffs:
         links.append('<a href="/playoffs/">季後賽對戰表與奪冠機率</a>')
     return '<p class="small">' + "　".join(links) + "</p>"
@@ -448,12 +449,15 @@ def team_page(abbr: str, v: View, series, page_ids: set, outlook=None) -> seo.Pa
     from webui.public import team_outlook           # imports this module: import it here to avoid a cycle
     name = team_name(abbr)
     w, l = team_record(v.all_final, abbr, v.current_season)
+    from webui.public import streaks, streaks_page          # same reason
+    runs = streaks.season_streaks(v.all_final, v.current_season)[require_abbr(abbr)]
+    now = f"，目前 {streaks_page.word(runs[-1].n, runs[-1].won)}" if runs and runs[-1].n > 1 else ""
     crumbs = [("首頁", "/"), ("球隊", "/#teams")]
     parts = [breadcrumb(*crumbs),
              team_outlook.block(abbr, v, outlook, page_ids) if outlook is not None
              else f"<h1>{esc(name)} <span class=\"ab\">{esc(abbr)}</span></h1>",
-             f"<h2>本季例行賽戰績</h2><p class=\"fact n\">{w} 勝 {l} 敗</p>",
-             '<p class="meta">例行賽戰績。</p>']
+             f"<h2>本季例行賽戰績</h2><p class=\"fact n\">{w} 勝 {l} 敗{now}</p>",
+             '<p class="meta">例行賽戰績。<a href="/streaks/">30 隊連勝連敗榜</a></p>']
     pts = [pt for pt in series.get(abbr, []) if pt[3] == v.current_season]
     if len(pts) >= 2:
         parts.append("<h2>Elo 走勢</h2>")
@@ -464,7 +468,7 @@ def team_page(abbr: str, v: View, series, page_ids: set, outlook=None) -> seo.Pa
         parts.append(f'<h2>賽程</h2><p><a href="{schedule_page.team_schedule_path(abbr)}">{esc(name)}完整賽程表（台灣時間）</a></p>')
     parts.append("<h2>近期比分</h2>" + _recent_table(v.all_final, abbr, page_ids))
     return seo.Page(team_path(abbr), f"{name} {v.current_season} 戰績、近期比分{'與季後賽機率' if outlook is not None else ''}｜{site.SITE_NAME}",
-                    f"{name} {v.current_season} 例行賽戰績 {w} 勝 {l} 敗。{_last_result(v.all_final, abbr)}"
+                    f"{name} {v.current_season} 例行賽戰績 {w} 勝 {l} 敗{now}。{_last_result(v.all_final, abbr)}"
                     "近 10 場比分與 Elo 走勢。", "".join(parts), crumbs=crumbs)
 
 
@@ -635,10 +639,11 @@ def build_pages(v: View) -> List[seo.Page]:
     pages += [team_page(a, v, series, page_ids, outlook) for a in sorted(TEAM_NAME_CH)]
     pages += [game_page(lg, v, page_ids, ctx, dd) for lg in uniq]
     pages += daily.daily_pages(v, page_ids, ctx)
-    from webui.public import play_in_page, schedule_page, standings      # same reason as daily
+    from webui.public import play_in_page, schedule_page, standings, streaks_page      # same reason as daily
     pages.append(standings.standings_page(v))
     pages.append(play_in_page.play_in_page(v, over=outlook is None))
     pages += schedule_page.schedule_pages(v, page_ids)
+    pages.append(streaks_page.streaks_page(v))
     if outlook is not None:
         pages.append(playoffs_page.playoffs_page(v, outlook, playoffs_page.schedule_date(v)))
     rp = record_page.record_page(v)

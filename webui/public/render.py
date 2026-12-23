@@ -537,6 +537,23 @@ main .sch-w a,main .sch-o a{text-decoration:none}main .sch-w a:hover,main .sch-o
 }
 """
 
+# streaks (/streaks/): one bar per team from a shared axis, wins to the right, losses to the left (owner's pick)
+CSS += """
+.stk{list-style:none;margin:28px 0 0;padding:0;max-width:none}
+.stk li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center;min-height:40px}
+main .stk .nm{display:flex;align-items:center;gap:10px;min-height:40px;font-size:17px;text-decoration:none}main .stk .nm:hover{text-decoration:underline}
+.stk .badge{width:30px;height:30px;font-size:11px}
+.stk-x{position:relative;height:40px;margin:0 84px}
+.stk-x::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line2)}
+.stk-x i{position:absolute;top:8px;bottom:8px;border-radius:4px}
+.stk .w i{left:50%;background:var(--ink)}.stk .l i{right:50%;background:var(--rest)}
+.stk-x em{position:absolute;top:0;line-height:40px;padding:0 10px;font-style:normal;font-size:16px;white-space:nowrap}.stk .l em{color:var(--ink2)}
+@media (max-width:700px){
+.stk li{grid-template-columns:98px minmax(0,1fr);gap:0}main .stk .nm{gap:6px;font-size:15px;white-space:nowrap}
+.stk .badge{width:28px;height:28px;font-size:10px}.stk-x{margin:0 54px 0 50px}.stk-x em{padding:0 6px;font-size:15px}
+}
+"""
+
 # home page: the game most worth watching, both teams face to face, with the record card as a strip below
 CSS += """
 .nb{white-space:nowrap}
@@ -701,7 +718,7 @@ def footer_html(updated_at: Optional[dt.datetime], now_utc: Optional[dt.datetime
     year = f'<p class="ft-copy">© <span class="n">{taipei(now_utc).year}</span> {esc(site.SITE_NAME)}</p>' \
         if now_utc else ""
     site_li = "".join(f'<li><a href="{p}">{esc("今日預測" if p == "/" else t)}</a></li>'
-                      for p, t in _header_nav(has_daily, data_pages) + [("/play-in/", "附加賽")])
+                      for p, t in _header_nav(has_daily, data_pages) + [("/play-in/", "附加賽"), ("/streaks/", "連勝連敗")])
     warns = "".join(f"<li>{esc(w)}</li>" for w in site.WARNINGS)
     return (
         '<footer class="site-foot"><div class="wrap">'

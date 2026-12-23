@@ -35,7 +35,7 @@ def test_full_nav_order_and_labels(tmp_path):
         assert re.findall(r'<li><a href="[^"]+"[^>]*>([^<]+)</a>', h) == LABELS, path
     f = _ftr(s, "/")
     col = re.search(r'aria-label="網站".*?</ul>', f, re.S).group(0)
-    assert re.findall(r'href="([^"]+)"', col) == ORDER + ["/play-in/"]
+    assert re.findall(r'href="([^"]+)"', col) == ORDER + ["/play-in/", "/streaks/"]
 
 
 @pytest.mark.parametrize("path,label", [("/standings/", "排行"), ("/record/", "戰績"), ("/playoffs/", "季後賽")])
@@ -73,5 +73,5 @@ def test_nav_tap_targets_and_wrap_css():
 def test_home_entry_links(tmp_path):
     s = make(F.scenario("sc"), tmp_path)
     body = re.search(r"<main.*?</main>", s.page("/"), re.S).group(0)
-    for href in ("/record/", "/standings/", "/playoffs/", "/play-in/"):
+    for href in ("/record/", "/standings/", "/playoffs/", "/play-in/", "/streaks/"):
         assert f'href="{href}"' in body, href

@@ -168,7 +168,8 @@ def standings_page(v: View) -> seo.Page:
     secs = "".join(f'<section class="sec">{conference_lead(c, table[c])}{conference_table(c, table[c])}</section>'
                    for c in (EAST, WEST))
     body = (breadcrumb(*crumbs) + f'<h1>NBA 戰績排行</h1><p class="lede">{lede}</p>' + secs
-            + '<p class="fn">同勝率的球隊依 NBA 官方規則排列：先比對戰成績、分組第一、分組與分區戰績，再比得失分差。</p>'
+            + '<p><a href="/streaks/">看 30 隊連勝連敗榜</a></p>'
+            '<p class="fn">同勝率的球隊依 NBA 官方規則排列：先比對戰成績、分組第一、分組與分區戰績，再比得失分差。</p>'
             '<p class="fn">Elo 為本站依比賽結果計算的球隊評分，數字越高代表近期整體表現越強。</p>')
     return seo.Page(STANDINGS_PATH, f"NBA 戰績排行｜{site.SITE_NAME}",
                     f"{season} 賽季 NBA 東西區戰績排行：勝敗、勝率、勝差、近 10 場、連勝連敗、主客場與球隊 Elo。",
