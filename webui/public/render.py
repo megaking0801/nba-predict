@@ -570,6 +570,21 @@ main .ovr .nm{display:flex;align-items:center;gap:10px;min-height:42px;font-size
 @media (max-width:600px){.ovr li{grid-template-columns:106px minmax(0,1fr) 46px;gap:4px}main .ovr .nm{gap:6px;font-size:15px}}
 """
 
+# remaining schedule (/hardest/): bars left (harder) or right (easier) of an average schedule
+CSS += """
+.hrd-k{display:grid;grid-template-columns:1fr 1fr;gap:20px;width:300px;margin:26px 0 8px 206px;max-width:none;font-size:15px;color:var(--ink2)}.hrd-k span:first-child{text-align:right}
+.hrd{list-style:none;margin:0 0 14px;padding:0;max-width:none}
+.hrd li{display:grid;grid-template-columns:28px 150px 300px 56px minmax(0,1fr);gap:14px;align-items:center;min-height:42px;border-top:1px solid var(--line);color:var(--muted)}
+.hrd .rk{text-align:right}main .hrd .nm{display:flex;align-items:center;gap:10px;min-height:42px;color:var(--ink);font-size:16px;white-space:nowrap;text-decoration:none}main .hrd .nm:hover{text-decoration:underline}
+.hrd .badge{width:28px;height:28px;font-size:10px}
+.hrd-t{position:relative;height:42px}.hrd-t:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line2)}
+.hrd-t i{position:absolute;top:14px;height:14px;background:var(--rest)}.hrd .hard .hrd-t i{background:var(--ink)}
+.hrd .df{text-align:right;font-size:20px;font-stretch:75%}.hrd .hard .df,.hrd .easy .df{color:var(--ink)}
+.hrd .x{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;text-align:right;font-size:15px;white-space:nowrap}
+@media (max-width:860px){.hrd li{grid-template-columns:22px 104px minmax(0,1fr) 46px;gap:0 8px;padding-bottom:8px}main .hrd .nm{gap:6px;font-size:15px}.hrd .x{grid-column:1/-1;grid-template-columns:auto auto auto;justify-content:space-between;text-align:left}
+.hrd-k{width:auto;margin:26px 54px 8px 142px}}
+"""
+
 # home page, before the games: today's question as one large card, up to two facts beside it
 CSS += """
 .hm{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px 36px;margin:8px 0 44px}.hm.one{grid-template-columns:minmax(0,1fr)}
@@ -774,7 +789,8 @@ def footer_html(updated_at: Optional[dt.datetime], now_utc: Optional[dt.datetime
         if now_utc else ""
     site_li = "".join(f'<li><a href="{p}">{esc("今日預測" if p == "/" else t)}</a></li>'
                       for p, t in _header_nav(has_daily, data_pages) + [("/play-in/", "附加賽"), ("/streaks/", "連勝連敗")]
-                      + ([("/overrated/", "戰績被高估")] if "/overrated/" in data_pages else []))
+                      + ([("/overrated/", "戰績被高估")] if "/overrated/" in data_pages else [])
+                      + ([("/hardest/", "賽程難度")] if "/hardest/" in data_pages else []))
     warns = "".join(f"<li>{esc(w)}</li>" for w in site.WARNINGS)
     return (
         '<footer class="site-foot"><div class="wrap">'

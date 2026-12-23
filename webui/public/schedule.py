@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 from jobs.ratings import Elo
 from jobs.teams import require_abbr
@@ -11,7 +11,6 @@ from jobs.teams import require_abbr
 from webui.public.model import Game, View
 from webui.public.render import split_pct
 from webui.public.stats import taipei
-from webui.public.team_meta import TEAM_META
 
 
 @dataclass(frozen=True)
@@ -72,16 +71,3 @@ def items(v: View, abbr: str, elo: Elo) -> List[Item]:
                         before is not None and (g.game_date_et - before).days == 1))
         before = g.game_date_et
     return out
-
-
-def hardest_first(v: View, elo: Elo) -> List[Tuple[str, float]]:
-    """Teams by how hard the rest of their regular season is: the average chance an average team would have to lose
-    those games, home court included."""
-    base = sum(elo.get(t) for t in TEAM_META) / len(TEAM_META)
-    loss: Dict[str, List[float]] = {t: [] for t in TEAM_META}
-    for g in v.season_games:
-        if g.season == v.current_season and g.season_type == "regular" and g.status == "scheduled":
-            h, a = require_abbr(g.home), require_abbr(g.away)
-            loss[h].append(1.0 / (1.0 + 10.0 ** ((base + elo.hca - elo.get(a)) / 400.0)))
-            loss[a].append(1.0 / (1.0 + 10.0 ** ((base - elo.hca - elo.get(h)) / 400.0)))
-    return sorted(((t, sum(x) / len(x)) for t, x in loss.items() if x), key=lambda y: (-y[1], y[0]))

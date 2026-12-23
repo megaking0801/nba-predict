@@ -11,7 +11,7 @@ from jobs.ratings import Elo
 from tests import public_fakes as F
 from tests.test_public_fan_blocks import live
 from tests.test_public_outlook import NOW, TODAY, UTC, day, mk, season, view
-from webui.public import build, schedule as S, schedule_page as P, site
+from webui.public import hardest as H, build, schedule as S, schedule_page as P, site
 from webui.public.render import split_pct
 
 
@@ -25,7 +25,7 @@ def games():
 
 
 def pages(v, page_ids=frozenset()):
-    ps = {p.path: p for p in P.schedule_pages(v, set(page_ids))}
+    ps = {p.path: p for p in P.schedule_pages(v, set(page_ids), H.current(v))}
     for p in ps.values():
         assert not [w for w in site.FORBIDDEN_COPY if w in text(p.body)], p.path
         assert "%" not in p.description and "None" not in p.body
@@ -74,8 +74,8 @@ def test_difficulty_puts_the_strongest_opponents_first():
     rows = [mk(100 + n, teams[n], teams[n + 1], TODAY) for n in range(0, 30, 2)]
     for _ in range(12):
         elo.update(teams[1], teams[5], 20)
-    hard = S.hardest_first(view(rows), elo)
-    order = [t for t, _ in hard]
+    hard = H.rows(view(rows), elo)
+    order = [r.abbr for r in hard]
     assert order[-1] == teams[4]                                       # at home against the worst team
     assert min((teams[n] for n in range(0, 30, 2)), key=order.index) == teams[0]       # hosts: against the best team
     assert P.difficulty_text(order[0], hard) == "剩下的賽程在 30 隊中第 1 難。"
@@ -147,8 +147,8 @@ def test_playoff_games_are_named():
 
 
 def test_no_schedule_means_no_pages_and_no_links():
-    assert P.schedule_pages(view([]), set()) == []
-    assert P.schedule_pages(view([mk(1, "LAL", "DEN", TODAY)]), set()) == []
+    assert P.schedule_pages(view([]), set(), []) == []
+    assert P.schedule_pages(view([mk(1, "LAL", "DEN", TODAY)]), set(), []) == []
 
 
 def test_build_has_the_pages_and_no_dead_links(tmp_path):

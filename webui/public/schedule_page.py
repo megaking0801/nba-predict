@@ -14,7 +14,8 @@ from webui.public import seo, site
 from webui.public.model import Game, View
 from webui.public.playoffs import ratings_now
 from webui.public.render import badge_html, breadcrumb, esc, split_pct, team_name
-from webui.public.schedule import Item, hardest_first, home_chance, items, not_started, published, taipei_day
+from webui.public.hardest import Rest, has_hardest
+from webui.public.schedule import Item, home_chance, items, not_started, published, taipei_day
 from webui.public.standings import data_date
 from webui.public.stats import taipei
 from webui.public.team_meta import LAYOUT
@@ -138,8 +139,8 @@ def _month(key: Tuple[int, int], its: List[Item], v: View, nxt: Optional[Item], 
             + f'<ol class="sch-l">{rows}</ol></section>')
 
 
-def difficulty_text(abbr: str, hard: List[Tuple[str, float]]) -> str:
-    order = [t for t, _ in hard]
+def difficulty_text(abbr: str, hard: List[Rest]) -> str:
+    order = [r.abbr for r in hard]
     if abbr not in order or len(order) != len(TEAM_NAME_CH):
         return ""
     n = order.index(abbr) + 1
@@ -161,7 +162,8 @@ def team_schedule_page(abbr: str, v: View, elo, hard, page_ids: set) -> seo.Page
         parts += [f'<p class="bk-l">下一場：台灣時間 {when}，{_place(nxt)}對{esc(team_name(nxt.opp))}，預估勝率 {nxt.pct}%。</p>',
                   f'<p class="meta bk-m">全部是台灣時間。還剩 {len(left)} 場：主場 {sum(i.home for i in left)} 場、'
                   f'客場 {sum(not i.home for i in left)} 場' + (f"，其中 {nights} 場前一天也有比賽" if nights else "") + "。"
-                  + (difficulty_text(a, hard) if len(regular) >= MIN_LEFT_FOR_DIFFICULTY else "") + "</p>"]
+                  + (difficulty_text(a, hard) if len(regular) >= MIN_LEFT_FOR_DIFFICULTY else "")
+                  + ('<a href="/hardest/">看 30 隊難度排名</a>' if has_hardest(hard) else "") + "</p>"]
         known = "有賽前預測的場次和比賽頁相同；更後面的" if any(i.published for i in left) else "還沒打的場次"
         note = f'<p class="meta">百分比是{esc(name)}的預估勝率。{known}用目前實力估，每天更新。只看比分，沒算傷兵。</p>'
     else:
@@ -227,17 +229,17 @@ def schedule_page(v: View, elo, hard, page_ids: set) -> seo.Page:
     parts.append(f'<h2>30 隊完整賽程表</h2><div class="sch-x">{links}</div>')
     if len(hard) == len(TEAM_NAME_CH):
         def names(ts):
-            return "、".join(f'<a href="{team_schedule_path(t)}">{esc(team_name(t))}</a>' for t, _ in ts)
+            return "、".join(f'<a href="{team_schedule_path(t)}">{esc(team_name(t))}</a>' for t in (r.abbr for r in ts))
         parts.append(f"<h2>誰剩下的賽程最難？</h2><p>最難的 5 隊：{names(hard[:5])}。</p><p>最輕鬆的 5 隊：{names(hard[:-6:-1])}。</p>"
-                     '<p class="meta">依剩餘對手目前的 Elo 評分與主客場計算。</p>')
+                     '<p class="meta">依剩餘對手目前的 Elo 評分與主客場計算。</p>'
+                     + ('<p><a href="/hardest/">看 30 隊剩餘賽程難度排名</a></p>' if has_hardest(hard) else ""))
     return seo.Page(SCHEDULE_PATH, f"NBA 賽程表 {season}（台灣時間）｜{site.SITE_NAME}",
                     f"NBA {season} 賽程表，全部換算成台灣時間：未來 {DAYS_SHOWN} 天每場比賽的開打時間、對戰與預估勝率，以及 30 隊完整賽程，每日更新。",
                     "".join(parts), lastmod=data_date(v), crumbs=crumbs)
 
 
-def schedule_pages(v: View, page_ids: set) -> List[seo.Page]:
+def schedule_pages(v: View, page_ids: set, hard: List[Rest]) -> List[seo.Page]:
     if not has_schedule(v):
         return []
     elo = ratings_now(v.all_final, season=v.current_season)
-    hard = hardest_first(v, elo)
     return [schedule_page(v, elo, hard, page_ids)] + [team_schedule_page(a, v, elo, hard, page_ids) for a in sorted(TEAM_NAME_CH)]

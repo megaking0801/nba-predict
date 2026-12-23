@@ -243,7 +243,7 @@ def _team_infos(v: View, live_by_id: Dict[int, LiveGame]) -> Dict[str, usmap.Tea
     return out
 
 
-def _daily_links(v: View, days: frozenset, has_playoffs: bool) -> str:
+def _daily_links(v: View, days: frozenset, has_playoffs: bool, has_hardest: bool = False) -> str:
     from webui.public import guess_page, overrated, record_page, schedule_page            # import this module: import here to avoid a cycle
     today = taipei(v.now_utc).date()
     links = []
@@ -262,13 +262,15 @@ def _daily_links(v: View, days: frozenset, has_playoffs: bool) -> str:
     links.append('<a href="/streaks/">連勝連敗榜</a>')
     if overrated.has_overrated(v):
         links.append('<a href="/overrated/">誰的戰績被高估</a>')
+    if has_hardest:
+        links.append('<a href="/hardest/">剩餘賽程難度</a>')
     if has_playoffs:
         links.append('<a href="/playoffs/">季後賽對戰表與奪冠機率</a>')
     return '<p class="small">' + "　".join(links) + "</p>"
 
 
 def home_page(v: View, page_ids: set, ctx: Optional[Context] = None, daily_days: frozenset = frozenset(),
-              outlook=None) -> seo.Page:
+              outlook=None, has_hardest: bool = False) -> seo.Page:
     from webui.public import home_more, home_watch             # imports this module: import it here to avoid a cycle
     days = {v.today_et, v.today_et + dt.timedelta(days=1)}
     live_by_id = {lg.game.bdl_id: lg for lg in v.window_live}
@@ -315,7 +317,7 @@ def home_page(v: View, page_ids: set, ctx: Optional[Context] = None, daily_days:
         + _record_section(v, r)
         + usmap.teams_section(_team_infos(v, live_by_id), default_team)
         + '<p class="small"><a href="/methodology/">預測方法與回測數字</a></p>'
-        + _daily_links(v, daily_days, outlook is not None))
+        + _daily_links(v, daily_days, outlook is not None, has_hardest))
     score = f"近 30 天猜中 {r.right} 場、猜錯 {r.wrong} 場，每場都公開。" if r is not None and r.n_scored else ""
     return seo.Page("/", f"NBA 每日預測：每場比賽的勝率與預估分差｜{site.SITE_NAME}",
                     f"NBA 每場比賽的預估勝率與分差，開賽前公布，賽後對答案。{score}免費、不用註冊，每日更新。", body,
@@ -644,16 +646,18 @@ def build_pages(v: View) -> List[seo.Page]:
     from webui.public.outlook import compute_outlook      # same reason
     outlook = compute_outlook(v)        # the slow part of a build: run once, shared by the pages that need it
     dd = frozenset(daily.daily_days(v))
-    pages: List[seo.Page] = [home_page(v, page_ids, ctx, dd, outlook), methodology_page(v)] + static_pages(record_page.has_record(v))
+    from webui.public import hardest                 # same reason as daily
+    rest = hardest.current(v)
+    pages: List[seo.Page] = [home_page(v, page_ids, ctx, dd, outlook, hardest.has_hardest(rest)), methodology_page(v)] + static_pages(record_page.has_record(v))
     pages += [team_page(a, v, series, page_ids, outlook) for a in sorted(TEAM_NAME_CH)]
     pages += [game_page(lg, v, page_ids, ctx, dd) for lg in uniq]
     pages += daily.daily_pages(v, page_ids, ctx)
     from webui.public import guess_page, overrated, play_in_page, schedule_page, standings, streaks_page      # same reason as daily
     pages.append(standings.standings_page(v))
     pages.append(play_in_page.play_in_page(v, over=outlook is None))
-    pages += schedule_page.schedule_pages(v, page_ids)
+    pages += schedule_page.schedule_pages(v, page_ids, rest)
     pages.append(streaks_page.streaks_page(v))
-    pages += [p for p in [guess_page.guess_page(v), overrated.overrated_page(v)] if p is not None]
+    pages += [p for p in [guess_page.guess_page(v), overrated.overrated_page(v), hardest.hardest_page(v, rest)] if p is not None]
     if outlook is not None:
         pages.append(playoffs_page.playoffs_page(v, outlook, playoffs_page.schedule_date(v)))
     rp = record_page.record_page(v)
