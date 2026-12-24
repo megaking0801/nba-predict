@@ -10,7 +10,7 @@
 
 ## 這個專案
 - **公開站**「NBA勝負預報」https://predict.allcorrectlearn.com ：主要產品。只用 balldontlie 免費方案，只預測勝負，不碰盤口與傷兵。
-- **小遊戲**：每日猜球隊（中文 `/guess/`，英文 Five Clues 在 `/en/`）已上線；「連勝闖關」的樣品在 `scripts/game_prototypes/`。
+- **小遊戲**：每日猜球隊（中文 `/guess/`，英文 Five Clues 在 `/en/`）已上線；「連勝闖關」（中文 `/run/`，英文 Ten in a Row 在 `/en/ten-in-a-row/`）的程式在 `webui/public/streak_run/`，產生資料與模擬難度的工具在 `scripts/streak_run/`，上線狀態看 `CURRENT.md`。
 - **研究站**（Streamlit＋舊靜態站，ESPN 資料）：2026-12-25 決定停止開發。要動它，或動 `jobs/` 裡兩站共用的特徵、模型、設定之前，先讀 `docs/research-site.md`。排程 `daily_nba.yml` 照跑；第一次亮紅燈時不修，告訴使用者，取得當下同意後停用。
 
 定位是數據預測與娛樂，**不是投注建議**。高命中率不等於能獲利，介面與文案要維持這個誠實立場。
@@ -24,7 +24,10 @@
 python -m pytest tests -q               # 測試，約 2 分半到 3 分半，需在 repo 根目錄執行
 python scripts/preview_public_site.py   # 不用 DB，用假資料產生公開站預覽到 data_local/site-public-preview/
 scripts/run.sh webui.public.build --out site_public  # 從 DB 產生公開站（只讀連線；site_public/ 不提交）
-scripts/run.sh scripts.game_prototypes.make_run      # 產生「連勝闖關」樣品 data_local/game_prototypes/run-g.html
+python scripts/preview_public_site.py --mode season  # 同上，用整季假資料，約半分鐘；含 /guess/、/run/ 與 /en/ 全部頁面
+scripts/run.sh scripts.streak_run.make_data          # 重算「連勝闖關」的牌與對手，寫進 webui/public/streak_run/data.json
+node scripts/streak_run/sim.js 400 normal            # 模擬難度；normal 可換成 daily、late、tasks
+node scripts/streak_run/daily_table.js check         # 複查每日題目難度，約 1 分鐘；不加 check 會重新挑題並改掉今天的題目
 ```
 
 ## 架構：公開站
@@ -68,8 +71,8 @@ scripts/run.sh scripts.game_prototypes.make_run      # 產生「連勝闖關」�
 | `webui/public/` | 跑 `python scripts/preview_public_site.py`，在 Chrome 用電腦寬度與 390 px 寬各看一次改到的頁面 |
 | schema / SQL | 說明是否可重複執行；沒有真的跑過就明說「未驗證」 |
 
-- 假資料預覽不會產生 `/guess/`、`/hardest/`、`/overrated/` 與 `/en/`，這幾頁改用 `scripts/run.sh webui.public.build --out site_public` 看。
-- 公開站的頁面與資料層有測試（`tests/test_public_*.py`）。遊戲樣品（`scripts/game_prototypes/`）沒有測試，動到要自己多一道檢查。
+- 預設的假資料預覽沒有 `/guess/`、`/hardest/`、`/overrated/` 與 `/en/`，看這幾頁要加 `--mode season`，再用 `python -m http.server` 開（站內連結與字型是絕對路徑，直接開檔案會壞）。
+- 公開站的頁面與資料層有測試（`tests/test_public_*.py`）。`tests/test_public_run.py` 會用 Node 把「連勝闖關」從頭玩到尾。`scripts/game_prototypes/` 是停用的舊樣品，沒有測試。
 - `.claude/hooks/pytest_gate.py` 是 Stop hook：有 `.py` 變更時自動跑 pytest，失敗會擋一次結束。
 
 ## 子代理與模型分工
