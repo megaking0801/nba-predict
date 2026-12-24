@@ -70,6 +70,7 @@ var codes=T.map(function(t){return t[0]}),G=m.n===p.n&&Array.isArray(m.g)?m.g.fi
 function name(c){return T[codes.indexOf(c)][1]}
 function won(){return G[G.length-1]===A[0]}
 function over(){return won()||G.length>=N}
+function hit(name){if(window.gtag)gtag("event",name,{mode:"daily",tries:G.length})}
 function save(){m.n=p.n;m.g=G;try{localStorage.setItem(KEY,JSON.stringify(m))}catch(e){}}
 function draw(){
 var end=over(),k=end?N:G.length+1,h="";
@@ -84,15 +85,15 @@ var ms=(today+1)*864e5-(Date.now()+288e5),mins=Math.max(1,Math.ceil(ms/6e4)),lef
 f.innerHTML="<h2>"+(won()?G.length+" 次猜中，是"+esc(A[1])+"！":"答案是"+esc(A[1]))+"</h2><p>"+(won()?"連續猜中 "+m.st+" 天。":"")+"玩過 "+m.pl+" 題，猜中 "+m.w+" 題。下一題 "+left+"後出。</p>"
 +'<button type="button" id="gs-share">複製成績</button><a>看'+esc(A[1])+"的戰績</a>";go(f,A);
 $("gs-share").onclick=function(){var b=this,x="NBA 猜球隊 第 "+p.n+" 題："+(won()?G.length+"/"+N:"沒猜中")+" "+G.map(function(g){return g===A[0]?"○":"×"}).join("")+"\n__URL__";
-function done(t){b.textContent=t}
+function done(t){b.textContent=t}hit("share_result");
 if(!navigator.clipboard)return done("這個瀏覽器不能複製");navigator.clipboard.writeText(x).then(function(){done("已複製")},function(){done("複製失敗")})}}
 function read(){var c=document.querySelector(".gs-c .new div"),i=c.querySelector("[role=img]"),s=document.createElement("span");s.className="vh";
 s.textContent="新線索："+c.textContent+(i?"："+i.getAttribute("aria-label"):"");$("gs-say").appendChild(s)}
 $("gs-no").textContent="第 "+p.n+" 題";$("gs-note").textContent=p.t;
 document.querySelectorAll("#gs-pick button").forEach(function(b){b.onclick=function(){
 if(day()!==today)return location.reload();
-if(over()||G.indexOf(b.dataset.t)>=0)return;G.push(b.dataset.t);
-if(over()){m.pl=(m.pl||0)+1;if(won()){m.w=(m.w||0)+1;m.st=m.lw===p.n-1?(m.st||0)+1:1;m.lw=p.n}else{m.w=m.w||0;m.st=0}}
+if(over()||G.indexOf(b.dataset.t)>=0)return;if(!G.length)hit("game_start");G.push(b.dataset.t);
+if(over()){hit("game_end");m.pl=(m.pl||0)+1;if(won()){m.w=(m.w||0)+1;m.st=m.lw===p.n-1?(m.st||0)+1:1;m.lw=p.n}else{m.w=m.w||0;m.st=0}}
 save();draw();var f=$("gs-fin");if(over())f.focus({preventScroll:true});else read();
 (over()?f:$("gs-clues")).scrollIntoView({block:"start"})}});
 draw()})();</script>"""

@@ -65,7 +65,7 @@ header.top .wrap{display:flex;justify-content:space-between;align-items:center;g
 .brand .bz{font-weight:700}
 nav ul{display:flex;flex-wrap:wrap;gap:0 4px;list-style:none;margin:0;padding:0;max-width:none;font-size:15px}
 nav a{display:inline-block;padding:4px 14px;line-height:24px;border-radius:999px;color:var(--ink2);text-decoration:none}
-nav a:hover{color:var(--ink);text-decoration:underline}nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:600}
+nav a:hover{color:var(--ink);text-decoration:underline}.top nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:600}
 main{padding-bottom:24px}
 main>.wrap,.band .wrap{padding-top:40px}
 main a:not(.rl){display:inline-block;padding:2px 0;line-height:24px}
@@ -593,6 +593,11 @@ main .gs-b{padding:10px 20px;border:1px solid var(--line2);border-radius:999px;b
 @media (max-width:600px){.en-o .fi{display:none}.en-o th,.en-o td{padding:0 4px}.en-o thead th{padding:8px 4px}.en-o .nm{gap:6px;font-size:15px}.en-o td{font-size:17px}}
 """
 
+# the ?stats=off / ?stats=on confirmation (seo.ga_snippet)
+CSS += """
+.stats-note{position:fixed;left:16px;right:16px;bottom:16px;z-index:3;max-width:28em;margin:0 auto;padding:12px 18px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;line-height:1.5;text-align:center}
+"""
+
 # home page, before the games: today's question as one large card, up to two facts beside it
 CSS += """
 .hm{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px 36px;margin:8px 0 44px}.hm.one{grid-template-columns:minmax(0,1fr)}
@@ -730,6 +735,27 @@ CSS += """
 .lad li.me{margin:0 -8px;padding:0 15px;min-height:64px}
 .lad li.ct{margin:0 -8px;padding:8px 15px}
 .lad .me .w{font-size:23px}.lad .me .p{font-size:36px}
+}
+"""
+
+# phones: the two games keep the question and the first buttons on the first screen (unopened clues share one row
+# as numbered boxes; their text stays for screen readers), and English team names get room
+CSS += """
+@media (max-width:600px){
+.gs-c{display:flex;flex-wrap:wrap}.gs-c li{flex:1 0 100%}
+.gs-c li.off{flex:1 1 0;display:flex;justify-content:center;min-height:36px;padding:4px}
+.gs-c li.off>div{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.gs-c li:not(.off):not(.new){min-height:0;padding:7px 14px;font-size:16px}
+#gs-pick h2{margin:16px 0 10px}
+.gs-p{gap:4px}.gs-p button{padding:8px 0}
+html[lang=en] #gs-pick{margin:0 -4px}
+html[lang=en] .gs-p{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+html[lang=en] .gs-p button{padding:8px 0;font-stretch:75%}
+}
+@media (max-width:860px){
+html[lang=en] .hrd li{grid-template-columns:22px 120px minmax(0,1fr) 46px}
+html[lang=en] .hrd .nm b{font-stretch:75%}
+html[lang=en] .hrd-k{margin:26px 0 8px 104px}
 }
 """
 

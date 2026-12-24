@@ -246,7 +246,7 @@ def about_page() -> seo.Page:
     ads = ("<p>This site shows ads from Google AdSense. Google and its partners may use cookies to choose and measure ads. "
            'You can turn off personalized ads in <a href="https://adssettings.google.com/" rel="noopener">Google Ads Settings</a>.</p>' if site.ADS_LIVE else "")
     stats = ('<p>We use Google Analytics 4 to count visits. It sets cookies (_ga and names starting with _ga_) and records pages viewed, time, device and browser type, '
-             'rough location, and whether a game was started, finished or shared. It does not collect your name or email. See the '
+             'rough location, whether a game was started, finished or shared, and the number of guesses. It does not collect your name or email. See the '
              '<a href="https://policies.google.com/privacy" rel="noopener">Google privacy policy</a>.</p>' if site.GA_MEASUREMENT_ID else "")
     body = (f"<h1>About {BRAND}</h1><p>{BRAND} is a free daily game: one mystery NBA team, five clues. The clues are made from real scores and schedules. "
             "It is part of a Taiwanese site that publishes NBA win probabilities before every game and keeps the results public.</p>"

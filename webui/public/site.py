@@ -30,7 +30,7 @@ WEEKDAYS_ZH = ["一", "二", "三", "四", "五", "六", "日"]
 MIN_SAMPLE_FOR_RATE = 20     # record block shows no percentage below this many scored games
 RECORD_DAYS = 30
 
-PRIVACY_UPDATED = "2026-12-24"
+PRIVACY_UPDATED = "2026-12-25"
 # lastmod for the static pages (about / privacy / contact): their text changes by hand, not per build
 STATIC_PAGES_UPDATED = dt.date(2026, 12, 23)
 # shown on /contact/; the owner chose to publish this address (2026-12-23)

@@ -83,15 +83,30 @@ def gsc_meta() -> str:
     return f'<meta name="google-site-verification" content="{token}">'
 
 
+# Runs before analytics: ?stats=off keeps this browser out of the counts until ?stats=on. With localStorage
+# blocked nothing can be remembered, so the visit counts as usual. The script file is only added when counting.
+# The parameter leaves the address bar at once (a copied address must not switch off somebody else), and tabs that
+# are already open follow the switch through the storage event.
+_GA_LOADER = r"""<script>(function(){var off=false,q=/[?&]stats=(off|on)(?=&|$)/.exec(location.search),say;
+try{if(q){if(q[1]==="off")localStorage.setItem("stats-off","1");else localStorage.removeItem("stats-off")}off=localStorage.getItem("stats-off")==="1";say=q&&q[1]}catch(e){say=q&&"blocked"}
+if(q)try{var u=new URL(location.href);u.searchParams.delete("stats");history.replaceState(null,"",u.pathname+u.search+u.hash)}catch(e){}
+if(say)document.addEventListener("DOMContentLoaded",function(){var n=document.createElement("p");n.className="stats-note";n.setAttribute("role","status");
+n.textContent=(document.documentElement.lang==="en"?{off:"This browser is no longer counted in visit statistics",on:"This browser is counted in visit statistics again",blocked:"This browser cannot save the setting, so it is still counted"}
+:{off:"這個瀏覽器不再計入統計",on:"這個瀏覽器恢復計入統計",blocked:"這個瀏覽器無法儲存設定，仍會計入統計"})[say];
+document.body.appendChild(n);setTimeout(function(){n.remove()},8000)});
+if(off)return;
+addEventListener("storage",function(e){if(e.key==="stats-off")window["ga-disable-__GID__"]=e.newValue==="1"});
+window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config', '__GID__');
+var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id=__GID__";document.head.appendChild(s)})();</script>"""
+
+
 def ga_snippet() -> str:
     gid = site.GA_MEASUREMENT_ID
     if not gid:
         return ""
     if not _GA_ID.match(gid):
         raise ValueError("GA_MEASUREMENT_ID must look like G-XXXXXXXXXX")
-    return (f'<script async src="https://www.googletagmanager.com/gtag/js?id={gid}"></script>\n'
-            "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
-            f"gtag('js',new Date());gtag('config', '{gid}');</script>")
+    return _GA_LOADER.replace("__GID__", gid)
 
 
 def _adsense_id() -> str:

@@ -121,8 +121,8 @@ def test_gsc_token_format_validated(monkeypatch, bad):
 def test_ga_snippet_emitted_once_with_only_google_tag_manager(monkeypatch):
     monkeypatch.setattr(site, "GA_MEASUREMENT_ID", GA)
     h = seo.head(_page())
-    assert h.count("<script async src=") == 1
-    assert f'src="https://www.googletagmanager.com/gtag/js?id={GA}"' in h
+    assert "<script async src=" not in h      # added by the loader, so that ?stats=off can leave it out
+    assert h.count(f's.src="https://www.googletagmanager.com/gtag/js?id={GA}"') == 1
     assert h.count(f"gtag('config', '{GA}')") == 1
     domains = set(re.findall(r"https?://([^/\"'?]+)", h)) - {"predict.allcorrectlearn.com"}
     assert domains == {"www.googletagmanager.com"}
@@ -160,7 +160,7 @@ def test_full_build_with_ga_has_exactly_one_gtag_per_page(tmp_path, monkeypatch)
         t = f.read_text(encoding="utf-8")
         assert t.count("googletagmanager.com/gtag/js") == 1, f
         assert t.count("google-site-verification") == 1, f
-        assert t.count("<script async src=") == 1 and "<script src" not in t
+        assert "<script async src=" not in t and "<script src" not in t
         body = t.split("</head>")[1]
         body = re.sub(r'<script id="map-js">.*?</script>', "", body, flags=re.S)     # the home page's own map script
         assert "<script" not in body and "http://" not in body

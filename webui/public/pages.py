@@ -597,14 +597,14 @@ def static_pages(has_record: bool = False) -> List[seo.Page]:
     if site.GA_MEASUREMENT_ID:
         privacy = (f"<h1>隱私權說明</h1><p>更新日期：{esc(site.PRIVACY_UPDATED)}。</p>"
                    f"<p>{esc(n)}使用 Google Analytics 4 統計網站流量，{ads_intro}；網站本身不要求註冊。</p>"
-                   "<h2>蒐集的項目</h2><p>瀏覽的頁面、造訪時間、裝置與瀏覽器類型、大致地區，以及用來區分不同訪客的識別碼；"
+                   "<h2>蒐集的項目</h2><p>瀏覽的頁面、造訪時間、裝置與瀏覽器類型、大致地區、用來區分不同訪客的識別碼，以及小遊戲有沒有開始、玩完、複製成績和猜了幾次；"
                    "不蒐集姓名、電子郵件等能直接辨識個人的資料。</p>"
                    "<h2>cookie</h2><p>Google Analytics 會在瀏覽器設定 cookie（_ga 與 _ga_ 開頭的 cookie），"
                    "用來辨識回訪的瀏覽器。</p>"
-                   "<h2>猜球隊遊戲</h2><p>作答和連續紀錄存在你自己的瀏覽器（localStorage），不會傳給本站；清除瀏覽資料就會刪除。</p>"
+                   "<h2>猜球隊遊戲</h2><p>作答和連續紀錄存在你自己的瀏覽器（localStorage），不會傳給本站，猜了哪一隊也不會送出；清除瀏覽資料就會刪除。</p>"
                    + ads_section +
                    "<h2>第三方</h2><p>資料由 Google 處理，處理方式依 Google 的隱私權政策。</p>"
-                   "<h2>停用方式</h2><p>可在瀏覽器關閉或清除 cookie，或安裝 Google 提供的 Analytics 停用外掛程式。</p>"
+                   "<h2>停用方式</h2><p>可在瀏覽器關閉或清除 cookie，安裝 Google 提供的 Analytics 停用外掛程式，或在本站任何網址後面加上 ?stats=off，這個瀏覽器之後就不計入統計。</p>"
                    "<h2>保留期限</h2><p>流量資料依 Google Analytics 後台設定的保留期限自動刪除。</p>"
                    '<h2>聯絡</h2><p>有問題請見<a href="/contact/">聯絡頁</a>。</p>')
         privacy_desc = f"{n}的隱私權說明：使用 Google Analytics 4 統計流量{'與 Google AdSense 廣告' if site.ADS_LIVE else ''}，說明 cookie、第三方與停用方式。"
