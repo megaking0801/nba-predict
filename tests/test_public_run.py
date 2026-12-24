@@ -253,4 +253,4 @@ def test_no_game_ends_in_a_draw_and_the_last_ball_decides():
 
 
 def test_sitemap_date_is_not_in_the_future():
-    assert R.UPDATED <= dt.date.today()
+    assert R.UPDATED <= dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date()     # Taiwan is a day ahead of CI every morning

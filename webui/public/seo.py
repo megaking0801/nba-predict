@@ -87,7 +87,7 @@ def gsc_meta() -> str:
 # Runs before analytics: ?stats=off keeps this browser out of the counts until ?stats=on. With localStorage
 # blocked nothing can be remembered, so the visit counts as usual. The script file is only added when counting.
 # The parameter leaves the address bar at once (a copied address must not switch off somebody else), and tabs that
-# are already open follow the switch through the storage event.
+# are already open follow the switch through the storage event; one that comes back with the Back button reads it again.
 _GA_LOADER = r"""<script>(function(){var off=false,q=/[?&]stats=(off|on)(?=&|$)/.exec(location.search),say;
 try{if(q){if(q[1]==="off")localStorage.setItem("stats-off","1");else localStorage.removeItem("stats-off")}off=localStorage.getItem("stats-off")==="1";say=q&&q[1]}catch(e){say=q&&"blocked"}
 if(q)try{var u=new URL(location.href);u.searchParams.delete("stats");history.replaceState(null,"",u.pathname+u.search+u.hash)}catch(e){}
@@ -97,6 +97,7 @@ n.textContent=(document.documentElement.lang==="en"?{off:"This browser is no lon
 document.body.appendChild(n);setTimeout(function(){n.remove()},8000)});
 if(off)return;
 addEventListener("storage",function(e){if(e.key==="stats-off")window["ga-disable-__GID__"]=e.newValue==="1"});
+addEventListener("pageshow",function(){try{window["ga-disable-__GID__"]=localStorage.getItem("stats-off")==="1"}catch(e){}});
 window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config', '__GID__');
 var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id=__GID__";document.head.appendChild(s)})();</script>"""
 

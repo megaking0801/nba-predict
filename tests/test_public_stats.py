@@ -9,7 +9,7 @@ import subprocess
 import pytest
 
 from tests.test_public_outlook import NOW, season, view
-from webui.public import en_guess as E, en_pages, guess as G, guess_page, seo, site
+from webui.public import en_guess as E, en_pages, guess as G, guess_page, pages, seo, site
 from webui.public.render import CSS
 
 NODE = shutil.which("node")
@@ -33,6 +33,7 @@ head:{appendChild(e){added.push(e.src)}},body:{appendChild(e){added.push("note:"
 getElementById(i){return els[i]||(els[i]=el())},querySelector(){return el()},querySelectorAll(){return teams}};
 Object.defineProperty(globalThis,"navigator",{value:{clipboard:{writeText:()=>Promise.resolve()}}});
 globalThis.matchMedia=()=>({matches:false});
+const later=setTimeout;globalThis.setTimeout=(f,ms)=>later(f,ms).unref();      // the 8 s note must not keep Node waiting
 const run=s=>(0,eval)(s);
 """
 
@@ -110,6 +111,21 @@ def test_open_tabs_follow_the_switch(snippet):
            "for(const [key,newValue] of [['other','1'],['stats-off','1'],['stats-off',null]]){heard.storage({key,newValue});seen.push(window[id])}"
            "console.log(JSON.stringify(seen.map(x=>!!x)))")
     assert r == [False, False, True, False]
+
+
+@needs_node
+def test_a_page_restored_with_the_back_button_reads_the_switch_again(snippet):
+    r = js(f"{json.dumps(snippet)}.forEach(run);const id='ga-disable-{GA}',seen=[];"
+           "for(const v of ['1',null]){if(v)store['stats-off']=v;else delete store['stats-off'];heard.pageshow();seen.push(window[id])}"
+           "console.log(JSON.stringify(seen))")
+    assert r == [True, False]
+
+
+def test_both_privacy_texts_say_how_to_opt_out(monkeypatch):
+    monkeypatch.setattr(site, "GA_MEASUREMENT_ID", GA)
+    ps = {p.path: p for p in pages.build_pages(view([]))}
+    assert "?stats=off" in ps["/privacy/"].body and "?stats=off" in en_pages.about_page().body
+    assert ps["/privacy/"].lastmod.isoformat() == site.PRIVACY_UPDATED
 
 
 @needs_node
