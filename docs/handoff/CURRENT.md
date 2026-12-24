@@ -48,7 +48,7 @@ python -m http.server 8792 --bind 127.0.0.1 --directory data_local/site-public-p
 | 3 分頁不互蓋、舊日期不蓋新 | 每次寫入前先讀回來合併；日期新的留下 | `ui.js:13-20`；`goals.js:70` | `test_two_tabs_and_an_old_date`、`test_merging_two_records`；真瀏覽器兩個分頁同時玩，球衣與任務都留著 |
 | 4 改掉「三個都是大牌」 | 改成「強的比較多」，難度沒動 | `text_zh.js:32`、`48`；`text_en.js:34`、`50` | 中英文畫面檢查；抽牌規則沒改 |
 | 5 每日按鈕、戰績加網址 | 結束畫面加「玩今天的每日挑戰」；複製文字最後一行是網址 | `ui.js:95`、`261`、`266` | `test_whole_runs_in_every_mode` |
-| 6 統計事件與自動測試 | `run_start`、`run_end`、`run_share`，附模式與連勝數；複製成功才算 | `ui.js:22`、`161`、`251`、`268`；`tests/run_page_player.js` | 25 個測試函式與參數組合；另外故意弄壞 14 種地方，影響玩家的都會被抓到 |
+| 6 統計事件與自動測試 | `run_start`、`run_end`、`run_share`，附模式與連勝數；複製成功才算 | `ui.js:22`、`161`、`251`、`268`；`tests/run_page_player.js` | 25 個測試函式與參數組合；另外故意弄壞十多種地方，影響玩家的都會被抓到 |
 | 7 非官方聲明與出處 | 遊戲下方寫 Wikipedia（CC BY-SA 4.0），頁尾寫非 NBA 官方 | `text_zh.js:12`、`text_en.js:14`；`render.py:853`、`en_pages.py:45` | `test_disclaimer_and_source_stay_on_both_pages` |
 | 8 第 1–3 關免費重打 | 每關一次，不扣整趟的重賽 | `engine.js:6`；`ui.js:218` | `test_what_a_loss_offers`；模擬見下表 |
 | 9 每日題目先篩難度 | 每天有很多版本，選第一個合格的；結果存成一張表，到 2028-12-31 | `scripts/streak_run/daily_table.js:22-38`；`engine.js:107` | `test_the_daily_table_belongs_to_these_rules`、`test_every_daily_puzzle_is_sound`；模擬見下表 |
