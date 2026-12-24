@@ -48,12 +48,7 @@
 跑測試記得 `set -o pipefail`，不然 `| tail` 會蓋掉失敗。
 
 ## 5. 不能違反的規則（公開站）
-- `webui/public/queries.py` 只准 SELECT、每句單一字串常值、只碰 `public.bdl_*`（`tests/test_public_isolation.py` 檢查）；DB 文字一律 `esc()`；建置連線 readonly。
-- 文案：`site.FORBIDDEN_COPY`（過盤、看好、把握、信心、賠率、運彩、下注、投注、讓分、大小分、盤口）全站禁用；`site.WARNINGS` 兩句只放頁尾，不在內文重複；預測相關不用「領先」（排行頁可以）；meta description 不能有「%」。
-- 文案方向：講我們用了什麼，不寫「我們沒用什麼」。
-- 設計：深色 token；琥珀色只用在既定位置；禁止漸層、陰影、emoji、間隔號、連結箭頭、字距加寬大寫、編號清單、卡片套卡片；隊色只用在圓形縮寫徽章；猜中/猜錯不用紅綠；中文字 ≥15px；點擊目標 ≥24px。
-- **任何視覺改動先做 3 個不同候選放 localhost 給使用者挑，再實作**（使用者 2026-12 明確要求）。
-- push、手動觸發 workflow、寫正式 DB 都要使用者當下同意。
+2026-12-25 起，程式、文案與設計規則搬到 `webui/public/CLAUDE.md`；push、觸發 workflow、寫正式 DB 的規則在根目錄的 `CLAUDE.md`。
 
 ## 6. 季後賽模擬（`webui/public/playoffs.py`）
 - 例行賽剩餘場次（狀態不是 final 的都算，含 live/延賽與比分可疑的完賽）＋附加賽（7v8、9v10、敗者對勝者）＋季後賽 2-2-1-1-1，系列賽勝率用精確 DP。
@@ -67,8 +62,8 @@
 ## 7. 待辦
 - 聯絡頁信箱：`site.CONTACT_EMAIL`（2026-12-23 使用者指定公開）。
 - AdSense（2026-12-23）：帳號已建立，發布商 ID 在 `site.ADSENSE_PUBLISHER_ID`，網站登記為主網域 `allcorrectlearn.com`（申請不收子網域）。2026-12-23 擁有權驗證通過並已送審，狀態「正在接受審查」。
-  - 擁有權驗證用 `https://allcorrectlearn.com/ads.txt`（主站是另一個 private repo，已上線，不要移除），主站不放廣告碼。
-  - 廣告碼與隱私權頁的廣告段落已寫好，由 `site.ADS_LIVE` 一起開關，目前是 False。核准、且使用者選好廣告版位（先做 3 個候選）後才打開，同一個 commit 更新 `PRIVACY_UPDATED`。
+  - 擁有權驗證用 `https://allcorrectlearn.com/ads.txt`（已上線，不要移除），主網域不放廣告碼。
+  - 廣告碼與隱私權頁的廣告段落已寫好，由 `site.ADS_LIVE` 一起開關，目前是 False。核准後才打開，同一個 commit 更新 `PRIVACY_UPDATED`；版位的決定見 `CURRENT.md` 第 5 塊，不再做 3 個候選。
 - IndexNow 已於 2026-12-23 實作（`scripts/indexnow_payload.py`、`site_public.yml`），已上線。2026-12-22 19:25 UTC 起每次都回 403 `UserForbiddedToAccessSite`（前兩次是 202），驗證檔在線上可讀且內容正確，**原因未確認**。同時修掉一個錯誤：原本把頁尾的資料更新時間也算進雜湊，每次都通報全站 117 頁。若修正後仍 403，下一步是在 Bing Webmaster 改用 XML 檔驗證（目前是從 Search Console 匯入；有一個人回報這樣修好，https://learn.microsoft.com/en-ca/answers/questions/5825616/ ）。季後賽不確定性結構已於 2026-12-23 測過，不改（見 §6）。
 - 每天台北 8:00 有一個只存在該 session 的 cron（job a7dbc92d）戳 session，換電腦不會跟著走，也不需要。
 
@@ -78,9 +73,9 @@
 
 ## 搜尋標題改版（2026-12-24）
 
-- 改版前基準（Search Console，12/16 到 12/21）：曝光 297、點擊 0、平均排名 7.6。曝光最多的查詢是「塞爾提克 戰績」48 次（排名 9.9）、「騎士比分」21 次（5.4）、「灰狼 戰績」18 次（9.3），全部落在球隊頁。
+- 改版前基準（Search Console，12/16 到 12/21）：數字在資料 repo 的 `notes/2026-12-24-traffic-baseline.md`。曝光最多的查詢是「塞爾提克 戰績」「騎士比分」「灰狼 戰績」，全部落在球隊頁。
 - 實際搜尋「塞爾提克 戰績」「騎士比分」：最上面是 Google 自己的比分框，戰績和比分在搜尋頁就看完了。球隊頁標題因此改成「戰績與比分：21 勝 8 敗，進得了季後賽嗎？」，說明文字第一句放季後賽模擬次數。
 - 「nba 季後賽 機率」在擁有者登入的瀏覽器裡，`/playoffs/` 排在第一筆一般結果。可能受個人化影響，未用無痕視窗確認。標題保留「季後賽機率」四個字。
 - 首頁標題不寫「今日」（`test_home_title_has_no_day_word`）。
-- 索引報告（資料到 12/18）：27 頁已收錄，18 頁「已檢索，尚未建立索引」，沒有其他原因。
+- 索引報告（資料到 12/18）：數字在資料 repo 的 `notes/2026-12-24-traffic-baseline.md`。
 - IndexNow 到 2026-12-23 19:06 UTC 仍回 403。

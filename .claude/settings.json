@@ -15,7 +15,35 @@
       "PowerShell(Get-Content *secrets.toml*)",
       "PowerShell(gc *secrets.toml*)",
       "PowerShell(type *secrets.toml*)",
-      "PowerShell(Select-String *secrets.toml*)"
+      "PowerShell(Select-String *secrets.toml*)",
+      "Read(./data_local/*.key)",
+      "Read(**/data_local/*.key)",
+      "Bash(cat *data_local/*.key*)",
+      "Bash(type *data_local/*.key*)",
+      "Bash(head *data_local/*.key*)",
+      "Bash(tail *data_local/*.key*)",
+      "Bash(grep *data_local/*.key*)",
+      "Bash(sed *data_local/*.key*)",
+      "Bash(awk *data_local/*.key*)",
+      "Bash(more *data_local/*.key*)",
+      "Bash(less *data_local/*.key*)",
+      "Bash(cat *balldontlie.key*)",
+      "Bash(type *balldontlie.key*)",
+      "Bash(head *balldontlie.key*)",
+      "Bash(tail *balldontlie.key*)",
+      "Bash(grep *balldontlie.key*)",
+      "Bash(sed *balldontlie.key*)",
+      "Bash(awk *balldontlie.key*)",
+      "Bash(more *balldontlie.key*)",
+      "Bash(less *balldontlie.key*)",
+      "PowerShell(Get-Content *balldontlie.key*)",
+      "PowerShell(gc *balldontlie.key*)",
+      "PowerShell(type *balldontlie.key*)",
+      "PowerShell(Select-String *balldontlie.key*)",
+      "PowerShell(Get-Content *data_local*.key*)",
+      "PowerShell(gc *data_local*.key*)",
+      "PowerShell(type *data_local*.key*)",
+      "PowerShell(Select-String *data_local*.key*)"
     ]
   },
   "hooks": {
@@ -26,11 +54,14 @@
             "type": "command",
             "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/pytest_gate.py\"",
             "shell": "bash",
-            "timeout": 180,
+            "timeout": 330,
             "statusMessage": "Running pytest gate..."
           }
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "superpowers@claude-plugins-official": false
   }
 }

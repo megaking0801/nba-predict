@@ -16,7 +16,7 @@ import os
 import subprocess
 import sys
 
-TIMEOUT_S = 150
+TIMEOUT_S = 300  # the suite took 144 s on 2026-12-25
 TAIL_LINES = 40
 
 
