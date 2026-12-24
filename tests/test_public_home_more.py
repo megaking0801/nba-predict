@@ -67,8 +67,9 @@ def test_overrated_team_only_with_a_clear_gap(games, monkeypatch):
     assert "不是" not in text(M.block(v))
 
 
-def test_nothing_to_say_leaves_no_empty_block():
-    assert M.block(view([mk(1, "BOS", "NYK", TODAY)])) == ""
+def test_nothing_to_say_leaves_only_the_way_into_the_game():
+    h = M.block(view([mk(1, "BOS", "NYK", TODAY)]))
+    assert h.count("<a ") == 1 and 'class="run-in" href="/run/"' in h and 'class="hm one"' in h
 
 
 def test_block_sits_before_the_games_and_links_work(games, tmp_path):

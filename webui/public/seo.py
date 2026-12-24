@@ -26,6 +26,7 @@ class Page:
     lang: str = "zh"                                            # "en": English shell, site name and sharing image
     alternate: Optional[Tuple[str, str]] = None                 # (Chinese path, English path) of the same page
     files: Dict[str, str] = field(default_factory=dict)         # extra files the page loads: path -> text
+    image: Optional[str] = None                                 # own sharing image; default: the one of its language
 
     @property
     def url(self) -> str:
@@ -158,7 +159,7 @@ def head(page: Page) -> str:
             f'<meta property="og:url" content="{esc(page.url)}">',
             f'<meta property="og:site_name" content="{esc(site.EN_NAME if en else site.SITE_NAME)}">',
             f'<meta property="og:locale" content="{"en_US" if en else site.LOCALE}">',
-            f'<meta property="og:image" content="{esc(site.SITE_URL + (site.EN_OG_IMAGE if en else site.OG_IMAGE))}">',
+            f'<meta property="og:image" content="{esc(site.SITE_URL + (page.image or (site.EN_OG_IMAGE if en else site.OG_IMAGE)))}">',
             f'<meta property="og:image:width" content="{site.OG_W}">',
             f'<meta property="og:image:height" content="{site.OG_H}">',
             '<meta name="twitter:card" content="summary_large_image">',

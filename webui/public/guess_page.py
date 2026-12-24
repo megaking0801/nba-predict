@@ -11,6 +11,7 @@ from webui.public import guess, seo, site
 from webui.public.guess import TEAMS, TRIES, Puzzle
 from webui.public.model import View
 from webui.public.render import badge_html, breadcrumb, team_name
+from webui.public.run_page import RUN_PATH
 from webui.public.stats import taipei
 from webui.public.team_meta import TEAM_META
 
@@ -83,7 +84,7 @@ document.querySelectorAll("#gs-pick button").forEach(function(b){b.disabled=G.in
 var f=$("gs-fin");f.hidden=!end;if(!end)return;
 var ms=(today+1)*864e5-(Date.now()+288e5),mins=Math.max(1,Math.ceil(ms/6e4)),left=(mins>=60?Math.floor(mins/60)+" 小時 ":"")+mins%60+" 分";
 f.innerHTML="<h2>"+(won()?G.length+" 次猜中，是"+esc(A[1])+"！":"答案是"+esc(A[1]))+"</h2><p>"+(won()?"連續猜中 "+m.st+" 天。":"")+"玩過 "+m.pl+" 題，猜中 "+m.w+" 題。下一題 "+left+"後出。</p>"
-+'<button type="button" id="gs-share">複製成績</button><a>看'+esc(A[1])+"的戰績</a>";go(f,A);
++'<button type="button" id="gs-share">複製成績</button><a>看'+esc(A[1])+'的戰績</a><a href="__RUN__">玩連勝闖關</a>';go(f,A);
 $("gs-share").onclick=function(){var b=this,x="NBA 猜球隊 第 "+p.n+" 題："+(won()?G.length+"/"+N:"沒猜中")+" "+G.map(function(g){return g===A[0]?"○":"×"}).join("")+"\n__URL__";
 function done(t){b.textContent=t}hit("share_result");
 if(!navigator.clipboard)return done("這個瀏覽器不能複製");navigator.clipboard.writeText(x).then(function(){done("已複製")},function(){done("複製失敗")})}}
@@ -104,7 +105,7 @@ def _script(ps: List[Puzzle]) -> str:
                  c=list(p.clues)) for p in ps]
     js = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     return (SCRIPT.replace("__PUZZLES__", js(data)).replace("__TEAMS__", js([[t, team_name(t)] for t in TEAMS]))
-            .replace("__TRIES__", str(TRIES)).replace("__URL__", site.SITE_URL + GUESS_PATH))
+            .replace("__TRIES__", str(TRIES)).replace("__URL__", site.SITE_URL + GUESS_PATH).replace("__RUN__", RUN_PATH))
 
 
 def has_guess(v: View) -> bool:

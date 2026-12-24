@@ -610,6 +610,15 @@ main a.hm-g:hover em{text-decoration:underline}
 @media (max-width:760px){.hm{grid-template-columns:minmax(0,1fr);gap:12px}main a.hm-g{padding:20px}.hm-g>b{font-size:22px}}
 """
 
+# the way into the streak run game, on both home pages
+CSS += """
+main a.run-in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 20px;align-items:center;padding:18px 28px;border:1px solid var(--line2);border-radius:20px;background:var(--tile);color:var(--ink);text-decoration:none}.hm .run-in{grid-column:1/-1}
+.run-in b{font-size:22px;line-height:1.35}.run-in span{color:var(--ink2);font-size:16px;line-height:1.5}
+.run-in em{grid-column:2;grid-row:1/3;padding:9px 20px;border-radius:999px;background:var(--ink);color:var(--bg);font-style:normal;font-size:16px;font-weight:600;white-space:nowrap}
+main a.run-in:hover em{text-decoration:underline}
+@media (max-width:600px){main a.run-in{padding:16px 20px;gap:2px 14px}.run-in b{font-size:20px}.run-in em{padding:9px 16px}}
+"""
+
 # guess the team (/guess/): clue list, team buttons, result panel
 CSS += """
 .gs{max-width:760px}.gs p{max-width:none}.gs [hidden]{display:none}

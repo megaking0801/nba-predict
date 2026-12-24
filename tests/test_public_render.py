@@ -106,7 +106,7 @@ def test_none_mode_without_rows_has_no_game_pages_and_only_schedule(tmp_path):
     assert s.game_ids() == set()
     home = s.page("/")
     assert 'data-section="record"' not in home
-    assert "贏 " not in home
+    assert not re.search("(?<!連)贏 ", home)       # "連贏 10 支" is the game's card, not a prediction
     assert "時間未定" in home        # schedule rows still shown
     assert "尼克" in home
 
@@ -115,7 +115,7 @@ def test_none_mode_keeps_existing_game_pages(tmp_path):
     s = make(F.scenario("none", with_live=True), tmp_path)       # Q-4: pages are kept
     assert s.game_ids() == GAME_IDS_SC
     assert 'data-section="record"' not in s.page("/")
-    assert "贏 " not in s.page("/")                               # home shows no predictions
+    assert not re.search("(?<!連)贏 ", s.page("/"))                # home shows no predictions
 
 
 def test_no_game_page_for_no_prediction_games_even_with_many_finals(tmp_path):
@@ -549,6 +549,7 @@ def test_css_and_no_external_resources(tmp_path):
         assert "<script src" not in text and "@import" not in text and "<link rel=\"stylesheet\"" not in text
         body = re.sub(r"<link rel=\"canonical\"[^>]*>|<meta property=\"og:[^>]*>", "", text)
         body = re.sub(r'<script type="application/ld\+json">.*?</script>', "", body, flags=re.S)
+        body = re.sub(r'<script id="run-js">.*?</script>', "", body, flags=re.S)     # the game; test_public_run.py checks its addresses
         assert "http://" not in body and "https://" not in body, name
         body = re.sub(r'<script id="map-js">.*?</script>', "", body, flags=re.S)     # the home page's own inline map script
         assert "<script" not in body, name

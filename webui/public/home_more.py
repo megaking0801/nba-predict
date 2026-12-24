@@ -1,5 +1,5 @@
-"""Home page, between the game to watch and the list of games: today's guess-the-team question and up to two facts, each
-leading to its page. Pure: View -> HTML. What is not news is left out: no question, a streak under three games, no
+"""Home page, between the game to watch and the list of games: today's guess-the-team question, up to two facts and the
+streak run game, each leading to its page. Pure: View -> HTML. What is not news is left out: no question, a streak under three games, no
 team whose record clearly flatters it. The card carries the questions of the next two days, like the game page."""
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from webui.public.model import View
 from webui.public.overrated import OVERRATED_PATH
 from webui.public.playoffs import has_remaining
 from webui.public.render import badge_html, esc, team_name
+from webui.public.run_page import NAME, RUN_PATH
 from webui.public.stats import taipei
 from webui.public.streaks_page import STREAKS_PATH, names, word
 
@@ -63,10 +64,12 @@ def _facts(v: View) -> List[str]:
     return out
 
 
+def _run() -> str:
+    return f'<a class="run-in" href="{RUN_PATH}"><b>{NAME}</b><span>選五個球星，連贏 10 支真實的 NBA 球隊</span><em>開始玩</em></a>'
+
+
 def block(v: View) -> str:
     game, facts = _game(v), _facts(v)
-    if not game and not facts:
-        return ""
     cls = "hm" if game and facts else "hm one"
     side = f'<div class="hm-f">{"".join(facts)}</div>' if facts else ""
-    return f'<section class="{cls}"><h2 class="vh">猜球隊與今天的話題</h2>{game}{side}</section>'
+    return f'<section class="{cls}"><h2 class="vh">小遊戲與今天的話題</h2>{game}{side}{_run()}</section>'

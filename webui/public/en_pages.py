@@ -1,4 +1,4 @@
-"""English pages (/en/ and below): the daily game "Five Clues" with practice, remaining schedule strength, playoff odds,
+"""English pages (/en/ and below): the daily game "Five Clues" with practice, the streak run game (run_page.py), remaining schedule strength, playoff odds,
 about and privacy. Own shell (menu, footer) in English; data and engine are shared with the Chinese pages."""
 from __future__ import annotations
 
@@ -13,14 +13,15 @@ from webui.public.hardest import BIG, Rest, STRONG, has_hardest, signed
 from webui.public.model import View
 from webui.public.outlook import N_SIMS, Outlook
 from webui.public.render import CSS, badge_html
+from webui.public.run_page import EN_NAME as RUN, EN_RUN_PATH, RUN_PATH, en_run_page
 from webui.public.standings import data_date
 from webui.public.stats import ET
 from webui.public.team_meta import TEAM_META
 
 BRAND = site.EN_NAME
 GAME, STRENGTH, ODDS, ABOUT, MORE = "/en/", "/en/schedule-strength/", "/en/playoff-odds/", "/en/about/", "/en/more.json"
-NAV = [(GAME, "Daily game"), (STRENGTH, "Schedule strength"), (ODDS, "Playoff odds"), (ABOUT, "About")]
-SAME_IN_CHINESE = {GAME: "/guess/", STRENGTH: "/hardest/", ODDS: "/playoffs/"}
+NAV = [(GAME, "Daily game"), (EN_RUN_PATH, RUN), (STRENGTH, "Schedule strength"), (ODDS, "Playoff odds"), (ABOUT, "About")]
+SAME_IN_CHINESE = {GAME: "/guess/", EN_RUN_PATH: RUN_PATH, STRENGTH: "/hardest/", ODDS: "/playoffs/"}
 AHEAD = 2
 
 
@@ -93,7 +94,7 @@ var f=$("gs-fin");f.hidden=!end;if(!end)return;
 var left=1440-clock()[1],wait=(left>=60?Math.floor(left/60)+" h ":"")+left%60+" min";
 f.innerHTML="<h2>"+(won()?"Got it in "+X.g.length+". ":"")+(X.y?"It was the "+X.y+" ":won()?"It's the ":"It was the ")+esc(X.A[1])+".</h2><p>"
 +(X.y?"Practice does not change your streak.":(won()?"Streak: "+m.st+". ":"")+"Played "+m.pl+", solved "+m.w+". Next team in "+wait+".")+"</p>"
-+(X.y?"":'<button type="button" id="gs-share">Share result</button>')+'<button type="button" id="gs-again">Play another</button>'+(X.y&&daily?'<button type="button" id="gs-back">Back to today</button>':"");
++(X.y?"":'<button type="button" id="gs-share">Share result</button>')+'<button type="button" id="gs-again">Play another</button>'+(X.y&&daily?'<button type="button" id="gs-back">Back to today</button>':"")+'<a href="__RUN__">Play __RUNNAME__</a>';
 $("gs-again").onclick=another;if($("gs-back"))$("gs-back").onclick=function(){start()};if($("gs-share"))$("gs-share").onclick=share}
 function share(){var b=this,x="Five Clues #"+X.n+" "+(won()?X.g.length:"X")+"/"+N+"\n"+X.g.map(function(g){return g===X.A[0]?"\u{1F7E9}":"\u{1F7E5}"}).join("")+"\n__URL__";
 function done(t){b.textContent=t}hit("share_result");
@@ -125,7 +126,7 @@ def _js(x) -> str:
 def _script(ps: List[Puzzle]) -> str:
     data = [dict(d=(p.day - dt.date(1970, 1, 1)).days, n=p.number, a=_code(p.answer, p.number), t=_note(p), c=list(p.clues)) for p in ps]
     return (SCRIPT.replace("__PUZZLES__", _js(data)).replace("__TEAMS__", _js([[t, nickname(t)] for t in TEAMS]))
-            .replace("__TRIES__", str(TRIES)).replace("__URL__", site.SITE_URL + GAME).replace("__MORE__", MORE))
+            .replace("__TRIES__", str(TRIES)).replace("__URL__", site.SITE_URL + GAME).replace("__MORE__", MORE).replace("__RUNNAME__", RUN).replace("__RUN__", EN_RUN_PATH))
 
 
 def _practice_json(v: View) -> str:
@@ -152,7 +153,8 @@ def game_page(v: View) -> Optional[seo.Page]:
             f'<p id="gs-say" class="gs-l" aria-live="polite">You have {TRIES} guesses.</p>'
             '<section id="gs-fin" class="gs-f" tabindex="-1" hidden></section>'
             + _picker() + f'<p class="meta" id="gs-note">{_note(now)}</p>'
-            '<section id="gs-prac"><h2>Practice</h2><p>Want more than one a day? Play teams from past seasons, as many as you like.</p>'
+            + f'<a class="run-in" href="{EN_RUN_PATH}"><b>{RUN}</b><span>Pick five NBA stars and beat 10 real teams in a row</span><em>Play</em></a>'
+            + '<section id="gs-prac"><h2>Practice</h2><p>Want more than one a day? Play teams from past seasons, as many as you like.</p>'
             '<button type="button" class="gs-b" id="gs-go">Start practice</button></section>'
             f'<div id="gs-last">{last}</div>'
             "<h2>How to play</h2><p>Each day has one mystery team out of 30, the same for everyone. There are five clues, from hard to easy: "
@@ -246,12 +248,13 @@ def about_page() -> seo.Page:
     ads = ("<p>This site shows ads from Google AdSense. Google and its partners may use cookies to choose and measure ads. "
            'You can turn off personalized ads in <a href="https://adssettings.google.com/" rel="noopener">Google Ads Settings</a>.</p>' if site.ADS_LIVE else "")
     stats = ('<p>We use Google Analytics 4 to count visits. It sets cookies (_ga and names starting with _ga_) and records pages viewed, time, device and browser type, '
-             'rough location, whether a game was started, finished or shared, and the number of guesses. It does not collect your name or email. See the '
+             'rough location, whether a game was started, finished or shared, and the number of guesses or wins. It does not collect your name or email. See the '
              '<a href="https://policies.google.com/privacy" rel="noopener">Google privacy policy</a>.</p>' if site.GA_MEASUREMENT_ID else "")
     body = (f"<h1>About {BRAND}</h1><p>{BRAND} is a free daily game: one mystery NBA team, five clues. The clues are made from real scores and schedules. "
+            f'A second game, <a href="{EN_RUN_PATH}">{RUN}</a>, sends a team of stars against 10 real NBA teams. '
             "It is part of a Taiwanese site that publishes NBA win probabilities before every game and keeps the results public.</p>"
             f'<p>It is an independent fan project, not affiliated with the NBA or any team. Scores and schedules come from balldontlie. Questions: see the <a href="/contact/">contact page</a> (in Chinese, with an email address).</p>'
-            f'<h2 id="privacy">Privacy</h2><p>No account is needed. Your guesses and streak are saved only in your own browser (localStorage); clearing your browsing data deletes them.</p>{stats}{ads}'
+            f'<h2 id="privacy">Privacy</h2><p>No account is needed. Your guesses, streak and game records are saved only in your own browser (localStorage); clearing your browsing data deletes them.</p>{stats}{ads}'
             f"<p>Last updated: {site.PRIVACY_UPDATED}.</p>")
     return seo.Page(ABOUT, f"About and Privacy | {BRAND}", f"What {BRAND} is, where its data comes from, and what it stores about visitors.",
                     body, lang="en", lastmod=dt.date.fromisoformat(site.PRIVACY_UPDATED), crumbs=[(BRAND, GAME), ("About", None)])
@@ -261,7 +264,7 @@ def en_pages(v: View, outlook: Optional[Outlook], rest: List[Rest]) -> List[seo.
     game = game_page(v)
     if game is None:                # every English page leads to the game
         return []
-    return [p for p in [game, strength_page(v, rest), odds_page(v, outlook), about_page()] if p is not None]
+    return [p for p in [game, en_run_page(), strength_page(v, rest), odds_page(v, outlook), about_page()] if p is not None]
 
 
 def pair_up(pages: List[seo.Page]) -> None:
