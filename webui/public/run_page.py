@@ -51,7 +51,7 @@ def en_run_page() -> seo.Page:
                   f"<h1>{EN_NAME}</h1><p>Build a team of NBA stars and beat 10 real teams in a row.</p><noscript><p>The game needs JavaScript.</p></noscript>")
             + "<h2>How to play</h2><p>Pick a star, then four teammates, one of three cards each time. The two numbers on a card are offense and defense. "
             "Players from the same team and decade make each other better.</p>"
-            "<p>Then play 10 rounds against real NBA teams, each one tougher. In the first 9 rounds you choose one of two opponents, and after a win you may swap one player. Round 10 is a powerhouse you cannot choose. "
+            "<p>Then play 10 rounds against real NBA teams, each one tougher. In the first 9 rounds you choose one of two opponents, and after a win you may swap one player. In round 10 you face a powerhouse, with no choice of opponent. "
             "In a close game you decide who takes the last shot.</p>"
             "<p>Each of the first 3 rounds has one free replay after a loss. You also have one rematch for the whole run. After that, a loss ends it.</p>"
             "<p>The daily challenge changes at midnight your time, with the same cards and opponents for everyone. Your first try is the one that counts: "

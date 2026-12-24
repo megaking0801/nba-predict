@@ -195,7 +195,7 @@ def test_with_animations_and_skipping(play):
 
 @needs_node
 def test_quick_taps(play):
-    assert play("en", "taps") == {"players": 1, "album": True, "again": 0, "end": True}
+    assert play("en", "taps") == {"players": 1, "album": True, "again": 0, "end": True, "left": [0, 0]}
 
 
 @needs_node
@@ -211,6 +211,7 @@ def test_odds_and_ends(play):
     assert r["refused"] == ["Could not copy", ["run_start", "run_end"]]     # nothing was copied, so nothing is counted
     assert r["expert"] == ["?"] * 3 and r["blockedExpert"]                  # no ratings, not even for screen readers
     assert r["hard"] == 1                                                   # another tab does not switch expert mode off
+    assert r["header"] == "Best: 10"                                        # a normal run keeps showing the normal best
     assert "does not count" in r["oldButton"] and "does not count" in r["oldEnd"] and r["untouched"]
     assert r["midnight"] == ["Play today's challenge (Dec 26)Same cards and opponents for everyone. Not played yet today", "2026-12-25"]
     first, copied, label = r["second"]

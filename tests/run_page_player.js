@@ -132,6 +132,7 @@ const NOON = "2026-12-25T12:00:00", SCENES = {
   taps() {
     const t = tab({}, { now: NOON }, { moving: 1 }), out = {}; t.all(".cd")[0].click(); t.all(".cd")[1].click(); t.rest(); out.players = t.all("#me button").length;
     const u = tab({}, { now: NOON }, { moving: 1 }); u.all(".cd")[0].click(); u.q("#al").click(); u.rest(); out.album = !!u.q(".ab"); u.q("#bk").click(); u.rest(); out.again = u.all("#me button").length; u.play(); out.end = !!u.q(".fin");
+    out.left = ["#dy", "#md"].map(s => { const x = tab({}, { now: NOON }, { moving: 1 }); x.all(".cd")[0].click(); x.q(s).click(); x.rest(); return x.all("#me button").length; });
     return out;
   },
   // the page and the simulated player of scripts/streak_run make the same choices: every daily challenge must end the same
@@ -155,6 +156,7 @@ const NOON = "2026-12-25T12:00:00", SCENES = {
     const out = {}, store = {}, clock = { now: NOON };
     let t = tab(store, clock, { noCopy: 1 }); t.play({ bad: 1 }); t.q("#cp").click(); out.refused = [t.q("#cp").textContent, t.events.map(e => e[0])];
     const a = tab(store, clock), b = tab(store, clock); a.q("#md").click(); out.expert = a.all(".cd .nu").map(e => e.textContent).concat(a.all(".cd .vh").map(e => e.textContent)); b.all(".cd")[0].click(); b.rest(); out.hard = record(store).hard;
+    const two = { "streak-run": '{"best":[10,9]}' }, m = tab(two, clock), n = tab(two, clock); m.play({ stop: s => s === "route" }); n.q("#md").click(); m.play(); out.header = m.q("#best").textContent;
     const c = tab({}, clock, { blocked: 1 }); c.q("#md").click(); out.blockedExpert = c.all(".cd .nu").every(e => e.textContent === "?");
     clock.now = "2026-12-26T12:00:00"; t = tab(store, clock); t.q("#dy").click(); t.play(); const saved = JSON.stringify(record(store).day);
     clock.now = NOON; t = tab(store, clock); out.oldButton = t.q("#dy").textContent; t.q("#dy").click(); t.play(); out.oldEnd = t.q(".res").textContent; out.untouched = saved === JSON.stringify(record(store).day);

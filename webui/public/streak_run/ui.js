@@ -59,7 +59,7 @@
     head();
   }
   function head() {
-    var b = day ? S.day.last === day && S.day.best : S.best[S.hard];
+    var b = day ? S.day.last === day && S.day.best : S.best[+blind];
     q("#best").textContent = b ? L.best(b, !!day) : L.rounds;
   }
   function ladder(won, now) { all(".ld li").forEach(function (li, i) { li.className = i < won ? "w" : i === now ? "c" : ""; }); }
