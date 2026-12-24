@@ -65,13 +65,14 @@ var GOALS = (function () {
     return { best: [num(b[0], 10), num(b[1], 10)], hard: x.hard ? 1 : 0, duo: ids(x.duo), got: ids(x.got), did: ids(x.did),
       day: d ? { last: d.last, first: num(d.first, 10), best: num(d.best, 10), days: num(d.days, 1e5) || 1, row: num(d.row, 1e5) || 1 } : {} };
   }
-  // Two tabs: nothing either of them earned is lost, and an older date never replaces a newer one. b is the tab that saves now.
+  // Two tabs: nothing either of them earned is lost, and an older date never replaces a newer one. a is what is
+  // stored, b the tab that saves now; the expert mode switch is the stored one (ui.js changes it when the player does).
   function merge(a, b) {
     var both = function (p, q) { return p.concat(q.filter(function (v) { return p.indexOf(v) < 0; })); }, x = a.day, y = b.day, d;
     if (!x.last || !y.last) d = x.last ? x : y;
     else if (x.last !== y.last) d = x.last > y.last ? x : y;
     else d = { last: x.last, first: Math.max(x.first, y.first), best: Math.max(x.best, y.best), days: Math.max(x.days, y.days), row: Math.max(x.row, y.row) };
-    return { best: [Math.max(a.best[0], b.best[0]), Math.max(a.best[1], b.best[1])], hard: b.hard, duo: both(a.duo, b.duo), got: both(a.got, b.got), did: both(a.did, b.did), day: d };
+    return { best: [Math.max(a.best[0], b.best[0]), Math.max(a.best[1], b.best[1])], hard: a.hard, duo: both(a.duo, b.duo), got: both(a.got, b.got), did: both(a.did, b.did), day: d };
   }
   return { TASKS: TASKS, rerolls: rerolls, nextReroll: nextReroll, bonus: bonus, begin: begin, line: line, won: won, done: done, today: today, before: before, counts: counts, open: open, score: score, row: row, clean: clean, merge: merge };
 })();

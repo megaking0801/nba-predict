@@ -37,29 +37,32 @@ function parse(h, up) {
 let h = 20261225; // fixed luck: a test that fails today fails tomorrow too
 const luck = () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
-// ---- one browser tab. store: shared by all tabs of a browser; clock.now: its date and time
+// ---- one browser tab. store: shared by all tabs of a browser; clock.now: its date and time.
+// opt: random (the browser's luck), blocked (storing is forbidden), noCopy (copying is refused), moving (animations on, as most people have them)
 const code = fs.readFileSync(process.argv[2], "utf8");
 function tab(store, clock, opt) {
   opt = opt || {};
-  const app = new El("div", { id: "app" }), body = new El("body"), todo = [], events = [], copied = []; body.kids = [app]; app.up = body;
+  const app = new El("div", { id: "app" }), body = new El("body"), todo = new Map(), events = [], copied = []; let ids = 0; body.kids = [app]; app.up = body;
   class Day extends Date { constructor(...a) { a.length ? super(...a) : super(clock.now); } }
   const ls = { getItem: k => { if (opt.blocked) throw new Error("blocked"); return k in store ? store[k] : null; }, setItem: (k, v) => { if (opt.blocked) throw new Error("blocked"); store[k] = String(v); } };
   const math = Object.create(Math); math.random = opt.random || luck;
   const win = { gtag: (...a) => events.push(a.slice(1)) };
   new Function("document", "window", "gtag", "localStorage", "matchMedia", "setTimeout", "clearTimeout", "navigator", "scrollTo", "Date", "Math", code)(
-    { getElementById: i => body.querySelector("#" + i) }, win, win.gtag, ls, () => ({ matches: true }), f => { todo.push(f); return todo.length; }, () => { todo.length = 0; },
-    { clipboard: { writeText: t => { copied.push(t); return { then: ok => ok() }; } } }, () => {}, Day, math);
-  const q = s => app.querySelector(s), all = s => app.querySelectorAll(s), rest = () => { let n = 0; while (todo.length) { if (++n > 5000) throw new Error("timers never end"); todo.shift()(); } };
+    { getElementById: i => body.querySelector("#" + i) }, win, win.gtag, ls, () => ({ matches: !opt.moving }), f => { todo.set(++ids, f); return ids; }, id => { todo.delete(id); },
+    { clipboard: { writeText: t => { copied.push(t); return { then: (ok, no) => (opt.noCopy ? no : ok)() }; } } }, () => {}, Day, math);
+  const q = s => app.querySelector(s), all = s => app.querySelectorAll(s), tick = () => { const [id, f] = [...todo][0]; todo.delete(id); f(); };
+  const rest = () => { let n = 0; while (todo.size) { if (++n > 5000) throw new Error("timers never end"); tick(); } };
   const nums = e => e.querySelectorAll(".nu text").slice(0, 2).reduce((a, x) => a + +x.textContent, 0) || 0;
-  const t = { q, all, events, copied, app, seen: new Set(), wins: () => all(".ld .w").length,
+  const t = { q, all, events, copied, app, rest, chance: [], seen: new Set(), wins: () => all(".ld .w").length,
     // plays until the end screen, or until stop(screen, tab) is true. bad: always takes the weakest card and the harder opponent
     play(o) {
       o = o || {}; const pick = (list, v) => list[list.map(v).reduce((b, x, i, a) => (o.bad ? x < a[b] : x > a[b]) ? i : b, 0)];
       for (let n = 0; n < 500; n++) {
+        if (o.skip && q("#sk")) { for (let i = 0; i < 3 && todo.size; i++) tick(); if (q("#sk")) { q("#sk").click(); t.skipped = (t.skipped || 0) + 1; } }
         rest(); const s = q(".fin") ? "end" : q("#re") ? "lost" : q(".rt") ? "route" : q("#ks") ? "prize" : q(".sb") ? "crunch" : q(".cd") ? "draft" : "?";
         t.seen.add(s); if (s === "end" || o.stop && o.stop(s, t)) return s;
         if (s === "draft") pick(all(".cd"), nums).click();
-        else if (s === "route") { const two = all(".op"); two[o.bad && two[1] ? 1 : 0].click(); }
+        else if (s === "route") { const two = all(".op"), one = two[o.bad && two[1] ? 1 : 0]; t.chance.push(one.querySelector(".od b").textContent); one.click(); }
         else if (s === "lost") q("#re").click();
         else if (s === "crunch") all("#me button:enabled")[0].click();
         else if (s === "prize") {
@@ -118,7 +121,49 @@ const NOON = "2026-12-25T12:00:00", SCENES = {
   // what a loss offers, round by round, for a player who loses early
   losses() {
     const out = [];
-    for (let i = 0; i < 40; i++) { const t = tab({}, { now: NOON }), one = []; t.play({ bad: 1, stop: (s, x) => { if (s === "lost") one.push([x.wins() + 1, x.q("#re").textContent, x.q("#st").textContent]); return false; } }); out.push([one, t.wins() + 1]); }
+    for (let i = 0; i < 40; i++) { const t = tab({}, { now: NOON }), one = []; t.play({ bad: 1, stop: (s, x) => { if (s === "lost") one.push([x.wins() + 1, x.q("#re").textContent, x.q("#st").textContent, x.chance[x.chance.length - 1]]); return false; } }); out.push([one, t.wins() + 1]); }
+    return out;
+  },
+  // with animations, as most visitors play: watching the games, and skipping them
+  moving() {
+    return [{}, { skip: 1 }].map(o => { const t = tab({}, { now: NOON }, { moving: 1 }); t.q("#dy").click(); t.play(o); return [t.wins(), t.skipped || 0]; }).concat((() => { const t = tab({}, { now: NOON }); t.q("#dy").click(); t.play(); return [[t.wins(), 0]]; })());
+  },
+  // two quick taps, and leaving the screen while something is still about to happen
+  taps() {
+    const t = tab({}, { now: NOON }, { moving: 1 }), out = {}; t.all(".cd")[0].click(); t.all(".cd")[1].click(); t.rest(); out.players = t.all("#me button").length;
+    const u = tab({}, { now: NOON }, { moving: 1 }); u.all(".cd")[0].click(); u.q("#al").click(); u.rest(); out.album = !!u.q(".ab"); u.q("#bk").click(); u.rest(); out.again = u.all("#me button").length; u.play(); out.end = !!u.q(".fin");
+    return out;
+  },
+  // the page and the simulated player of scripts/streak_run make the same choices: every daily challenge must end the same
+  model(from, days) {
+    const P = require("../scripts/streak_run/players.js"), V = JSON.parse(fs.readFileSync(__dirname + "/../webui/public/streak_run/daily.json")), out = [];
+    for (let i = 0; i < +days; i++) for (const hard of [false, true]) {
+      const day = new Date(Date.parse(from) + i * 864e5).toISOString().slice(0, 10), t = tab({}, { now: day + "T12:00:00" }); t.q("#dy").click();
+      for (let n = 0; !t.q(".fin"); n++) {
+        t.rest(); if (n > 300) throw new Error("stuck"); if (t.q(".fin")) break;
+        if (t.q("#re")) t.q("#re").click(); else if (t.q(".rt")) { const o = t.all(".op"); o[hard && o[1] ? 1 : 0].click(); }
+        else if (t.q("#ks")) { if (!hard) t.q("#ks").click(); else { t.all(".cd")[0].click(); t.all("#me button").find(b => b.dataset.i === "0").click(); } }
+        else if (t.q(".sb")) t.all("#me button:enabled").sort((a, b) => a.dataset.i - b.dataset.i)[0].click(); else t.all(".cd")[0].click();
+      }
+      const p = { star: cs => cs[0], route: os => hard && os[1] ? os[1] : os[0], call: cs => cs[0], poor: () => false, swap: (five, c) => hard ? [c, ...five.slice(1)] : five };
+      out.push([day, hard, t.wins(), P.run(p, { day, v: P.R.version(V, day) }).k]);
+    }
+    return out;
+  },
+  // smaller things that a reviewer found (2026-12-25)
+  odds_and_ends() {
+    const out = {}, store = {}, clock = { now: NOON };
+    let t = tab(store, clock, { noCopy: 1 }); t.play({ bad: 1 }); t.q("#cp").click(); out.refused = [t.q("#cp").textContent, t.events.map(e => e[0])];
+    const a = tab(store, clock), b = tab(store, clock); a.q("#md").click(); out.expert = a.all(".cd .nu").map(e => e.textContent).concat(a.all(".cd .vh").map(e => e.textContent)); b.all(".cd")[0].click(); b.rest(); out.hard = record(store).hard;
+    const c = tab({}, clock, { blocked: 1 }); c.q("#md").click(); out.blockedExpert = c.all(".cd .nu").every(e => e.textContent === "?");
+    clock.now = "2026-12-26T12:00:00"; t = tab(store, clock); t.q("#dy").click(); t.play(); const saved = JSON.stringify(record(store).day);
+    clock.now = NOON; t = tab(store, clock); out.oldButton = t.q("#dy").textContent; t.q("#dy").click(); t.play(); out.oldEnd = t.q(".res").textContent; out.untouched = saved === JSON.stringify(record(store).day);
+    const s = {}, late = { now: "2026-12-25T23:50:00" }; t = tab(s, late); t.q("#dy").click(); t.play({ stop: x => x === "route" }); late.now = "2026-12-26T00:05:00"; t.play(); out.midnight = [t.q("#dy") && t.q("#dy").textContent, record(s).day.last];
+    for (let i = 1; i < 30; i++) { // a date on which the second run ends differently from the first
+      const x = {}, one = { now: "2027-01-" + String(i).padStart(2, "0") + "T12:00:00" }; t = tab(x, one); t.q("#dy").click(); t.play(); const first = t.wins();
+      t.q("#ag").click(); t.play({ bad: 1 }); if (t.wins() === first) continue;
+      const label = t.q("#cp").textContent; t.q("#cp").click(); out.second = [first, t.copied[0].split("🟧").length - 1, label]; break;
+    }
     return out;
   }
 };

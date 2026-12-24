@@ -175,15 +175,46 @@ def test_what_a_loss_offers(play):
     """Rounds 1 to 3: one free replay each, then the one rematch of the run. Every loss says what the chance was."""
     seen = set()
     for losses, ended in play("en", "losses"):
-        free, rematch = [k for k, b, _ in losses if b == "Free replay"], [k for k, b, _ in losses if b == "Rematch"]
+        free, rematch = [k for k, b, *_ in losses if b == "Free replay"], [k for k, b, *_ in losses if b == "Rematch"]
         assert len(set(free)) == len(free) and all(k <= 3 for k in free) and len(rematch) <= 1
         assert ended > 10 or rematch                                    # nobody is out before both were offered
         if ended <= 3:
             assert ended in free
-        for _, _, text in losses:
-            assert re.search(r"win chance was (only )?\d+%", text), text
+        for _, _, text, shown in losses:                                # the chance is the one on the card that was picked
+            assert re.search(rf"win chance was (only )?{shown}", text), (shown, text)
         seen |= set(free)
     assert seen == {1, 2, 3}
+
+
+@needs_node
+def test_with_animations_and_skipping(play):
+    """The other tests play with reduced motion. Watching or skipping a game never changes how it ends."""
+    (watched, _), (skipped, times), (calm, _) = play("zh", "moving")
+    assert watched == skipped == calm and times >= calm
+
+
+@needs_node
+def test_quick_taps(play):
+    assert play("en", "taps") == {"players": 1, "album": True, "again": 0, "end": True}
+
+
+@needs_node
+def test_the_page_plays_like_the_simulated_players(play):
+    """The difficulty numbers and the daily table come from scripts/streak_run/players.js; its rules must be the page's."""
+    rows = play("zh", "model", "2026-12-25", "40") + play("en", "model", "2028-06-01", "20")
+    assert len(rows) == 120 and [r for r in rows if r[2] != r[3]] == [] and len({r[2] for r in rows}) > 5
+
+
+@needs_node
+def test_odds_and_ends(play):
+    r = play("en", "odds_and_ends")
+    assert r["refused"] == ["Could not copy", ["run_start", "run_end"]]     # nothing was copied, so nothing is counted
+    assert r["expert"] == ["?"] * 3 and r["blockedExpert"]                  # no ratings, not even for screen readers
+    assert r["hard"] == 1                                                   # another tab does not switch expert mode off
+    assert "does not count" in r["oldButton"] and "does not count" in r["oldEnd"] and r["untouched"]
+    assert r["midnight"] == ["Play today's challenge (Dec 26)Same cards and opponents for everyone. Not played yet today", "2026-12-25"]
+    first, copied, label = r["second"]
+    assert copied == first and f"Your first try: {first}" in label
 
 
 CHECKS = r"""
@@ -211,13 +242,13 @@ def test_the_daily_table_belongs_to_these_rules():
     r = node("-e", """const t=require("./scripts/streak_run/daily_table.js"),V=JSON.parse(require("fs").readFileSync(t.FILE));
         console.log(JSON.stringify({made:V.made,now:t.fingerprint(V),n:V.use.length,days:t.DAYS,from:V.from,last:t.date(t.DAYS-1)}))""")
     assert r["made"] == r["now"], "the daily challenges changed: run node scripts/streak_run/daily_table.js"
-    assert r["n"] == r["days"] and r["from"] == "2026-12-25" and r["last"] == "2028-12-31"
+    assert r["n"] == 2 * r["days"] and r["from"] == "2026-12-25" and r["last"] == "2028-12-31"
 
 
 @needs_node
 def test_every_daily_puzzle_is_sound():
     r = node("-e", CHECKS + """const seen={},bad=[];
-        for(let i=0;i<V.use.length;i++){const day=new Date(Date.parse(V.from)+i*864e5).toISOString().slice(0,10),p=RUN.daily(D.C,D.O,day,RUN.version(V,day)),id=c=>c.n+c.t+c.d;
+        for(let i=0;i<V.use.length/2;i++){const day=new Date(Date.parse(V.from)+i*864e5).toISOString().slice(0,10),p=RUN.daily(D.C,D.O,day,RUN.version(V,day)),id=c=>c.n+c.t+c.d;
         const key=JSON.stringify([p.draft.map(o=>o.map(id)),p.ladder.map(l=>l.map(o=>o.s+o.t))]);
         if(seen[key])bad.push(day+" repeats "+seen[key]);seen[key]=day;
         const had={},offer=list=>{list.forEach(o=>{if(o.length!==3||new Set(o.map(c=>c.n)).size!==3||o.some(c=>had[c.n]))bad.push(day+" offers somebody twice")});list.flat().forEach(c=>had[c.n]=1)};
@@ -237,7 +268,7 @@ def test_merging_two_records():
     ab, ba, same, alone, *rest = r
     newer = {"last": "2027-01-02", "first": 4, "best": 4, "days": 2, "row": 2}
     assert ab["day"] == ba["day"] == newer and ab["best"] == ba["best"] == [3, 5]
-    assert set(ab["got"]) == set(ba["got"]) == {"x", "y"} and ab["duo"] == ["d"] and ab["did"] == ["w3"] and ab["hard"] == 1
+    assert set(ab["got"]) == set(ba["got"]) == {"x", "y"} and ab["duo"] == ["d"] and ab["did"] == ["w3"] and [ab["hard"], ba["hard"]] == [0, 1]
     assert same["day"] == {**newer, "best": 6} and alone["day"] == newer
     assert rest == ["2026-12-31", "2028-02-29", False, True, newer, 2, 0]
 

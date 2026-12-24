@@ -102,11 +102,11 @@ var RUN = (function () {
     var h = 2166136261; for (var i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
     return function () { h = h + 0x6D2B79F5 | 0; var t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
-  // Which version of a date's puzzle to use. table: {from: first date, use: one base-36 digit per day}; the versions were chosen by
+  // Which version of a date's puzzle to use. table: {from: first date, use: two base-36 digits per day}; the versions were chosen by
   // simulation so that no day is hopeless or a walk-over. Dates outside the table use version 0, unchecked.
   function version(table, day) {
     var n = Math.round((Date.parse(day) - Date.parse(table.from)) / 864e5);
-    return n >= 0 && n < table.use.length ? parseInt(table.use[n], 36) : 0;
+    return n >= 0 && 2 * n < table.use.length ? parseInt(table.use.substr(2 * n, 2), 36) : 0;
   }
   // Daily challenge: every offer is fixed in advance, whatever was picked before. One position at a time, and nobody is offered twice.
   function daily(cards, all, day, v) {

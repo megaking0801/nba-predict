@@ -37,7 +37,7 @@ def run_page() -> seo.Page:
             + _game("zh", site.SITE_URL + RUN_PATH,
                     f"<h1>{NAME}</h1><p>組一支球星隊，連贏 10 支真實的 NBA 球隊。</p><noscript><p>這個遊戲要開啟 JavaScript 才能玩。</p></noscript>")
             + "<h2>怎麼玩</h2><p>先選一個王牌，再挑四個隊友，每次三選一。牌上的兩個數字是進攻和防守。同一隊、同一個年代的球員會互相加強。</p>"
-            "<p>接著連打 10 關，對手是真實的 NBA 球隊，越後面越強。每關從兩個對手選一個，打贏可以換一個人進來。比分接近時，由你決定誰投最後一球。</p>"
+            "<p>接著連打 10 關，對手是真實的 NBA 球隊，越後面越強。前 9 關從兩個對手選一個，打贏可以換一個人進來；最後一關是頂級強隊，沒得選。比分接近時，由你決定誰投最後一球。</p>"
             "<p>前 3 關輸了，每關可以免費重打一次。另外整趟有一次重賽的機會，都用完再輸就結束。</p>"
             "<p>每日挑戰在你當地的半夜 12 點換題，每個人碰到的牌和對手都一樣。當天的成績看第一次：第一場開打就開始算，之後可以重玩，但不會改掉它。</p>"
             "<p>紀錄和收藏只存在你的瀏覽器，換手機或清除瀏覽資料就會重算。</p>")
@@ -51,7 +51,7 @@ def en_run_page() -> seo.Page:
                   f"<h1>{EN_NAME}</h1><p>Build a team of NBA stars and beat 10 real teams in a row.</p><noscript><p>The game needs JavaScript.</p></noscript>")
             + "<h2>How to play</h2><p>Pick a star, then four teammates, one of three cards each time. The two numbers on a card are offense and defense. "
             "Players from the same team and decade make each other better.</p>"
-            "<p>Then play 10 rounds against real NBA teams, each one tougher. Choose one of two opponents every round; after a win you may swap one player. "
+            "<p>Then play 10 rounds against real NBA teams, each one tougher. In the first 9 rounds you choose one of two opponents, and after a win you may swap one player. Round 10 is a powerhouse you cannot choose. "
             "In a close game you decide who takes the last shot.</p>"
             "<p>Each of the first 3 rounds has one free replay after a loss. You also have one rematch for the whole run. After that, a loss ends it.</p>"
             "<p>The daily challenge changes at midnight your time, with the same cards and opponents for everyone. Your first try is the one that counts: "

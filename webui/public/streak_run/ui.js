@@ -1,7 +1,7 @@
 // Screens of the streak run game. Needs D (data.json), V (daily.json), RUN, GOALS and L (text_zh.js or text_en.js).
 (function () {
   var app = document.getElementById("app"), calm = matchMedia("(prefers-reduced-motion:reduce)").matches, rnd = Math.random, KEY = "streak-run", S;
-  var five, lad, k, foe, tries, again, busy, timer, spent, fresh, found, used, banner, prior;
+  var five, lad, k, foe, tries, again, busy, timer, spent, fresh, found, used, banner, prior, ready;
   // day: date of the daily challenge or ""; own: this is the day's first run; blind: numbers hidden in this run; run: counters
   // for the tasks; tickets: redraws left; worn: jerseys used in this run
   var day, version, plan, own, begun, blind, run, pool, tickets, worn, news;
@@ -10,8 +10,14 @@
   var GROUPS = []; D.F.forEach(function (f) { if (!GROUPS.some(function (g) { return g[0] === f[0]; })) GROUPS.push(f); });
 
   // the record is read again before every write, so two open tabs do not undo each other
-  function load() { var x = null; try { x = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} return GOALS.clean(x); }
-  function save() { S = GOALS.merge(load(), S); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function load() {
+    var x = null; try { x = localStorage.getItem(KEY); } catch (e) {}
+    if (x === null && S) return S; // storing is not possible here: this page's own memory is all there is
+    try { x = JSON.parse(x); } catch (e) { x = null; }
+    return GOALS.clean(x);
+  }
+  // hard: only given when the player switches expert mode; otherwise the stored setting stays, whichever tab saves
+  function save(hard) { S = GOALS.merge(load(), S); if (hard !== undefined) S.hard = hard; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   function add(list, x) { if (list.indexOf(x) >= 0) return false; list.push(x); return true; }
   function hit(name, wins) { if (window.gtag) { var p = { mode: day ? "daily" : blind ? "expert" : "normal" }; if (wins !== undefined) p.wins = wins; gtag("event", name, p); } }
   S = load();
@@ -27,7 +33,8 @@
   var jerseys = function () { return L.jerseys(have(), D.C.length); }, groups = function () { return L.groups(S.duo.length, GROUPS.length); };
   var wait = function (f, ms) { timer = setTimeout(f, calm ? Math.min(ms, 300) : ms); };
   // a new screen: go to its top and let screen readers start at its headline
-  function up() { scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" }); var h = q("#st h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+  function focus() { var h = q("#st h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+  function up() { scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" }); focus(); }
   function tell(s) { q("#rd").textContent = s; }
   var TEAMS = {}; D.C.forEach(function (c) { (TEAMS[c.t] = TEAMS[c.t] || []).push(c); });
   var owned = function (t) { return TEAMS[t].filter(has).length; }, plus = function (t) { return GOALS.bonus(owned(t), TEAMS[t].length); };
@@ -85,7 +92,7 @@
   }
   function dailyButton(text) {
     var now = GOALS.today(), row = GOALS.row(S.day, now);
-    return '<button class="bt2 dy" id="dy">' + text(L.date(now)) + "<small>" + (S.day.last === now ? L.dailyOld(S.day.first, S.day.best) : L.dailyNew) + (row > 1 ? L.row(row) : "") + "</small></button>";
+    return '<button class="bt2 dy" id="dy">' + text(L.date(now)) + "<small>" + (S.day.last === now ? L.dailyOld(S.day.first, S.day.best) : S.day.last > now ? L.dailyPast : L.dailyNew) + (row > 1 ? L.row(row) : "") + "</small></button>";
   }
   function onDaily() { q("#dy").onclick = function () { start(GOALS.today()); }; }
   // the offer of this moment: fixed in the daily challenge, random otherwise
@@ -94,7 +101,7 @@
     return RUN.offer(without ? pool.filter(function (c) { return without.indexOf(c) < 0; }) : pool, five, five.length < 5 ? (five.length ? "mix" : "ace") : big ? "big" : "mix", rnd);
   }
   function redraw() { return tickets && !day ? '<button class="bt2" id="rr">' + L.redraw(tickets) + "</button>" : ""; }
-  function onRedraw(f) { var b = q("#rr"); if (b) b.onclick = function () { if (busy) return; tickets--; f(shown); }; }
+  function onRedraw(f) { var b = q("#rr"); if (b) b.onclick = function () { if (busy) return; tickets--; f(shown); focus(); }; }
 
   var lost = function (list) { return RUN.seat(list).miss.filter(Boolean).length; };
   // opt.tap(i): players are clickable; opt.swap: the new card, only to warn when nobody would be left for a position; opt.call: only players who have not stepped up yet
@@ -103,11 +110,11 @@
     var t = five.length ? RUN.team(five) : null, s = RUN.seat(five), show = !blind || five.length === 5;
     var h = '<div class="cap"><span>' + (opt.cap || L.yours) + (t && show ? ' <strong class="nw">' + L.ratings(Math.round(t.o), Math.round(t.e)) + "</strong>" : "") + "</span>" + (t && t.bonus ? "<b>" + L.bonus(t.bonus) + "</b>" : "<span>" + L.hint + "</span>") + "</div><ol>";
     RUN.SLOTS.forEach(function (p, j) {
-      var i = s.at[j], c = five[i], dead = c && spent[c.n], sub = "";
-      if (c && opt.swap) sub = lost(five.map(function (x, m) { return m === i ? opt.swap : x; })) > lost(five) ? '<small class="bad">' + L.willMiss + "</small>" : "";
-      else if (c && dead) sub = "<small>" + L.spent + "</small>";
-      else if (c && s.miss[i]) sub = '<small class="bad">' + L.misses + "</small>";
-      h += '<li class="' + (c && c === fresh ? "in" : "") + (opt.call && dead ? " off" : "") + '"><div class="sl' + (c ? "" : " op0") + '"><b>' + p + "</b>" + L.pos[p] + "</div>" + (c ? '<button data-i="' + i + '"' + (opt.tap && !(opt.call && dead) ? "" : " disabled") + ' aria-label="' + esc(c.n) + ", " + L.pos[p] + (show ? L.spoken(c.o, c.e) : "") + '">' + jersey(c) + "<span>" + esc(short(c)) + "</span><i>" + L.mini(c.t) + "<br>" + L.era(c.d) + "</i>" + sub + "</button>" : '<div class="em">' + L.empty + "</div>") + "</li>";
+      var i = s.at[j], c = five[i], dead = c && spent[c.n], bad = "", sub;
+      if (c && opt.swap) bad = lost(five.map(function (x, m) { return m === i ? opt.swap : x; })) > lost(five) ? L.willMiss : "";
+      else if (c && !dead && s.miss[i]) bad = L.misses;
+      sub = bad ? '<small class="bad">' + bad + "</small>" : dead && !opt.swap ? "<small>" + L.spent + "</small>" : "";
+      h += '<li class="' + (c && c === fresh ? "in" : "") + (opt.call && dead ? " off" : "") + '"><div class="sl' + (c ? "" : " op0") + '"><b>' + p + "</b>" + L.pos[p] + "</div>" + (c ? '<button data-i="' + i + '"' + (opt.tap && !(opt.call && dead) ? "" : " disabled") + ' aria-label="' + esc(c.n) + ", " + L.pos[p] + (show ? L.spoken(c.o, c.e) : "") + (sub ? L.comma + sub.replace(/<[^>]+>/g, "") : "") + '">' + jersey(c) + "<span>" + esc(short(c)) + "</span><i>" + L.mini(c.t) + "<br>" + L.era(c.d) + "</i>" + sub + "</button>" : '<div class="em">' + L.empty + "</div>") + "</li>";
     });
     fresh = null;
     var me = q("#me"); me.className = "me" + (opt.tap ? " sw" : ""); me.innerHTML = h + "</ol>";
@@ -119,7 +126,7 @@
     var n = five.length, at = n < 5 && n ? RUN.seat(five).at : null, on = function (p) { return day ? n < 5 && p === RUN.SLOTS[n] : at && at[RUN.SLOTS.indexOf(p)] < 0; };
     return '<div class="cs">' + cs.map(function (c, i) {
       var gold = RUN.legend(c), t = blind ? "" : (c.h[1] ? "<i>" + L.mvp + times(c.h[1]) + "</i>" : "") + (c.h[3] ? '<i class="d">' + L.dpoy + times(c.h[3]) + "</i>" : "");
-      return '<button class="cd' + (gold ? " gold" : "") + '" data-i="' + i + '"><span class="tm"><b>' + L.team(c.t) + "</b>" + L.era(c.d) + "</span>" + jersey(c, blind ? "?" : "") + "<b" + (/[^ -]{13}/.test(c.n) ? ' class="ln"' : "") + ">" + esc(c.n) + "</b>" + (blind ? "" : '<span class="vh">' + L.spoken(c.o, c.e) + "</span>") +
+      return '<button class="cd' + (gold ? " gold" : "") + '" data-i="' + i + '"><span class="tm"><b>' + L.team(c.t) + "</b>" + L.era(c.d) + "</span>" + jersey(c, blind ? "?" : "") + "<b" + (/[^ -]{10}/.test(c.n) ? ' class="ln"' : "") + ">" + esc(c.n) + "</b>" + (blind ? "" : '<span class="vh">' + L.spoken(c.o, c.e) + "</span>") +
         '<span class="ps">' + c.q.map(function (p) { return "<u" + (on(p) ? ' class="on"' : "") + ">" + L.chip(p) + "</u>"; }).join("") + '</span><span class="tg">' + (c.b ? '<i class="up">' + L.set(c.b) + "</i>" : "") + (gold ? '<i class="g">' + L.legend + "</i>" : "") + t + "</span></button>";
     }).join("") + "</div>";
   }
@@ -148,7 +155,7 @@
         '<div class="hv"><button class="bt2" id="md">' + (S.hard ? L.expertOn : L.expertOff) + "<small>" + (S.hard ? L.expertTap : L.expertWhy) + '</small></button><button class="bt2" id="al">' + L.album + "<small>" + jerseys() + "<br>" + groups() + "</small></button></div>");
     banner = ""; lineup(); onRedraw(draft);
     if (!n && day) q("#bk").onclick = function () { start(); };
-    if (!n && !day) { onDaily(); q("#al").onclick = album; q("#md").onclick = function () { S.hard = S.hard ? 0 : 1; save(); start(); }; }
+    if (!n && !day) { onDaily(); q("#al").onclick = album; q("#md").onclick = function () { save(S.hard ? 0 : 1); start(); }; }
     choose(cs, function (c) {
       if (busy) return; busy = 1;
       wait(function () { busy = 0; if (!n) hit("run_start"); var old = five.slice(); five.push(c); worn[key(c)] = c; fresh = c; meet(old); check(); five.length === 5 ? route() : (draft(), up()); }, blind ? 0 : 260);
@@ -239,26 +246,26 @@
     S = GOALS.merge(load(), S); if (!day) S.best[i] = Math.max(S.best[i], k);
     Object.keys(worn).forEach(function (x) { lv[worn[x].t] = plus(worn[x].t); });
     fresh1 = Object.keys(worn).filter(function (x) { return add(S.got, x); });
+    shown = fresh1.map(function (x) { return worn[x]; }); // two Malones in the list: both with their full names
     Object.keys(lv).forEach(function (t) { var n = plus(t); if (n > lv[t]) more.push(L.setBonus(t, n)); });
     check(); news = []; ladder(k, -1); head(); hit("run_end", k);
     row = GOALS.row(S.day, day);
+    var counted = day && S.day.last === day ? S.day.first : k; // the daily result that counts is the first one of the day, whichever run is on the screen
     line = g.win ? L.beatAll(L.foe(foe), foe.w, foe.l) : L.lostTo(k + 1, L.foe(foe), score(g), 10 - k);
-    result = day && own ? L.todayIs(k, row) : top ? (day ? L.newToday : L.newBest) : prior ? (day ? L.wasToday : L.wasBest)(prior) : L.tryAgain;
-    var item = function (html, hi) { return "<li" + (hi ? ' class="hi"' : "") + ">" + html + "</li>"; }, called = function (g) { return L.combo[g]; };
+    result = day && S.day.last !== day ? L.dailyPast + L.full : day && own ? L.todayIs(k, row) : top ? (day ? L.newToday : L.newBest) : prior ? (day ? L.wasToday : L.wasBest)(prior) : L.tryAgain;
+    var next = !day || day !== GOALS.today(), item = function (html, hi) { return "<li" + (hi ? ' class="hi"' : "") + ">" + html + "</li>"; }, called = function (g) { return L.combo[g]; };
     q("#st").innerHTML = "<h2>" + (g.win ? L.clear : L.ended) + '</h2><p class="fin">' + k + "<small>" + L.inRow + "</small></p><p>" + line + "</p>" + (g.win ? "" : "<p>" + why() + "</p>") + '<p class="say res">' + result + '</p><ul class="gt">' +
       item(fresh1.length ? L.newJerseys(fresh1.length) + fresh1.slice(0, 8).map(function (x) { return esc(short(worn[x])); }).join(L.list) + (fresh1.length > 8 ? "…" : "") : L.noJerseys) + more.map(function (x) { return item(x, 1); }).join("") +
       (run.fin.length ? item(L.tasksDone(run.fin.length) + run.fin.join(L.list), 1) : "") + (run.gift ? item(run.gift, 1) : "") +
       item(found.length ? L.newGroups + found.map(called).join(L.list) : used.length ? L.usedGroups + used.map(called).join(L.list) : L.noGroups) + '</ul><button class="bt1" id="ag">' + (day ? L.sameDaily : L.restart) + "</button>" +
-      (day ? '<button class="bt2" id="bk">' + L.normal + "</button>" : dailyButton(L.playDaily)) + tasks() + '<div class="hv"><button class="bt2" id="al">' + L.album + "<small>" + jerseys() + "<br>" + groups() + '</small></button><button class="bt2" id="cp">' + L.copy + "</button></div>";
+      (next ? dailyButton(L.playDaily) : "") + (day ? '<button class="bt2" id="bk">' + L.normal + "</button>" : "") + tasks() + '<div class="hv"><button class="bt2" id="al">' + L.album + "<small>" + jerseys() + "<br>" + groups() + '</small></button><button class="bt2" id="cp">' + L.copy + (counted !== k ? "<small>" + L.copyFirst(counted) + "</small>" : "") + "</button></div>";
     lineup(); up();
-    q("#ag").onclick = function () { start(day); }; if (day) q("#bk").onclick = function () { start(); }; else onDaily(); q("#al").onclick = album;
+    q("#ag").onclick = function () { start(day); }; if (day) q("#bk").onclick = function () { start(); }; if (next) onDaily(); q("#al").onclick = album;
     q("#cp").onclick = function () {
-      // the daily result that counts is the first one of the day, whichever run is on the screen
-      var n = day && S.day.last === day ? S.day.first : k, say = function (t) { q("#cp").textContent = t; };
+      var n = counted, say = function (t) { q("#cp").textContent = t; };
       var s = (day ? L.shareDaily(L.date(day), n, row) : L.shareRun(k, blind)) + "\n" + "🟧".repeat(n) + "⬛".repeat(10 - n) + (day ? "" : "\n" + five.map(short).join(L.plus) + "\n" + (g.win ? L.shareWon(L.foe(foe)) : L.shareLost(L.foe(foe), L.score(g.us, g.them)))) + "\n" + L.url;
-      hit("run_share", n);
       if (!navigator.clipboard) return say(L.noCopy);
-      navigator.clipboard.writeText(s).then(function () { say(L.copied); }, function () { say(L.copyFailed); });
+      navigator.clipboard.writeText(s).then(function () { hit("run_share", n); say(L.copied); }, function () { say(L.copyFailed); });
     };
   }
   function album() {
@@ -277,7 +284,7 @@
     pool = D.C.map(function (c) { var b = plus(c.t), x = {}, i; if (!b) return c; for (i in c) x[i] = c[i]; x.o = Math.min(99, c.o + b); x.e = Math.min(99, c.e + b); x.b = b; return x; });
     five = []; k = 0; again = 1; tries = 0; begun = 0; own = false; busy = 0; spent = {}; found = []; used = []; fresh = null; banner = ""; news = []; worn = {}; run = GOALS.begin(); run.fin = []; tickets = GOALS.rerolls(S.did.length);
     prior = day ? (S.day.last === day ? S.day.best : 0) : S.best[+blind];
-    lad = plan ? plan.ladder : RUN.ladder(D.O, rnd); frame(); draft(); scrollTo(0, 0);
+    lad = plan ? plan.ladder : RUN.ladder(D.O, rnd); frame(); draft(); scrollTo(0, 0); if (ready) focus(); ready = 1; // not when the page has just been opened
   }
   start();
 })();
