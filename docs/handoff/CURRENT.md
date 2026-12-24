@@ -17,7 +17,7 @@
 python scripts/preview_public_site.py --mode season    # 約半分鐘
 python -m http.server 8792 --bind 127.0.0.1 --directory data_local/site-public-preview/season
 ```
-- 中文 http://127.0.0.1:8792/run/ ，英文 http://127.0.0.1:8792/en/ten-in-a-row/ 。
+- 中文 http://127.0.0.1:8792/run/?stats=off ，英文 http://127.0.0.1:8792/en/ten-in-a-row/?stats=off 。預覽也帶著正式的統計碼，`?stats=off` 讓本機試玩不算進流量。
 - 首頁與猜球隊用的是假資料（停在 2026-11-24），所以首頁沒有比賽、猜球隊顯示「還沒準備好」是正常的。
 - `127.0.0.1` 留給使用者玩；Claude 測試一律用 `localhost`，兩邊的紀錄分開存。
 
