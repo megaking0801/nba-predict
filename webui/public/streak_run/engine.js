@@ -1,7 +1,9 @@
-// Rules of the "win streak run" prototype. No DOM in here, so node can simulate it (run_sim.js).
+// Rules of the streak run game. No DOM in here, so Node can simulate it (scripts/streak_run/sim.js) and test it.
+// Changing anything that moves a daily challenge means a new daily table: scripts/streak_run/daily_table.js.
 var RUN = (function () {
   var LEVELS = [17, 24, 31, 38, 45, 51, 57, 61, 64, 65]; // wins (of 82) around which the two opponents of a round are drawn
   var TOP = 12;
+  var FREE = 3;                                         // a loss in each of the first FREE rounds may be replayed once at no cost
   var SLOTS = ["PG", "SG", "SF", "PF", "C"], OFF = 10;   // a player out of position loses OFF at both ends
   var PAIR = 3, COMBO = 6, CAP = 16;                     // same team and decade: PAIR per pair; a famous group: COMBO on top; CAP at most
   var K = { SPREAD: 13, BASE: 57, SLOPE: 61, TILT: 6, GAP: 4 }, groups = [];
@@ -14,7 +16,7 @@ var RUN = (function () {
   }
   function init(famous) { groups = famous; }
   function paired(a, b) { return a !== b && a.t === b.t && a.d === b.d; }
-  // names of the famous groups that are complete in this lineup
+  // ids of the famous groups that are complete in this lineup
   function combos(five) {
     return groups.filter(function (g) { return g[1].every(function (n) { return five.some(function (c) { return c.n === n && c.t === g[2] && c.d === g[3]; }); }); }).map(function (g) { return g[0]; });
   }
@@ -100,14 +102,23 @@ var RUN = (function () {
     var h = 2166136261; for (var i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
     return function () { h = h + 0x6D2B79F5 | 0; var t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
+  // Which version of a date's puzzle to use. table: {from: first date, use: one base-36 digit per day}; the versions were chosen by
+  // simulation so that no day is hopeless or a walk-over. Dates outside the table use version 0, unchecked.
+  function version(table, day) {
+    var n = Math.round((Date.parse(day) - Date.parse(table.from)) / 864e5);
+    return n >= 0 && n < table.use.length ? parseInt(table.use[n], 36) : 0;
+  }
   // Daily challenge: every offer is fixed in advance, whatever was picked before. One position at a time, and nobody is offered twice.
-  function daily(cards, all, day) {
-    var r = seeded(day), seen = [], draft, after = [];
+  function daily(cards, all, day, v) {
+    var r = seeded(day + (v ? "#" + v : "")), seen = [], draft, after = [];
     function deal(kind, slot) { return offer(cards, seen, kind, r, slot); }
     draft = SLOTS.map(function (s) { var o = deal("mix", s); seen = seen.concat(o); return o; });
     for (var i = 1; i < LEVELS.length; i++) { var a = deal("mix", 0), b = deal("big", 0); seen = seen.concat(a, b); after.push([a, b]); }
     return { draft: draft, after: after, ladder: ladder(all, r) };
   }
+
+  // luck of one daily game: the same for everybody who meets this opponent in this round; n counts the replays of the round
+  function dice(day, v, k, o, n) { return seeded([day, v, k, o.s, o.t, n].join("|")); }
 
   // one game. A close one stops at the last possession: g.call is "shot" (down 1) or "stop" (up 1) until settle()
   function play(five, o, r, canCall) {
@@ -137,6 +148,6 @@ var RUN = (function () {
     g.a[g.a.length - 1] = g.us; g.b[g.b.length - 1] = g.them;
     return ok;
   }
-  return { K: K, LEVELS: LEVELS, SLOTS: SLOTS, OFF: OFF, init: init, paired: paired, pairs: pairs, combos: combos, seat: seat, team: team, odds: odds, edge: edge, ladder: ladder, legend: legend, offer: offer, seeded: seeded, daily: daily, play: play, clutch: clutch, settle: settle };
+  return { K: K, FREE: FREE, LEVELS: LEVELS, SLOTS: SLOTS, OFF: OFF, init: init, paired: paired, pairs: pairs, combos: combos, seat: seat, team: team, odds: odds, edge: edge, ladder: ladder, legend: legend, offer: offer, seeded: seeded, version: version, daily: daily, dice: dice, play: play, clutch: clutch, settle: settle };
 })();
 if (typeof module !== "undefined") module.exports = RUN;

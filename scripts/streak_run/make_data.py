@@ -1,14 +1,18 @@
-# Throwaway playable concept: draft five stars, then beat real team seasons one by one until you lose. Not part of the site.
-# scripts/run.sh scripts.game_prototypes.make_run  -> data_local/game_prototypes/run-g.html and phone-run.html (390 px frame)
-# Needs no DB and no network while data/game_run/run-data.json.gz exists; delete that file to recompute cards and opponents.
-# Stars: All-NBA, All-Defensive, MVP, Finals MVP and DPOY lists and career tables on Wikipedia (CC BY-SA 4.0). Opponents: bdl_games, read-only.
-import collections, datetime as dt, gzip, json, math, re, statistics as st, urllib.parse, urllib.request
+"""Player cards and opponents of the streak run game (/run/ and /en/ten-in-a-row/).
+
+    scripts/run.sh scripts.streak_run.make_data     -> webui/public/streak_run/data.json
+
+Needs no DB and no network while data/game_run/run-data.json.gz (private data repo) exists; delete that file to recompute
+cards and opponents. Stars: All-NBA, All-Defensive, MVP, Finals MVP and DPOY lists and career tables on Wikipedia
+(CC BY-SA 4.0). Opponents: bdl_games, read-only. After a change to data.json run scripts/streak_run/daily_table.js.
+"""
+import collections, datetime as dt, gzip, json, math, re, statistics as st, unicodedata, urllib.parse, urllib.request
 from pathlib import Path
 
-from scripts.game_prototypes import run_stats
+from scripts.streak_run import run_stats
 
 HERE = Path(__file__).parent
-OUT = Path("data_local/game_prototypes")
+OUT = Path("webui/public/streak_run/data.json")
 CACHE = Path("data/game_run/run-data.json.gz")
 SINCE = 1979  # keep a card when its last selection is 1979-80 or later (stars people still know)
 
@@ -43,7 +47,7 @@ def nick(team):
 
 def wikitext(page):
     q = urllib.parse.urlencode({"action": "parse", "page": page, "prop": "wikitext", "format": "json", "formatversion": 2, "redirects": 1})
-    req = urllib.request.Request("https://en.wikipedia.org/w/api.php?" + q, headers={"User-Agent": "nba-game-prototype/0.1"})
+    req = urllib.request.Request("https://en.wikipedia.org/w/api.php?" + q, headers={"User-Agent": "nba-streak-run/0.1"})
     text = json.load(urllib.request.urlopen(req, timeout=30))["parse"]["wikitext"]
     text = re.sub(r"<ref[^>/]*/>|<ref[^>]*>.*?</ref>", "", text, flags=re.S)  # footnotes link to newspapers, national teams...
     return strip_templates(text, ("efn", "#tag:ref", "refn", "cite"))
@@ -197,20 +201,21 @@ def names():
     return {r[0]: (r[1].split("/"), r[2] if len(r) > 2 else r[0]) for r in rows}
 
 
-# famous groups; they add more than an ordinary pair from the same team and decade
-FAMOUS = {"OK 連線": "Kobe Bryant+Shaquille O'Neal", "公牛王朝": "Michael Jordan+Scottie Pippen", "公牛三巨頭": "Michael Jordan+Scottie Pippen+Dennis Rodman",
-    "猶他雙煞": "Karl Malone+John Stockton", "馬刺雙塔": "Tim Duncan+David Robinson", "GDP 連線": "Tim Duncan+Tony Parker+Manu Ginóbili",
-    "浪花兄弟": "Stephen Curry+Klay Thompson", "死亡陣容": "Stephen Curry+Klay Thompson+Kevin Durant+Draymond Green", "熱火雙星": "LeBron James+Dwyane Wade",
-    "騎士雙雄": "LeBron James+Kyrie Irving", "詹眉連線": "LeBron James+Anthony Davis", "Showtime": "Magic Johnson+Kareem Abdul-Jabbar",
-    "綠軍三巨頭": "Larry Bird+Kevin McHale+Robert Parish", "雨人與手套": "Gary Payton+Shawn Kemp", "魔術雙星": "Shaquille O'Neal+Penny Hardaway",
-    "七秒快攻": "Steve Nash+Amar'e Stoudemire", "空拋之城": "Chris Paul+Blake Griffin", "壞孩子軍團": "Isiah Thomas+Joe Dumars",
-    "雷霆雙少": "Kevin Durant+Russell Westbrook", "姚麥連線": "Yao Ming+Tracy McGrady", "費城雙雄": "Moses Malone+Julius Erving",
-    "雙探花": "Jayson Tatum+Jaylen Brown", "德州雙塔": "Hakeem Olajuwon+Ralph Sampson", "國王雙槍": "Chris Webber+Peja Stojaković",
-    "黑白雙熊": "Marc Gasol+Zach Randolph", "鐵血活塞": "Chauncey Billups+Ben Wallace+Tayshaun Prince"}
+# famous groups by id (saved in players' browsers: never rename one); their names are in text_zh.js and text_en.js.
+# They add more than an ordinary pair from the same team and decade.
+FAMOUS = {"kobe-shaq": "Kobe Bryant+Shaquille O'Neal", "bulls-2": "Michael Jordan+Scottie Pippen", "bulls-3": "Michael Jordan+Scottie Pippen+Dennis Rodman",
+    "jazz-2": "Karl Malone+John Stockton", "spurs-towers": "Tim Duncan+David Robinson", "spurs-3": "Tim Duncan+Tony Parker+Manu Ginóbili",
+    "splash": "Stephen Curry+Klay Thompson", "death": "Stephen Curry+Klay Thompson+Kevin Durant+Draymond Green", "heat-2": "LeBron James+Dwyane Wade",
+    "cavs-2": "LeBron James+Kyrie Irving", "lebron-ad": "LeBron James+Anthony Davis", "showtime": "Magic Johnson+Kareem Abdul-Jabbar",
+    "celtics-3": "Larry Bird+Kevin McHale+Robert Parish", "sonics-2": "Gary Payton+Shawn Kemp", "magic-2": "Shaquille O'Neal+Penny Hardaway",
+    "seven-seconds": "Steve Nash+Amar'e Stoudemire", "lob-city": "Chris Paul+Blake Griffin", "bad-boys": "Isiah Thomas+Joe Dumars",
+    "okc-2": "Kevin Durant+Russell Westbrook", "yao-tmac": "Yao Ming+Tracy McGrady", "sixers-2": "Moses Malone+Julius Erving",
+    "jays": "Jayson Tatum+Jaylen Brown", "rockets-towers": "Hakeem Olajuwon+Ralph Sampson", "kings-2": "Chris Webber+Peja Stojaković",
+    "grizzlies-2": "Marc Gasol+Zach Randolph", "pistons-3": "Chauncey Billups+Ben Wallace+Tayshaun Prince"}
 
 
 def combos(cards):
-    """famous groups as [nickname, [card names], team, decade], once for every team and decade where all of them have a card"""
+    """famous groups as [id, [card names], team, decade], once for every team and decade where all of them have a card"""
     at, out = collections.defaultdict(set), []
     for c in cards:
         at[c["t"], c["d"]].add(c["n"])
@@ -238,8 +243,12 @@ def readable(jersey, ink):
     return ink if contrast(jersey, ink) >= 4.5 else max(("#ffffff", "#0b0c0f"), key=lambda c: contrast(jersey, c))
 
 
+def plain_letters(name):
+    """the site font has no glyphs for names like Jokić"""
+    return re.sub("[\u0300-\u036f]", "", unicodedata.normalize("NFD", name))
+
+
 def main():
-    OUT.mkdir(parents=True, exist_ok=True)
     if not CACHE.exists():
         cards, sel = stars()
         CACHE.write_bytes(gzip.compress(json.dumps(dict(C=cards, O=opponents(sel)), ensure_ascii=False).encode(), mtime=0))
@@ -248,24 +257,20 @@ def main():
     missing = sorted({c["n"] for c in data["C"]} - set(who))
     if missing:
         raise SystemExit(f"run_names.txt has no line for {missing}")
-    data["F"] = [[k, [who[n][1] for n in v], t, d] for k, v, t, d in combos(data["C"])]
+    data["F"] = [[k, [plain_letters(who[n][1]) for n in v], t, d] for k, v, t, d in combos(data["C"])]
     for c in data["C"]:
-        c["q"], c["n"] = who[c["n"]]
+        c["q"], c["n"] = who[c["n"]][0], plain_letters(who[c["n"]][1])
         c.pop("w"), c.pop("x")
+    for o in data["O"]:
+        o.pop("n"), o.pop("k")
+    # C: n name, t team, d decade, h [selections, MVP, Finals MVP, DPOY], o attack, e defence, g legend, q positions, best first
+    # O: s season, t team, w and l, x tilt to attack, r [rank by points scored, rank by points allowed]
+    # T: team -> [Chinese name, jersey, lettering, trim]; A: current abbreviation -> team
     data["T"] = {k: (v[0], v[1], readable(v[1], v[2]), v[3]) for k, v in TEAMS.items()}
     data["A"] = {v[4]: k for k, v in TEAMS.items() if v[4]}
-    (OUT / "run-game.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")  # for run_sim.js
-    from webui.public.render import CSS
-    read = lambda n: (HERE / n).read_text(encoding="utf-8")
-    blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    (OUT / "run-g.html").write_text(
-        f'<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-        f'<title>連勝闖關 樣品</title><style>{CSS}{read("run.css")}</style><main id="main"><div id="app"></div></main>'
-        f'<script>var D={blob};{read("run_engine.js")};{read("run_goals.js")};{read("run_ui.js")}</script></html>', encoding="utf-8")
-    (OUT / "phone-run.html").write_text(
-        '<!doctype html><meta charset="utf-8"><title>手機版：連勝闖關</title><style>body{margin:0;padding:16px;background:#2a2d33}'
-        'iframe{width:390px;height:740px;border:0}</style><iframe src="run-g.html"></iframe>', encoding="utf-8")
-    print("run-g.html", len(blob) // 1024, "KB data")
+    blob = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    OUT.write_text(blob + "\n", encoding="utf-8", newline="\n")
+    print(OUT, len(blob) // 1024, "KB,", len(data["C"]), "cards,", len(data["O"]), "opponents")
 
 
 if __name__ == "__main__":
