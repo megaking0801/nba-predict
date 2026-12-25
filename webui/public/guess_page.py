@@ -9,6 +9,7 @@ from typing import List, Optional
 
 from webui.public import guess, seo, site
 from webui.public.guess import TEAMS, TRIES, Puzzle
+from webui.public.home_tip import home_tip
 from webui.public.model import View
 from webui.public.render import badge_html, breadcrumb, team_name
 from webui.public.run_page import RUN_PATH
@@ -81,7 +82,7 @@ var run=m.lw>=p.n-1&&m.st>0?m.st:0;
 $("gs-say").textContent=end?"":G.length?"不是"+name(G[G.length-1])+"，還有 "+(N-G.length)+" 次機會。":(run?"你已經連續猜中 "+run+" 天。":"")+"有 "+N+" 次機會。";
 $("gs-pick").hidden=end;
 document.querySelectorAll("#gs-pick button").forEach(function(b){b.disabled=G.indexOf(b.dataset.t)>=0});
-var f=$("gs-fin");f.hidden=!end;if(!end)return;
+var f=$("gs-fin");f.hidden=!end;if(window.homeTip)homeTip(end?$("gs-pick"):null);if(!end)return;
 var ms=(today+1)*864e5-(Date.now()+288e5),mins=Math.max(1,Math.ceil(ms/6e4)),left=(mins>=60?Math.floor(mins/60)+" 小時 ":"")+mins%60+" 分";
 f.innerHTML="<h2>"+(won()?G.length+" 次猜中，是"+esc(A[1])+"！":"答案是"+esc(A[1]))+"</h2><p>"+(won()?"連續猜中 "+m.st+" 天。":"")+"玩過 "+m.pl+" 題，猜中 "+m.w+" 題。下一題 "+left+"後出。</p>"
 +'<button type="button" id="gs-share">複製成績</button><a>看'+esc(A[1])+'的戰績</a><a href="__RUN__">玩連勝闖關</a>';go(f,A);
@@ -132,7 +133,7 @@ def guess_page(v: View) -> Optional[seo.Page]:
             + f"<h2>怎麼玩</h2><p>每天台灣時間半夜 12 點換一題，答案是 30 隊裡的一隊。線索有 {TRIES} 條，從難到簡單，每天的種類不一樣。"
             "作答和連續紀錄只存在你的瀏覽器，換手機或清除瀏覽資料就會重算。</p>"
             "<noscript><p>這個遊戲要開啟 JavaScript 才能玩。</p></noscript></div>"
-            + _script([p for p in [before, now, *ahead] if p is not None]))
+            + home_tip("zh") + _script([p for p in [before, now, *ahead] if p is not None]))
     return seo.Page(GUESS_PATH, f"NBA 猜球隊遊戲：每天一題，5 條線索猜是哪一隊｜{site.SITE_NAME}",
                     "每日 NBA 猜球隊遊戲：從戰績、比分、主場位置、隊名等 5 條線索猜出是哪一隊。每天半夜換題，免費、不用註冊。",
-                    body, lastmod=today, crumbs=crumbs)
+                    body, lastmod=today, crumbs=crumbs, app="猜球隊")

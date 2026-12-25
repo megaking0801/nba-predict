@@ -27,6 +27,7 @@ class Page:
     alternate: Optional[Tuple[str, str]] = None                 # (Chinese path, English path) of the same page
     files: Dict[str, str] = field(default_factory=dict)         # extra files the page loads: path -> text
     image: Optional[str] = None                                 # own sharing image; default: the one of its language
+    app: Optional[str] = None                                   # name under the icon when a phone keeps this page on its home screen
 
     @property
     def url(self) -> str:
@@ -43,6 +44,20 @@ class Page:
         if self.path.endswith(".html"):
             return self.path.lstrip("/")
         return self.path.strip("/") + "/index.html"
+
+
+def manifest_path(page: Page) -> str:
+    return page.path + "app.webmanifest"
+
+
+def manifest(page: Page) -> str:
+    """What a phone needs to keep the page on its home screen. The address says where the visit came from."""
+    return json.dumps({
+        "id": page.path, "name": page.app, "short_name": page.app, "lang": "en" if page.lang == "en" else "zh-Hant-TW",
+        "start_url": page.path + "?utm_source=homescreen&utm_medium=icon", "scope": "/", "display": "standalone",
+        "background_color": "#0A0B0E", "theme_color": "#0A0B0E",
+        "icons": [{"src": f"/static/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png", "purpose": p}
+                  for n in (192, 512) for p in ("any", "maskable")]}, ensure_ascii=False)
 
 
 def jsonld_script(data: dict) -> str:
@@ -144,7 +159,11 @@ def head(page: Page) -> str:
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f"<title>{t}</title>",
         f'<meta name="description" content="{d}">',
+        '<link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">',
+        '<link rel="apple-touch-icon" href="/static/icon-180.png">',
     ]
+    if page.app:
+        parts += [f'<link rel="manifest" href="{esc(manifest_path(page))}">', f'<meta name="apple-mobile-web-app-title" content="{esc(page.app)}">']
     if not page.indexable:
         parts.append('<meta name="robots" content="noindex,follow">')
     if page.has_canonical:

@@ -9,9 +9,10 @@ import datetime as dt
 from pathlib import Path
 
 from webui.public import seo, site
+from webui.public.home_tip import home_tip
 from webui.public.render import breadcrumb
 
-RUN_PATH, EN_RUN_PATH = "/run/", "/en/ten-in-a-row/"
+RUN_PATH, EN_RUN_PATH, SIMILAR_PATH = "/run/", "/en/ten-in-a-row/", "/en/games-like-82-0/"
 NAME, EN_NAME = "連勝闖關", "Ten in a Row"
 UPDATED = dt.date(2026, 12, 25)          # sitemap date; change it with the rules or the cards
 SRC = Path(__file__).resolve().parent / "streak_run"
@@ -27,7 +28,7 @@ def _json(name: str) -> str:
 
 def _game(lang: str, url: str, fallback: str) -> str:
     code = "\n".join([_read(f"text_{lang}.js").replace("__URL__", url), _read("engine.js"), _read("goals.js"), _read("ui.js")])
-    return (f'<style>{_read("run.css")}</style><div id="app">{fallback}</div>'
+    return (f'<style>{_read("run.css")}</style><div id="app">{fallback}</div>{home_tip(lang)}'
             f'<script id="run-js">var D={_json("data.json")},V={_json("daily.json")};\n{code}</script>')
 
 
@@ -43,22 +44,23 @@ def run_page() -> seo.Page:
             "<p>紀錄和收藏只存在你的瀏覽器，換手機或清除瀏覽資料就會重算。</p>")
     return seo.Page(RUN_PATH, f"連勝闖關：選五個 NBA 球星，連贏 10 支真實球隊｜{site.SITE_NAME}",
                     "免費 NBA 小遊戲：從各年代的球星選五個人，連打 10 支真實的 NBA 球隊，看你能贏幾場。每天有一題大家都一樣的每日挑戰，不用註冊。",
-                    body, lastmod=UPDATED, crumbs=crumbs, image="/static/og-run.png")
+                    body, lastmod=UPDATED, crumbs=crumbs, image="/static/og-run.png", app=NAME)
 
 
 def en_run_page() -> seo.Page:
     body = (_game("en", site.SITE_URL + EN_RUN_PATH,
                   f"<h1>{EN_NAME}</h1><p>Build a team of NBA stars and beat 10 real teams in a row.</p><noscript><p>The game needs JavaScript.</p></noscript>")
-            + "<h2>How to play</h2><p>Pick a star, then four teammates, one of three cards each time. The two numbers on a card are offense and defense. "
+            + "<h2>How to play</h2><p>Ten in a Row is an all-time NBA draft game that runs in your browser. Pick a star, then four teammates, one of three cards each time. The two numbers on a card are offense and defense. "
             "Players from the same team and decade make each other better.</p>"
             "<p>Then play 10 rounds against real NBA teams, each one tougher. In the first 9 rounds you choose one of two opponents, and after a win you may swap one player. In round 10 you face a powerhouse, with no choice of opponent. "
             "In a close game you decide who takes the last shot.</p>"
             "<p>Each of the first 3 rounds has one free replay after a loss. You also have one rematch for the whole run. After that, a loss ends it.</p>"
             "<p>The daily challenge changes at midnight your time, with the same cards and opponents for everyone. Your first try is the one that counts: "
             "it starts with the first tip-off. You can play it again, but that does not change the result.</p>"
-            "<p>Your record and collection stay in your browser. Clearing your browsing data deletes them.</p>")
-    return seo.Page(EN_RUN_PATH, f"{EN_NAME}: Pick 5 NBA Stars, Beat 10 Real Teams | {site.EN_NAME}",
-                    "Free NBA browser game: pick five stars from any era and try to beat 10 real NBA teams in a row. "
-                    "New daily challenge every day, the same for everyone. No sign-up.",
+            "<p>Your record and collection stay in your browser. Clearing your browsing data deletes them.</p>"
+            f'<p>Want to try others? See <a href="{SIMILAR_PATH}">games like 82-0</a>.</p>')
+    return seo.Page(EN_RUN_PATH, f"NBA Draft Game: Pick 5 Stars, Beat 10 Real Teams | {EN_NAME}",
+                    "Free all-time NBA draft game: pick five stars from any era, then try to beat 10 real NBA teams in a row. "
+                    "New daily challenge, the same for everyone. No sign-up.",
                     body, lastmod=UPDATED, lang="en", crumbs=[(site.EN_NAME, "/en/"), (EN_NAME, None)],
-                    image="/static/og-run-en.png")
+                    image="/static/og-run-en.png", app=EN_NAME)

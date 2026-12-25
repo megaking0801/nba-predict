@@ -259,7 +259,7 @@
       (run.fin.length ? item(L.tasksDone(run.fin.length) + run.fin.join(L.list), 1) : "") + (run.gift ? item(run.gift, 1) : "") +
       item(found.length ? L.newGroups + found.map(called).join(L.list) : used.length ? L.usedGroups + used.map(called).join(L.list) : L.noGroups) + '</ul><button class="bt1" id="ag">' + (day ? L.sameDaily : L.restart) + "</button>" +
       (next ? dailyButton(L.playDaily) : "") + (day ? '<button class="bt2" id="bk">' + L.normal + "</button>" : "") + tasks() + '<div class="hv"><button class="bt2" id="al">' + L.album + "<small>" + jerseys() + "<br>" + groups() + '</small></button><button class="bt2" id="cp">' + L.copy + (counted !== k ? "<small>" + L.copyFirst(counted) + "</small>" : "") + "</button></div>";
-    lineup(); up();
+    lineup(); up(); if (window.homeTip) homeTip(q(".tk"));
     q("#ag").onclick = function () { start(day); }; if (day) q("#bk").onclick = function () { start(); }; if (next) onDaily(); q("#al").onclick = album;
     q("#cp").onclick = function () {
       var n = counted, say = function (t) { q("#cp").textContent = t; };

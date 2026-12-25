@@ -593,6 +593,11 @@ main .gs-b{padding:10px 20px;border:1px solid var(--line2);border-radius:999px;b
 @media (max-width:600px){.en-o .fi{display:none}.en-o th,.en-o td{padding:0 4px}.en-o thead th{padding:8px 4px}.en-o .nm{gap:6px;font-size:15px}.en-o td{font-size:17px}}
 """
 
+# hint under a finished game on phones (home_tip.py)
+CSS += """
+main .hs-tip{display:grid;gap:8px;justify-items:start;margin:18px 0;padding:16px 18px;border:1px solid var(--line2);border-radius:18px}main .hs-tip p{margin:0}main .hs-tip button{margin:4px 0 0}
+"""
+
 # the ?stats=off / ?stats=on confirmation (seo.ga_snippet)
 CSS += """
 .stats-note{position:fixed;left:16px;right:16px;bottom:16px;z-index:3;max-width:28em;margin:0 auto;padding:12px 18px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;line-height:1.5;text-align:center}

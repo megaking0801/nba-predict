@@ -162,5 +162,5 @@ def test_full_build_with_ga_has_exactly_one_gtag_per_page(tmp_path, monkeypatch)
         assert t.count("google-site-verification") == 1, f
         assert "<script async src=" not in t and "<script src" not in t
         body = t.split("</head>")[1]
-        body = re.sub(r'<script id="(map|run)-js">.*?</script>', "", body, flags=re.S)     # the home map and the streak run game
+        body = re.sub(r'<script id="(map|run|home)-js">.*?</script>', "", body, flags=re.S)     # the home map, the streak run game and its home screen hint
         assert "<script" not in body and "http://" not in body

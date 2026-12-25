@@ -549,7 +549,7 @@ def test_css_and_no_external_resources(tmp_path):
         assert "<script src" not in text and "@import" not in text and "<link rel=\"stylesheet\"" not in text
         body = re.sub(r"<link rel=\"canonical\"[^>]*>|<meta property=\"og:[^>]*>", "", text)
         body = re.sub(r'<script type="application/ld\+json">.*?</script>', "", body, flags=re.S)
-        body = re.sub(r'<script id="run-js">.*?</script>', "", body, flags=re.S)     # the game; test_public_run.py checks its addresses
+        body = re.sub(r'<script id="(?:run|home)-js">.*?</script>', "", body, flags=re.S)     # the game; test_public_run.py checks its addresses
         assert "http://" not in body and "https://" not in body, name
         body = re.sub(r'<script id="map-js">.*?</script>', "", body, flags=re.S)     # the home page's own inline map script
         assert "<script" not in body, name

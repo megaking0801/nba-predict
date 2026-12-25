@@ -166,8 +166,8 @@ def test_page_carries_yesterday_today_and_two_more_days(games):
     ps = _data(p.body)
     assert [x["d"] for x in ps] == [(TPE - dt.date(1970, 1, 1)).days + k for k in (-1, 0, 1, 2)]
     assert [G.TEAMS[(x["a"] - x["n"]) % 30 * 13 % 30] for x in ps] == [G.answer(x["n"]) for x in ps]     # as the script reads it
-    assert p.body.count("data-t=") == 30 and p.body.count("<script") == 1 and "%" not in p.description
-    assert "</script" not in p.body[:p.body.rindex("</script>")]
+    assert p.body.count("data-t=") == 30 and p.body.count("<script") == 2 and "%" not in p.description
+    assert p.body.count("</script") == 2 and p.body.endswith("</script>")          # nothing in the clues closes a script early
 
 
 def test_static_part_shows_one_clue_and_yesterdays_answer_only(games):

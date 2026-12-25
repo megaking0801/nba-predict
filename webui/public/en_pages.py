@@ -9,11 +9,13 @@ from typing import Dict, List, Optional
 from webui.public import en_guess as E, seo, site
 from webui.public.en_guess import CONF, md, nickname
 from webui.public.guess import TEAMS, TRIES, Puzzle
+from webui.public.home_tip import home_tip
 from webui.public.hardest import BIG, Rest, STRONG, has_hardest, signed
 from webui.public.model import View
 from webui.public.outlook import N_SIMS, Outlook
 from webui.public.render import CSS, badge_html
 from webui.public.run_page import EN_NAME as RUN, EN_RUN_PATH, RUN_PATH, en_run_page
+from webui.public.similar_page import similar_page
 from webui.public.standings import data_date
 from webui.public.stats import ET
 from webui.public.team_meta import TEAM_META
@@ -90,7 +92,7 @@ var run=!X.y&&m.lw>=X.n-1&&m.st>0?m.st:0;
 $("gs-say").textContent=end?"":X.g.length?"Not the "+name(X.g[X.g.length-1])+". "+(N-X.g.length)+(N-X.g.length===1?" guess":" guesses")+" left.":(run?"Current streak: "+run+". ":"")+"You have "+N+" guesses.";
 $("gs-pick").hidden=end;$("gs-prac").hidden=end;
 document.querySelectorAll("#gs-pick button").forEach(function(b){b.disabled=X.g.indexOf(b.dataset.t)>=0});
-var f=$("gs-fin");f.hidden=!end;if(!end)return;
+var f=$("gs-fin");f.hidden=!end;if(window.homeTip)homeTip(end?$("gs-pick"):null);if(!end)return;
 var left=1440-clock()[1],wait=(left>=60?Math.floor(left/60)+" h ":"")+left%60+" min";
 f.innerHTML="<h2>"+(won()?"Got it in "+X.g.length+". ":"")+(X.y?"It was the "+X.y+" ":won()?"It's the ":"It was the ")+esc(X.A[1])+".</h2><p>"
 +(X.y?"Practice does not change your streak.":(won()?"Streak: "+m.st+". ":"")+"Played "+m.pl+", solved "+m.w+". Next team in "+wait+".")+"</p>"
@@ -161,11 +163,11 @@ def game_page(v: View) -> Optional[seo.Page]:
             "results, rankings, form, places and names, and the mix changes daily. A new team arrives at midnight US Eastern time. "
             "Your guesses and streak stay in your browser.</p>"
             "<noscript><p>The game needs JavaScript.</p></noscript></div>"
-            + _script([p for p in [before, now, *ahead] if p is not None]))
+            + home_tip("en") + _script([p for p in [before, now, *ahead] if p is not None]))
     return seo.Page(GAME, f"Guess the NBA Team: Daily Game With 5 Clues | {BRAND}",
                     "Free daily NBA game: name the mystery team from five clues built on real results, rankings and streaks. "
                     "New team every day, plus unlimited practice with past seasons.",
-                    body, lastmod=today, lang="en", files={MORE: _practice_json(v)})
+                    body, lastmod=today, lang="en", files={MORE: _practice_json(v)}, app=BRAND)
 
 
 # ---------------------------------------------------------------- schedule strength
@@ -256,7 +258,7 @@ def about_page() -> seo.Page:
             f'A second game, <a href="{EN_RUN_PATH}">{RUN}</a>, sends a team of stars against 10 real NBA teams. '
             "It is part of a Taiwanese site that publishes NBA win probabilities before every game and keeps the results public.</p>"
             f'<p>It is an independent fan project, not affiliated with the NBA or any team. Scores and schedules come from balldontlie. Questions: see the <a href="/contact/">contact page</a> (in Chinese, with an email address).</p>'
-            f'<h2 id="privacy">Privacy</h2><p>No account is needed. Your guesses, streak and game records are saved only in your own browser (localStorage); clearing your browsing data deletes them.</p>{stats}{ads}'
+            f'<h2 id="privacy">Privacy</h2><p>No account is needed. Your guesses, streak, game records and the hints you have closed are saved only in your own browser (localStorage); clearing your browsing data deletes them.</p>{stats}{ads}'
             f"<p>Last updated: {site.PRIVACY_UPDATED}.</p>")
     return seo.Page(ABOUT, f"About and Privacy | {BRAND}", f"What {BRAND} is, where its data comes from, and what it stores about visitors.",
                     body, lang="en", lastmod=dt.date.fromisoformat(site.PRIVACY_UPDATED), crumbs=[(BRAND, GAME), ("About", None)])
@@ -266,7 +268,7 @@ def en_pages(v: View, outlook: Optional[Outlook], rest: List[Rest]) -> List[seo.
     game = game_page(v)
     if game is None:                # every English page leads to the game
         return []
-    return [p for p in [game, en_run_page(), strength_page(v, rest), odds_page(v, outlook), about_page()] if p is not None]
+    return [p for p in [game, en_run_page(), similar_page(), strength_page(v, rest), odds_page(v, outlook), about_page()] if p is not None]
 
 
 def pair_up(pages: List[seo.Page]) -> None:

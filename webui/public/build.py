@@ -26,7 +26,8 @@ from webui.public.stats import et_date, season_label
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STATIC_DIR = Path(__file__).resolve().parent / "static"
-STATIC_FILES = ("fonts/archivo-latin.woff2", "fonts/OFL.txt", "og.png", "og-en.png", "og-run.png", "og-run-en.png")     # emitted to <out>/static/<same path>
+STATIC_FILES = ("fonts/archivo-latin.woff2", "fonts/OFL.txt", "og.png", "og-en.png", "og-run.png", "og-run-en.png",
+                "icon-180.png", "icon-192.png", "icon-512.png")     # emitted to <out>/static/<same path>
 
 
 class BuildError(Exception):
@@ -111,6 +112,8 @@ def write_site(pages: List[seo.Page], out: Path) -> None:
                 render.document(seo.head(p), p.body, p.path, p.updated_at, p.now_utc, has_daily, data_pages))
         for path, text in p.files.items():
             _write(out, path.lstrip("/"), text)
+        if p.app:
+            _write(out, seo.manifest_path(p).lstrip("/"), seo.manifest(p))
         _write(out, p.file, html)
     _write(out, "sitemap.xml", seo.sitemap_xml(pages))
     _write(out, "robots.txt", seo.robots_txt())
