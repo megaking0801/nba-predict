@@ -24,6 +24,7 @@ python -m http.server 8792 --bind 127.0.0.1 --directory data_local/site-public-p
 - 曝光只做一次：使用者自己在 Reddit 的 r/WebGames 貼一次、在 r/nba 週五自我宣傳串留言一次。不貼 PTT。
 - 流量靠網站本身，不拍短片，不用社群媒體導流。英文頁標題改用有人搜尋的說法、寫一頁遊戲比較、讓玩家把遊戲放到手機主畫面，都是使用者同意做的。
 - 除了連勝闖關與上面這幾項，不做其他新功能，也不做新的中文資訊頁、預測模型改良、新的遊戲樣品。
+- 登入系統：使用者 2026-12-26 問過要不要做，Claude 建議現在不做（登入留得住人，但帶不來人，還要保管個資）。達到 02-07 的標準才重新考慮；到時候先做不用帳號的「搬家碼」，把紀錄搬到另一台，真的要賣去廣告時才做登入。
 - 研究站停止開發。`daily_nba.yml` 照跑，第一次亮紅燈就停用、不修：先告訴使用者，停用當下仍要取得同意。
 
 ## 現在線上
@@ -42,7 +43,7 @@ python -m http.server 8792 --bind 127.0.0.1 --directory data_local/site-public-p
 - 連勝闖關中英文版、三個入口（中文首頁、英文首頁、兩個猜球隊的結束畫面）、隱私權頁、分享圖、自動測試。
 
 ### 遊戲上線前必做的九項：全部做完
-行號是 2026-12-25 收工時的。`ui.js`、`engine.js`、`goals.js`、`text_*.js` 都在 `webui/public/streak_run/`；測試都在 `tests/test_public_run.py`。
+行號是 2026-12-26 收工時的。`ui.js`、`engine.js`、`goals.js`、`text_*.js` 都在 `webui/public/streak_run/`；測試都在 `tests/test_public_run.py`。
 
 | # | 做法 | 位置 | 驗證 |
 |---|---|---|---|
@@ -52,7 +53,7 @@ python -m http.server 8792 --bind 127.0.0.1 --directory data_local/site-public-p
 | 4 改掉「三個都是大牌」 | 改成「強的比較多」，難度沒動 | `text_zh.js:32`、`48`；`text_en.js:34`、`50` | 中英文畫面檢查；抽牌規則沒改 |
 | 5 每日按鈕、戰績加網址 | 結束畫面加「玩今天的每日挑戰」；複製文字最後一行是網址 | `ui.js:95`、`261`、`266` | `test_whole_runs_in_every_mode` |
 | 6 統計事件與自動測試 | `run_start`、`run_end`、`run_share`，附模式與連勝數；複製成功才算 | `ui.js:22`、`161`、`251`、`268`；`tests/run_page_player.js` | 25 個測試函式與參數組合；另外故意弄壞十多種地方，影響玩家的都會被抓到 |
-| 7 非官方聲明與出處 | 遊戲下方寫 Wikipedia（CC BY-SA 4.0），頁尾寫非 NBA 官方 | `text_zh.js:12`、`text_en.js:14`；`render.py:853`、`en_pages.py:45` | `test_disclaimer_and_source_stay_on_both_pages` |
+| 7 非官方聲明與出處 | 遊戲下方寫 Wikipedia（CC BY-SA 4.0），頁尾寫非 NBA 官方 | `text_zh.js:12`、`text_en.js:14`；`render.py:858`、`en_pages.py:47` | `test_disclaimer_and_source_stay_on_both_pages` |
 | 8 第 1–3 關免費重打 | 每關一次，不扣整趟的重賽 | `engine.js:6`；`ui.js:218` | `test_what_a_loss_offers`；模擬見下表 |
 | 9 每日題目先篩難度 | 每天有很多版本，選第一個合格的；結果存成一張表，到 2028-12-31 | `scripts/streak_run/daily_table.js:22-38`；`engine.js:107` | `test_the_daily_table_belongs_to_these_rules`、`test_every_daily_puzzle_is_sound`；模擬見下表 |
 
@@ -84,7 +85,7 @@ python -m http.server 8792 --bind 127.0.0.1 --directory data_local/site-public-p
 
 ## 下一步（照順序，每一塊做完都可以停）
 1. **有人回報問題才改**。線上頁面 2026-12-25 已用程式在電腦、390 px、360 px 寬檢查過，中英文各玩完一趟一般與一趟每日，沒有破版，沒有 console 錯誤；真的手機沒測，使用者 2026-12-26 決定不測。
-2. **一次性曝光**：2027-01-08，使用者照 `notes/reddit-post.md` 貼文，貼之前先看當時的版規。目錄站 12-25 已投。貼文後第 3、14、30 天各看一次統計。
+2. **一次性曝光**：2027-01-08，使用者照 `notes/reddit-post.md` 貼文，貼之前先看當時的版規。目錄站 12-25 已投。統計固定在 2027-01-11、01-22、02-07 看，不論有沒有貼文。
 3. **AdSense 核准之後才做**：只在賽程、戰績、球隊、比賽頁底部放一個固定版位，遊戲頁先不放，不做 3 個候選。開啟前先查歐洲訪客的同意視窗規定。`site.ADS_LIVE` 改 True 與更新 `PRIVACY_UPDATED` 放同一個 commit。收到違規通知就立刻關掉。
 4. **到判斷日看數字**，照下面的停損規則決定。
 5. **達標之後才做**：英文網域、自願贊助連結、H5 遊戲廣告、每日挑戰的歷史題目與更多任務。
