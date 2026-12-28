@@ -159,14 +159,16 @@ def game_page(v: View) -> Optional[seo.Page]:
             + '<section id="gs-prac"><h2>Practice</h2><p>Want more than one a day? Play teams from past seasons, as many as you like.</p>'
             '<button type="button" class="gs-b" id="gs-go">Start practice</button></section>'
             f'<div id="gs-last">{last}</div>'
-            "<h2>How to play</h2><p>Each day has one mystery team out of 30, the same for everyone. There are five clues, from hard to easy: "
+            "<h2>How to play</h2><p>Like Wordle, there is one puzzle a day and only a few guesses, but the answer is an NBA team, not a word. "
+            "Each day has one mystery team out of 30, the same for everyone. There are five clues, from hard to easy: "
             "results, rankings, form, places and names, and the mix changes daily. A new team arrives at midnight US Eastern time. "
             "Your guesses and streak stay in your browser.</p>"
+            f'<p class="meta">{BRAND} is not affiliated with Wordle or The New York Times.</p>'
             "<noscript><p>The game needs JavaScript.</p></noscript></div>"
             + home_tip("en") + _script([p for p in [before, now, *ahead] if p is not None]))
-    return seo.Page(GAME, f"Guess the NBA Team: Daily Game With 5 Clues | {BRAND}",
-                    "Free daily NBA game: name the mystery team from five clues built on real results, rankings and streaks. "
-                    "New team every day, plus unlimited practice with past seasons.",
+    return seo.Page(GAME, f"Guess the NBA Team: A Daily Game Like Wordle | {BRAND}",
+                    "Free daily NBA game like Wordle: name the mystery team from five clues built on real results and rankings. "
+                    "New team every day, plus practice with past seasons.",
                     body, lastmod=today, lang="en", files={MORE: _practice_json(v)}, app=BRAND)
 
 

@@ -1,6 +1,6 @@
 # 現況與下一步
 
-更新：2026-12-26。每次收工覆寫這一份；沒做完的等待事項與停損規則要留著，做完才刪。
+更新：2026-12-28。每次收工覆寫這一份；沒做完的等待事項與停損規則要留著，做完才刪。
 完整理由、流量數字與來源在私有資料 repo 的 `data/notes/2026-12-25-plan.md`，不要抄進這個公開 repo。
 
 ## 一句話
@@ -30,6 +30,10 @@ python -m http.server 8792 --bind 127.0.0.1 --directory data_local/site-public-p
 ## 現在線上
 - 中文站與每日猜球隊 `/guess/`；英文版 Five Clues 在 `/en/`，2026-12-24 上線。頁面清單見 `2026-12-18-public-site.md`。
 - 「連勝闖關」：中文 `/run/`，英文 Ten in a Row 在 `/en/ten-in-a-row/`，2026-12-25 上線。
+
+## 2026-12-28 改好、還沒上線
+- **英文猜球隊頁 `/en/`**：搜尋標題改成「Guess the NBA Team: A Daily Game Like Wordle | Five Clues」，搜尋說明與玩法說明各加一句「像 Wordle」，並註明與 Wordle、The New York Times 無關。原因是「nba wordle」的搜尋量和「nba 賽程」差不多，而英文頁原本沒有這個詞。使用者 2026-12-28 選擇改現有頁面，不另外做比較頁。遊戲名稱、玩法、畫面沒變。Wordle 是別人的商標，只用來形容玩法，不放進遊戲名稱。上線要先問使用者。
+- **每週寄 Google Analytics 報表到使用者信箱**：雲端對話連不到使用者的瀏覽器，要在使用者自己的電腦上用 Chrome 設定；設好之後雲端可以從 Gmail 讀。還沒設好。
 
 ## 2026-12-26 上線的三項
 - **英文遊戲頁的標題**：改成「NBA Draft Game: Pick 5 Stars, Beat 10 Real Teams | Ten in a Row」。原因是美國人會搜尋「nba draft game」，沒有人會搜尋「Ten in a Row」。畫面上的大標題沒變。
@@ -95,7 +99,7 @@ python -m http.server 8792 --bind 127.0.0.1 --directory data_local/site-public-p
 ## 等待事項
 | 什麼 | 狀態或期限 |
 |---|---|
-| AdSense | 審核中（2026-12-25）。被拒絕時，請使用者把拒絕原因原文貼給 Claude |
+| AdSense | 審核中（2026-12-28 查信箱，沒有核准或拒絕信；Google 說最久四週，約到 2027-01-22）。被拒絕時，請使用者把拒絕原因原文貼給 Claude |
 | 目錄站投稿 | 12-24 投了三家，12-25 再投 Alldle 與 Sports Mini Games，兩個英文遊戲各一次，等審核。12-24 的紀錄見 `2026-12-24-handoff.md`，全部紀錄與私人連結在 `data/notes/submissions.md` |
 | Google 收錄新頁 | 2026-12-26 在 Search Console 替 `/en/games-like-82-0/` 與 `/en/ten-in-a-row/` 各要求一次建立索引，送出前 Google 還不認識這兩頁。看統計時順便查有沒有收錄 |
 | Bing 通知（IndexNow） | 一直被拒絕，暫緩，不再除錯 |

@@ -95,6 +95,17 @@ def test_english_pages_are_english(out):
     assert build.check_site(out) == [] and "/en/schedule-strength/" in (out / "sitemap.xml").read_text(encoding="utf-8")
 
 
+def test_game_page_says_it_is_like_wordle(out):
+    html = read(out, "/en/")
+    assert "<title>Guess the NBA Team: A Daily Game Like Wordle | Five Clues</title>" in html
+    said = re.search(r'<meta name="description" content="([^"]*)"', html).group(1)
+    assert "like Wordle" in said and len(said) <= 160
+    text = visible(html)
+    assert "Like Wordle, there is one puzzle a day" in text
+    assert "not affiliated with Wordle or The New York Times" in text
+    assert "Wordle" not in re.search(r"<h1.*?</h1>", html, re.S).group(0)  # the game's own name stays Five Clues
+
+
 def test_language_pairs_point_at_each_other(out):
     for en, zh in P.SAME_IN_CHINESE.items():
         a, b = read(out, en), read(out, zh)
