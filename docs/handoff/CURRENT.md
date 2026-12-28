@@ -31,9 +31,9 @@ python -m http.server 8792 --bind 127.0.0.1 --directory data_local/site-public-p
 - 中文站與每日猜球隊 `/guess/`；英文版 Five Clues 在 `/en/`，2026-12-24 上線。頁面清單見 `2026-12-18-public-site.md`。
 - 「連勝闖關」：中文 `/run/`，英文 Ten in a Row 在 `/en/ten-in-a-row/`，2026-12-25 上線。
 
-## 2026-12-28 改好、還沒上線
-- **英文猜球隊頁 `/en/`**：搜尋標題改成「Guess the NBA Team: A Daily Game Like Wordle | Five Clues」，搜尋說明與玩法說明各加一句「像 Wordle」，並註明與 Wordle、The New York Times 無關。原因是「nba wordle」的搜尋量和「nba 賽程」差不多，而英文頁原本沒有這個詞。使用者 2026-12-28 選擇改現有頁面，不另外做比較頁。遊戲名稱、玩法、畫面沒變。Wordle 是別人的商標，只用來形容玩法，不放進遊戲名稱。上線要先問使用者。
-- **每週寄 Google Analytics 報表到使用者信箱**：雲端對話連不到使用者的瀏覽器，要在使用者自己的電腦上用 Chrome 設定；設好之後雲端可以從 Gmail 讀。還沒設好。
+## 2026-12-28 上線
+- **英文猜球隊頁 `/en/`**：搜尋標題改成「Guess the NBA Team: A Daily Game Like Wordle | Five Clues」，搜尋說明與玩法說明各加一句「像 Wordle」，並註明與 Wordle、The New York Times 無關。原因是「nba wordle」的搜尋量和「nba 賽程」差不多，而英文頁原本沒有這個詞。使用者 2026-12-28 選擇改現有頁面，不另外做比較頁。遊戲名稱、玩法、畫面沒變。Wordle 是別人的商標，只用來形容玩法，不放進遊戲名稱。使用者當天同意上線，線上已確認。
+- **每週寄 Google Analytics 報表到使用者信箱**：雲端對話連不到使用者的瀏覽器，所以改從 Gmail 讀。使用者 2026-12-28 說已設好，第一封還沒收到；2027-01-05 去信箱確認。
 
 ## 2026-12-26 上線的三項
 - **英文遊戲頁的標題**：改成「NBA Draft Game: Pick 5 Stars, Beat 10 Real Teams | Ten in a Row」。原因是美國人會搜尋「nba draft game」，沒有人會搜尋「Ten in a Row」。畫面上的大標題沒變。
