@@ -10,7 +10,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from jobs.score_features import OFF_MARKERS
 from jobs.teams import TEAM_NAME_CH, require_abbr
 
-from webui.public import seo, site
+from webui.public import day_words, seo, site
 from webui.public.model import Game, View
 from webui.public.playoffs import ratings_now
 from webui.public.render import badge_html, breadcrumb, esc, split_pct, team_name
@@ -213,7 +213,7 @@ def schedule_page(v: View, elo, hard, page_ids: set) -> seo.Page:
         today = taipei(v.now_utc).date()
         word = {0: "今天", 1: "明天"}.get((first - today).days, "下一個比賽日")
         still = "還有" if first == today else "有"
-        parts.append(f'<p class="bk-l">{word} {_md(first)}（{_wd(first)}）{still} {len(days[first])} 場{clock}。</p>'
+        parts.append(f'<p class="bk-l">{day_words.tag(first, word, "下一個比賽日")} {_md(first)}（{_wd(first)}）{still} {len(days[first])} 場{clock}。</p>'
                      '<p class="meta bk-m">客隊在前，主隊在後。百分比是勝率較高那隊的預估勝率，只看比分，沒算傷兵，每天更新。</p>')
     else:
         parts.append('<p class="bk-l">目前沒有排定的比賽。</p>')
@@ -235,7 +235,7 @@ def schedule_page(v: View, elo, hard, page_ids: set) -> seo.Page:
                      + ('<p><a href="/hardest/">看 30 隊剩餘賽程難度排名</a></p>' if has_hardest(hard) else ""))
     return seo.Page(SCHEDULE_PATH, f"NBA 賽程表 {season}（台灣時間）｜{site.SITE_NAME}",
                     f"NBA {season} 賽程表，全部換算成台灣時間：未來 {DAYS_SHOWN} 天每場比賽的開打時間、對戰與預估勝率，以及 30 隊完整賽程，每日更新。",
-                    "".join(parts), lastmod=data_date(v), crumbs=crumbs)
+                    "".join(parts) + day_words.SCRIPT, lastmod=data_date(v), crumbs=crumbs)
 
 
 def schedule_pages(v: View, page_ids: set, hard: List[Rest]) -> List[seo.Page]:

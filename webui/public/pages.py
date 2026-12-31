@@ -7,7 +7,7 @@ from typing import Dict, List, Optional
 
 from jobs.teams import TEAM_NAME_CH, require_abbr
 
-from webui.public import blurb, seo, site, usmap
+from webui.public import blurb, day_words, seo, site, usmap
 from webui.public.context import Context
 from webui.public.elo import elo_series
 from webui.public.model import BtRow, Game, LiveGame, View
@@ -99,7 +99,7 @@ def _plain_headline(v: View, games: List[Game], day: Optional[dt.date]) -> str:
         return (f'<span class="n">{tbd}</span> 場比賽的開賽時間未定' if tbd
                 else "今明兩個比賽日沒有已排定的比賽")
     n = sum(1 for g in games if g.tipoff_utc and _day(g) == day)
-    return f'{esc(_day_word(day, v))} <span class="n">{n}</span> 場比賽'
+    return f'{day_words.tag(day, _day_word(day, v))} <span class="n">{n}</span> 場比賽'
 
 
 def _record_of(v: View):
@@ -252,7 +252,7 @@ def _daily_links(v: View, days: frozenset, has_playoffs: bool, has_hardest: bool
     links.append('<a href="/run/">連勝闖關</a>')
     if days:
         if today in days:
-            links.append(f'<a href="/daily/{today.isoformat()}/">今天的每日紀錄</a>')
+            links.append(f'<a href="/daily/{today.isoformat()}/">{day_words.tag(today, "今天")}的每日紀錄</a>')
         links.append('<a href="/daily/">每日紀錄</a>')
     if schedule_page.has_schedule(v):
         links.append('<a href="/schedule/">NBA 賽程（台灣時間）</a>')
@@ -293,7 +293,7 @@ def home_page(v: View, page_ids: set, ctx: Optional[Context] = None, daily_days:
     if not sections:
         sections = ['<p class="muted">今明兩個比賽日沒有已排定的比賽。</p>']
     t = taipei(v.now_utc)
-    date_line = f'{t.month} 月 {t.day} 日星期{site.WEEKDAYS_ZH[t.weekday()]}，台北時間'
+    date_line = day_words.today_tag(f'{t.month} 月 {t.day} 日星期{site.WEEKDAYS_ZH[t.weekday()]}') + '，台北時間'
     lede = ("以每場比賽結果與賽程累積的球隊評分推算勝率。每場預測都在開賽前公布，賽後照實對答案。"
             if v.mode != "none" else "目前只提供賽程與比分。")
     r = _record_of(v)
@@ -306,7 +306,7 @@ def home_page(v: View, page_ids: set, ctx: Optional[Context] = None, daily_days:
         default_team = sorted(TEAM_NAME_CH)[0]
         hero = f'<h1>{_plain_headline(v, games, focus)}</h1><p class="lede">{lede}</p>'
     strip = f'<div class="strip">{card}</div>' if card else ""
-    band = (f'<section class="band"><div class="wrap"><p class="date">{esc(date_line)}</p>'
+    band = (f'<section class="band"><div class="wrap"><p class="date">{date_line}</p>'
             f'{hero}{strip}</div></section>{BAND_END}')
     body = (
         band
@@ -318,7 +318,8 @@ def home_page(v: View, page_ids: set, ctx: Optional[Context] = None, daily_days:
         + _record_section(v, r)
         + usmap.teams_section(_team_infos(v, live_by_id), default_team)
         + '<p class="small"><a href="/methodology/">預測方法與回測數字</a></p>'
-        + _daily_links(v, daily_days, outlook is not None, has_hardest))
+        + _daily_links(v, daily_days, outlook is not None, has_hardest)
+        + day_words.SCRIPT)
     score = f"近 30 天猜中 {r.right} 場、猜錯 {r.wrong} 場，每場都公開。" if r is not None and r.n_scored else ""
     return seo.Page("/", f"NBA 每日預測：每場比賽的勝率與預估分差｜{site.SITE_NAME}",
                     f"NBA 每場比賽的預估勝率與分差，開賽前公布，賽後對答案。{score}免費、不用註冊，每日更新。", body,

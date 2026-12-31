@@ -1,7 +1,9 @@
 name: public_clock
 
-# On-time trigger for public_daily. GitHub starts cron runs 3-25 h late on this repo, so the cron is
-# hourly and whichever run starts between 01:00 and 06:35 UTC waits (sleeping) for the TARGETS below.
+# On-time trigger for public_daily. GitHub starts cron runs hours late on this repo, so the cron is hourly
+# and whichever run starts near the TARGETS below waits (sleeping) for them. A run lives 6 hours at most:
+# an early one (from OPENS the evening before) serves the targets it can reach and leaves the rest to later
+# runs; a late one (until CLOSES) catches up once if the last target due was missed.
 # Uses only the built-in GITHUB_TOKEN: a workflow_dispatch sent with it does start a run, but the
 # workflow_run event after it may not, so site_public is dispatched here explicitly.
 # Runs that arrive outside the window end in seconds. public_daily keeps its own crons as the fallback.
@@ -28,11 +30,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          OPENS: "01:00"
+          OPENS: "22:00"            # UTC, the day before the targets
+          CLOSES: "09:00"
+          REACH_MINUTES: "343"      # how long after its start a run may still begin a refresh
           TARGETS: "03:40 04:50 06:35"   # UTC = Taipei 11:40 12:50 14:35
         run: |
           set -u
-          at() { date -u -d "$(date -u +%F) $1" +%s; }
+          now() { date -u +%s; }
+          at() { date -u -d "$day $1" +%s; }
           newest() {
             gh api "repos/$REPO/actions/workflows/$1/runs?event=workflow_dispatch&per_page=1" \
               --jq '.workflow_runs[0].id // 0'
@@ -57,15 +62,31 @@ jobs:
             run_and_wait site_public.yml -f target=main -f deploy=true || echo "::warning title=public_clock::site_public problem"
             echo "done at $(date -u +%T)"
           }
-          first=${TARGETS%% *}; last=${TARGETS##* }
-          start=$(date -u +%s)
-          if [ "$start" -lt "$(at "$OPENS")" ] || [ "$start" -gt "$(at "$last")" ]; then
+          last_dispatch() {
+            local t
+            t=$(gh api "repos/$REPO/actions/workflows/public_daily.yml/runs?event=workflow_dispatch&per_page=1" \
+              --jq '.workflow_runs[0].created_at // "1970-01-01T00:00:00Z"') || t="1970-01-01T00:00:00Z"
+            date -u -d "$t" +%s
+          }
+          catch_up() {               # $1 = the last target already due; refresh unless a run served it
+            if [ -n "$1" ] && [ "$(last_dispatch)" -lt "$1" ]; then refresh; fi
+          }
+          start=$(now)
+          day=$(date -u +%F)
+          if [ "$start" -ge "$(at "$OPENS")" ]; then day=$(date -u -d "$day + 1 day" +%F); fi
+          if [ "$start" -gt "$(at "$CLOSES")" ]; then
             echo "outside the window, nothing to do"; exit 0
           fi
-          if [ "$start" -gt "$(at "$first")" ]; then refresh; fi    # late arrival or takeover: catch up now
+          due=""
           for t in $TARGETS; do
-            left=$(( $(at "$t") - $(date -u +%s) ))
-            if [ "$left" -le 0 ]; then continue; fi
-            sleep "$left"
+            when=$(at "$t")
+            if [ "$when" -le "$(now)" ]; then due=$when; continue; fi
+            catch_up "$due"; due=""
+            if [ $(( when - start )) -gt $(( REACH_MINUTES * 60 )) ]; then
+              echo "$t is out of reach, a later run takes it"; exit 0
+            fi
+            left=$(( when - $(now) ))
+            if [ "$left" -gt 0 ]; then sleep "$left"; fi
             refresh
           done
+          catch_up "$due"
